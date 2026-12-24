@@ -16,7 +16,8 @@ import type {
 } from "./run-schema";
 
 /** Lines the lab adds itself, in the student's language (workspace.ai.note.*). */
-export type RunNote = "youLook" | "youFixed" | "aiFixed" | "allPassed" | "mentor" | "undone";
+export type RunNote =
+  "youLook" | "youFixed" | "youBuilt" | "notYet" | "aiFixed" | "allPassed" | "mentor" | "undone";
 
 export type RunItem =
   | { id: number; kind: "say"; agent: AgentName; tone: "info" | "good" | "problem"; text: string }
@@ -41,6 +42,8 @@ type RunState = {
   locale: "en" | "ur";
   mode: RunMode;
   plan: Plan | null;
+  /** Guide me: the AI's steps for the student, kept open as a checklist (not in the timeline). */
+  hints: string[];
   /** The stage being streamed, or null when the run is waiting or finished. */
   running: RunStage | null;
   attempt: number;
@@ -54,7 +57,7 @@ type RunState = {
   finished: boolean;
 
   connect(hooks: Hooks): void;
-  start(idea: string, locale: "en" | "ur", mode?: RunMode): void;
+  start(idea: string, locale: "en" | "ur"): void;
   choose(option: string): void;
   testAgain(): void;
   undo(): void;
@@ -69,6 +72,7 @@ let nextId = 1;
 const initial = {
   idea: null,
   plan: null,
+  hints: [],
   running: null,
   attempt: 0,
   choice: null,
@@ -118,10 +122,12 @@ export const useAgentRun = create<RunState>()((set, get) => {
     if (passed) {
       // With attempt > 0 the AI fixed it: the server asks the student to check the fix.
       if (attempt === 0) {
-        note(looking ? "youFixed" : "allPassed");
+        note(looking ? "youFixed" : mode === "guide" ? "youBuilt" : "allPassed");
         set({ finished: true, looking: false });
       }
     } else if (mode === "guide") {
+      // Guide me: no AI fix. The checks say what is wrong; the student fixes it and tests again.
+      note("notYet");
       set({ looking: true });
     } else if (attempt >= MAX_FIX_ATTEMPTS) {
       note("mentor");
@@ -166,7 +172,8 @@ export const useAgentRun = create<RunState>()((set, get) => {
           if (ctrl.signal.aborted) return;
           switch (event.type) {
             case "say":
-              add({ kind: "say", agent: event.agent, tone: event.tone, text: event.text });
+              if (stage === "guide") set((st) => ({ hints: [...st.hints, event.text] }));
+              else add({ kind: "say", agent: event.agent, tone: event.tone, text: event.text });
               break;
             case "plan":
               set({ plan: event.plan });
@@ -213,20 +220,24 @@ export const useAgentRun = create<RunState>()((set, get) => {
       hooks = h;
     },
 
-    start: (idea, locale, mode = "build") => {
+    start: (idea, locale) => {
       controller?.abort();
       controller = null;
-      set({ ...initial, idea: idea.trim(), locale, mode });
+      set({ ...initial, idea: idea.trim(), locale, mode: "build" });
       void run("plan");
     },
 
     choose: (option) => {
-      const { choice, mode } = get();
+      const { choice } = get();
       if (!choice) return;
       set({ choice: null });
       switch (`${choice.id}.${option}`) {
         case "approvePlan.build":
-          return void run(mode === "build" ? "parts" : "guide");
+          set({ mode: "build" });
+          return void run("parts");
+        case "approvePlan.guide":
+          set({ mode: "guide" });
+          return void run("guide");
         case "approvePlan.changeIdea":
           return get().reset();
         case "helpFind.aiFix":
@@ -267,7 +278,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
     reset: () => {
       controller?.abort();
       controller = null;
-      set((s) => ({ ...initial, idea: null, mode: s.mode }));
+      set({ ...initial, mode: "build" });
     },
   };
 });

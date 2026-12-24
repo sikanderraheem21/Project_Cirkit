@@ -84,7 +84,7 @@ export type LabChange = z.infer<typeof LabChangeSchema>;
 
 /** The questions the AI can ask. Their words live in messages/*.json (workspace.ai.choice). */
 export const ChoiceIdSchema = z.enum([
-  "approvePlan", // build | changeIdea
+  "approvePlan", // build | guide | changeIdea
   "helpFind", // aiFix | iLook
   "approveFix", // approve | undo
   "testMine", // test (Guide me: test the student's circuit)

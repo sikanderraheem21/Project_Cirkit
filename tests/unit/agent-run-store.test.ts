@@ -5,6 +5,7 @@ import { runStage } from "@/lib/agents/orchestrator";
 import { useAgentRun } from "@/lib/agents/run-store";
 import type { AgentEvent, RunRequest } from "@/lib/agents/run-schema";
 import type { Netlist } from "@/lib/netlist/schema";
+import { getStarterProject } from "@/lib/projects";
 import { useWorkspace } from "@/lib/workspace/store";
 
 const empty = (): Netlist => ({ board: "arduino-uno", components: [], wires: [] });
@@ -161,4 +162,46 @@ describe("the run store (demo run, end to end)", () => {
     await waitForChoice("approvePlan");
     expect(run().error).toBeNull();
   }, 30_000);
+});
+
+describe("the run store in Guide me mode (the student wires it)", () => {
+  const reference = getStarterProject("thirsty-plant-alarm")!.referenceCircuit!;
+
+  async function startGuide() {
+    const run = useAgentRun.getState;
+    run().start(IDEA, "en");
+    await waitForChoice("approvePlan");
+    run().choose("guide");
+    await waitForChoice("testMine");
+    return run;
+  }
+
+  it("keeps the hints as steps, places no parts, and praises a first-time pass", async () => {
+    const run = await startGuide();
+    expect(run().mode).toBe("guide");
+    expect(run().hints.length).toBeGreaterThanOrEqual(4);
+    expect(run().items.some((i) => i.kind === "say")).toBe(false);
+    expect(useWorkspace.getState().netlist.components).toHaveLength(0);
+    expect(useWorkspace.getState().code).not.toBe(blankSketch.code);
+
+    // The student wires the whole circuit themselves, then tests it.
+    useWorkspace.getState().replaceNetlist(structuredClone(reference));
+    run().choose("test");
+    await until(() => settled() && run().finished);
+    expect(run().items.at(-1)).toMatchObject({ kind: "note", note: "youBuilt" });
+  }, 60_000);
+
+  it("never offers an AI fix: a failed test says what is wrong and lets the student try again", async () => {
+    const run = await startGuide();
+    run().choose("test"); // nothing wired yet
+    await until(() => settled() && run().looking);
+    expect(run().choice).toBeNull();
+    expect(run().items.at(-1)).toMatchObject({ kind: "note", note: "notYet" });
+    expect(run().items.findLast((i) => i.kind === "test")).toMatchObject({ passed: false });
+
+    useWorkspace.getState().replaceNetlist(structuredClone(reference));
+    run().testAgain();
+    await until(() => settled() && run().finished);
+    expect(run().items.at(-1)).toMatchObject({ kind: "note", note: "youFixed" });
+  }, 60_000);
 });

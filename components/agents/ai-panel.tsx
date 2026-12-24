@@ -18,12 +18,15 @@ import { useAgentRun, type RunItem } from "@/lib/agents/run-store";
 import { CHOICE_OPTIONS } from "@/lib/agents/choices";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
+import { GuideSteps } from "./guide-steps";
 import { IdeaForm } from "./idea-form";
 import { PlanCard } from "./plan-card";
 import { TestResults } from "./test-results";
 
 /** How many timeline lines stay open; older ones fold away so the current step stays clear. */
 const SHOWN = 3;
+/** Notes that celebrate a finished, passing project. */
+const SUCCESS = new Set(["youFixed", "youBuilt", "aiFixed", "allPassed"]);
 /** Errors a second try can fix. The others need a new idea. */
 const RETRYABLE = new Set(["offline", "busy", "badReply", "compile"]);
 
@@ -132,6 +135,8 @@ export function AiPanel({
 
       {run.plan && <PlanCard plan={run.plan} parts={parts} open={planOpen} />}
 
+      {run.hints.length > 0 && <GuideSteps key={run.hints.join("\n")} hints={run.hints} />}
+
       <div aria-live="polite" className="flex flex-col gap-2" data-testid="ai-timeline">
         {hidden > 0 && (
           <button
@@ -194,7 +199,9 @@ export function AiPanel({
             {t(`choice.${run.choice.id}.question`)}
           </p>
           <div className="mt-3 flex flex-col gap-2">
-            {orderedOptions(run.choice.id, run.choice.recommended).map((option) => {
+            {orderedOptions(run.choice.id, run.choice.recommended).map((option, _i, all) => {
+              // One button needs no "Recommended" badge.
+              const hasChoice = all.length > 1;
               const recommended = option === run.choice?.recommended;
               return (
                 <button
@@ -208,7 +215,7 @@ export function AiPanel({
                   }
                 >
                   {t(`choice.${run.choice?.id}.${option}`)}
-                  {recommended && (
+                  {recommended && hasChoice && (
                     <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium">
                       {t("recommended")}
                     </span>
@@ -233,7 +240,8 @@ export function AiPanel({
 
       {idle && (run.snapshots.length > 0 || run.items.some((i) => i.kind === "lab")) && (
         <div className="flex flex-wrap gap-2">
-          {run.snapshots.length > 0 && (
+          {/* Guide me: the student's own wiring came after the AI's change, so Undo would erase it. */}
+          {run.snapshots.length > 0 && run.mode === "build" && (
             <button
               type="button"
               onClick={run.undo}
@@ -316,9 +324,7 @@ function TimelineItem({
       return (
         <p
           className={`flex gap-2 rounded-input px-3 py-2 text-sm ${
-            item.note === "youFixed" || item.note === "aiFixed" || item.note === "allPassed"
-              ? "bg-lime font-semibold text-ink"
-              : "bg-ws-panel-2 text-ws-text"
+            SUCCESS.has(item.note) ? "bg-lime font-semibold text-ink" : "bg-ws-panel-2 text-ws-text"
           }`}
           data-testid={`ai-note-${item.note}`}
         >

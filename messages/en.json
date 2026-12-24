@@ -304,13 +304,16 @@
         "tests": "How we test it",
         "qty": "×{qty}"
       },
+      "guideSteps": "Your steps",
+      "stepsDone": "{done} of {total} done",
       "earlier": "Show earlier steps ({count})",
       "hideEarlier": "Hide earlier steps",
       "recommended": "Recommended",
       "choice": {
         "approvePlan": {
-          "question": "Shall we build this plan? You can change your idea first.",
-          "build": "Yes, build it",
+          "question": "Shall we build this plan? We can build it together, or I guide you while you wire it yourself.",
+          "build": "Build it together",
+          "guide": "Guide me: I wire it",
           "changeIdea": "Change my idea"
         },
         "helpFind": {
@@ -324,12 +327,14 @@
           "undo": "Undo the change"
         },
         "testMine": {
-          "question": "Wire it up yourself using the hints. Then test it.",
+          "question": "Add the parts and wires using your steps. Then test it.",
           "test": "Test my circuit"
         }
       },
       "note": {
-        "youLook": "Good idea! Read the failed check below, then fix the circuit. Tap Test again when you are ready.",
+        "youLook": "Good idea! Read the failed check above, then fix the circuit. Tap Test again when you are ready.",
+        "notYet": "Not yet. Read what failed above, fix that part of your circuit, then tap Test again. You are close!",
+        "youBuilt": "You built it yourself, and every test passes! Press Run to watch it work.",
         "youFixed": "You fixed it! Every test passes. Great work.",
         "aiFixed": "Done! Every test passes. Press Run to watch it work.",
         "allPassed": "Every test passes. Press Run to watch it work.",
