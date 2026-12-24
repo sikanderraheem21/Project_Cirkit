@@ -235,11 +235,19 @@ no window).
 
 ## What Arduino's documentation says
 
-Read on 2026-12-25. The Uno Rev3 pinout PDF on docs.arduino.cc (A000066 full pinout) labels D13
-as `LED_BUILTIN` and shows a TX LED and an RX LED. The 3D board's "L" light follows pin 13 on that
-basis. The pages that would say in words when the L, TX and RX lights are on (the Uno Rev3 page's
-tabs, the Blink example, the Serial reference) came back empty to our fetch, so the TX and RX
-lights are left dark and not guessed at.
+Read on 2026-12-25 on docs.arduino.cc, with the pages opened in a browser (a plain fetch gets
+them empty):
+
+- "There is a built-in LED driven by digital pin 13." (retired boards, Uno Rev3 with long pins:
+  the same board design). The Blink example shows "an UNO board that has D13 as the LED_BUILTIN
+  value" and says writing LOW "turns the LED off". The Uno Rev3 pinout PDF labels D13
+  `LED_BUILTIN`. So the 3D board's "L" light follows pin 13.
+- "The RX and TX LEDs on the board will flash when data is being transmitted via the
+  USB-to-serial chip and USB connection to the computer (but not for serial communication on
+  pins 0 and 1)." (same retired-board page). The 3D board does not do this yet: a flash for
+  every `Serial.print` would restart the picture's refinement about once a second, so the still
+  picture would never settle. It needs a way to change one small light without starting the
+  average again.
 
 ## The packages
 
