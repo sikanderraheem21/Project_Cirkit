@@ -61,16 +61,19 @@ app/api/compile/    compiles a sketch (precompiled copy first, then the compiler
 app/api/tutor/      "Explain this code" (recorded answer for starter code, else the Claude API)
 app/api/agents/     the AI agent loop: runs one stage and streams its events (Server-Sent Events)
 app/api/auth/       sign-up, sign-in and sign-out for students and volunteers
+app/api/mentor/     questions to volunteer mentors, replies, the volunteer ID photo
+app/api/moderation/ reports, and the admin's volunteer checks
 components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch), library/,
-                    workspace/, editor/ (CodeMirror), agents/ (idea box, the lab's AI tab), auth/ (sign-in)
+                    workspace/, editor/ (CodeMirror), agents/ (idea box, the lab's AI tab), auth/ (sign-in),
+                    mentor/ (questions and the mentor page), admin/
 i18n/               next-intl routing and request config
 messages/           en.json, ur.json
-lib/                db client, parts/, projects/, netlist/, sim/, compile/, agents/ (tutor and agent loop), auth/, marketplace/, moderation/, safety/ (the deterministic safety checker)
+lib/                db client, parts/, projects/, netlist/, sim/, compile/, agents/ (tutor and agent loop), auth/, mentor/, marketplace/, moderation/, safety/ (the deterministic safety checker)
 data/               parts, starter projects and starter sketches (JSON, source of truth)
 fixtures/hex/       precompiled reference programs (`pnpm hex:fixtures`)
 fixtures/demo/      recorded AI for demo mode (DEMO_MODE=true): tutor answers and the agent run
 services/compiler/  arduino-cli compile service (plain Node)
-scripts/            part image and hex fixture builders
+scripts/            part image and hex fixture builders, create-admin.ts
 prisma/             schema, migrations, seed
 tests/              unit/ (vitest), e2e/ (playwright)
 docs/               scope.md, requirements.md, brief.md, structure.md, brand.md

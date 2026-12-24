@@ -200,6 +200,23 @@ shared memory, so keep it true.
 - Read the session with `currentSession()` from `lib/auth/current.ts`, only inside `<Suspense>`, so the
   rest of the page stays prerendered (the header's `AccountMenu` does this).
 
+## Mentors (M7)
+
+- A signed-in student asks from the lab's Ask a mentor card (`components/mentor/ask-mentor.tsx`), offered
+  after 3 failed fixes, on a safety block, or any time. The question carries a snapshot of the project
+  (`ThreadContextSchema` in `lib/mentor/schema.ts`), never anything about the student. It is stored as an
+  `Escalation` with a `STUCK` project and the AI's lines as an `AgentStep`.
+- Who may see and do what is pure code in `lib/mentor/access.ts`: verified mentors read unassigned
+  questions and their own, and the first to reply takes the question; mentors never see who the student is;
+  admins read everything, including original message text. Messages store the original (`body`) and the
+  redacted copy (`redactedBody`); only admins get the original (`lib/mentor/view.ts`).
+- Volunteers send an ID photo on `/volunteer`; an admin verifies or rejects it on `/admin`
+  (`lib/mentor/volunteers.ts`). Reports on messages go to `/admin` too (`lib/mentor/reports.ts`).
+- Make an admin with `ADMIN_PASSWORD='12+ characters' pnpm admin:create <email> "<name>"`; they sign in at
+  `/sign-in` as a volunteer with that email. The e2e test makes its own (`tests/e2e/mentor.spec.ts`).
+- No sockets: open threads check for new messages every 20 s while the page is visible. The ask, message
+  and report limits are in memory, per server instance.
+
 ## Commands
 
 ```
@@ -210,6 +227,7 @@ pnpm test           # vitest (tests/unit)
 pnpm test:e2e       # playwright, phone-360 and desktop projects (tests/e2e)
 pnpm db:migrate     # create/apply a migration
 pnpm db:seed        # load data/parts and data/projects into SQLite
+pnpm admin:create   # make an admin: ADMIN_PASSWORD=... pnpm admin:create <email> "<name>"
 pnpm compiler       # local compile service on :3300 (needs Homebrew arduino-cli + arduino:avr core)
 pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing referenceCode)
 pnpm format
@@ -228,13 +246,14 @@ working the steps out again:
 ## Milestones
 
 M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ✅ ·
-M5 safety ✅ · M6 roles/teacher (sign-in done) · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
+M5 safety ✅ · M6 roles/teacher (sign-in done) · M7 mentor flow ✅ · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
 **Now (2026-12-24):** M4 is done: Home's idea box, the lab's AI helper tab (plan card, live changes with
 reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with its D7 → D8 fix. Live mode
 is built but untested against the real API. M5 safety is done: the lab's live Safety check and safety in the agent loop.
 M6 sign-in for students and volunteers is done (teacher view, guardian consent, saved projects and
-"Build for real" approval are not).
+"Build for real" approval are not). M7 is done: Ask a mentor in the lab, volunteer ID checks on `/admin`,
+the mentor page `/mentor`, reports.
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -288,10 +307,5 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 
 Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
 
-- sikanderraheem21 · M7 mentor flow (FR-5.1, FR-5.2, FR-5.3, FR-5.5, FR-8.3, FR-8.6, messages for FR-8.4;
-  `lib/mentor/`, `app/api/mentor/`, `app/api/moderation/`, `app/[locale]/mentor/`, `app/[locale]/admin/`,
-  `components/mentor/`, `components/admin/`, the volunteer page, and `MentorProfile`, `Escalation`,
-  `Message`, `AiAnswerRating`, `Report` in `prisma/schema.prisma`, not `Listing`; `lib/moderation` is
-  only imported) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
