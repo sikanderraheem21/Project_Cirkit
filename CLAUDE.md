@@ -252,5 +252,8 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - sikanderraheem21 · M5 safety (FR-4.5; `lib/safety/`, the Circuit check panel in `components/workspace/`,
   safety in the agent loop's test stage in `lib/agents/`) · since 2026-12-24
+- sikanderraheem21 · M6 sign-in for students and volunteers only (part of FR-7.6; `lib/auth/`, `app/api/auth/`,
+  `app/[locale]/sign-in/`, `components/auth/`, and new auth fields on `User` in `prisma/schema.prisma`,
+  not `Listing`) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
