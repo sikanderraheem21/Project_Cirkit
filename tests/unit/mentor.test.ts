@@ -146,6 +146,7 @@ describe("what each person sees", () => {
       },
     ],
     myRating: null,
+    hasAiAnswer: true,
   };
 
   it("mentors never see who the student is, or their contact details", () => {
@@ -163,6 +164,11 @@ describe("what each person sees", () => {
     expect(v.messages[1]!.author).toBe("Ayesha");
     expect(v.context).toBeNull();
     expect(v.can).toEqual({ reply: true, resolve: true, rate: false });
+  });
+
+  it("the mentor checks the AI's answer only when there is one", () => {
+    expect(threadView(row, mentor).can.rate).toBe(true);
+    expect(threadView({ ...row, hasAiAnswer: false }, mentor).can.rate).toBe(false);
   });
 
   it("admins see the original text and who wrote it", () => {

@@ -32,6 +32,8 @@ export type ThreadRow = ThreadAccess & {
   }[];
   /** This viewer's check of the AI's answer, if they made one. */
   myRating: Verdict | null;
+  /** The question carries something the AI said, so there is an answer to check. */
+  hasAiAnswer: boolean;
 };
 
 export type MessageView = {
@@ -97,7 +99,7 @@ export function threadView(row: ThreadRow, viewer: Actor): ThreadView {
     can: {
       reply: canReply(viewer, row),
       resolve: canResolve(viewer, row),
-      rate: canRate(viewer, row),
+      rate: row.hasAiAnswer && canRate(viewer, row),
     },
     myRating: row.myRating,
     original: admin,
@@ -105,7 +107,7 @@ export function threadView(row: ThreadRow, viewer: Actor): ThreadView {
 }
 
 export function threadSummary(
-  row: Omit<ThreadRow, "context" | "myRating">,
+  row: Omit<ThreadRow, "context" | "myRating" | "hasAiAnswer">,
   viewer: Actor,
 ): ThreadSummary {
   return {

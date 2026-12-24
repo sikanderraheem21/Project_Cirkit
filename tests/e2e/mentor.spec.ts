@@ -91,7 +91,10 @@ test.describe("mentor flow", () => {
     await ask.getByRole("button", { name: "Ask a question" }).click();
     await ask.getByLabel("Your question").fill(`My LED stays off (${tag}). Call 0300 1234567`);
     await ask.getByRole("button", { name: "Send to a mentor" }).click();
-    await expect(ask.getByRole("status")).toContainText("Sent!");
+    // The new question opens straight away, already redacted.
+    const asked = ask.getByTestId("mentor-thread");
+    await expect(asked).toContainText("Waiting for a mentor");
+    await expect(asked.getByTestId("mentor-message")).toContainText("Call [contact hidden]");
 
     // A new volunteer sends an ID photo and waits for the check.
     const volunteer = await personPage(browser, info);
@@ -99,12 +102,16 @@ test.describe("mentor flow", () => {
     await volunteer.goto("/en/mentor");
     await expect(volunteer.locator("main")).toContainText("once a Cirkit admin has checked");
     await volunteer.goto("/en/volunteer");
-    await volunteer.locator('input[type="file"]').setInputFiles({
-      name: "id.jpg",
-      mimeType: "image/jpeg",
-      buffer: await samplePhoto(volunteer),
-    });
-    await volunteer.getByRole("button", { name: "Send for checking" }).click();
+    const photo = await samplePhoto(volunteer);
+    const sendId = volunteer.getByRole("button", { name: "Send for checking" });
+    // Pick again until the form has hydrated and taken the photo (a change before that is lost).
+    await expect(async () => {
+      await volunteer
+        .locator('input[type="file"]')
+        .setInputFiles({ name: "id.jpg", mimeType: "image/jpeg", buffer: photo });
+      await expect(sendId).toBeEnabled({ timeout: 1_000 });
+    }).toPass();
+    await sendId.click();
     await expect(volunteer.getByRole("status")).toContainText("An admin will check it soon");
     await expect(volunteer.locator('[data-step="verify"]')).toHaveAttribute(
       "data-state",
@@ -139,8 +146,8 @@ test.describe("mentor flow", () => {
     await expect(thread.getByTestId("project-context")).toContainText("Red LED");
     await expect(thread.getByTestId("mentor-message").first()).toContainText("[contact hidden]");
     await expect(thread).not.toContainText("0300");
-    await thread.getByRole("button", { name: "Correct" }).click();
-    await expect(thread).toContainText("Thanks, saved.");
+    // Asked before the AI said anything, so there is no AI answer to check.
+    await expect(thread.getByRole("button", { name: "Correct" })).toHaveCount(0);
     await thread.getByLabel("Your reply").fill(`Move the LED wire to D8 (${tag}).`);
     await thread.getByRole("button", { name: "Send", exact: true }).click();
     await expect(thread.locator('[data-from="mentor"]')).toContainText("Move the LED wire to D8");

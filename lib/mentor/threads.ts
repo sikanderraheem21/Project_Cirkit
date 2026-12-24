@@ -142,6 +142,7 @@ async function toRow(t: Loaded, viewer: Actor): Promise<ThreadRow | null> {
     title: t.project.title,
     context: context.data,
     myRating: rating ? (rating.verdict === "CORRECT" ? "correct" : "needsFix") : null,
+    hasAiAnswer: stepId !== null,
   };
 }
 
