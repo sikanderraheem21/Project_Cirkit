@@ -787,6 +787,10 @@ function marked(
 
 // ---------------------------------------------------------------------------------------------
 
+/** The "L" light's colour when lit (amber, as on the real board) and how bright it glows. */
+const L_GLOW = "#ff6a00";
+const L_BRIGHT = 1.6;
+
 export const buildUno: ModelBuilder = (kit, spec) => {
   const { layout } = spec;
   const rich = kit.tier === "high";
@@ -880,6 +884,9 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   chip.position.y = mm(SOCKET_T);
   put(chip, CHIP, Math.PI);
 
+  // The "L" light. On a real Uno it is wired to pin 13 and shines whenever that pin is high,
+  // with nothing plugged in. Only the detailed board has it as a part of its own.
+  let lamp: MeshStandardMaterial | null = null;
   if (rich) {
     const { l, w, h } = USB;
     put(
@@ -981,15 +988,18 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     );
     top.add(chipParts(kit, "arduino-uno", SMALL));
 
-    // The lights. ON glows a soft green whenever the board is on the desk; the other three
-    // are dark, their clear lenses a pale yellow.
+    // The lights. ON glows a soft green whenever the board is on the desk; L follows pin 13;
+    // TX and RX stay dark. Their clear lenses are a pale yellow.
     const lit = kit.share("uno-on-lens", () => {
       const lens: MeshStandardMaterial = ledEpoxy(kit, "#46e05c").clone();
       lens.emissiveIntensity = 1.9;
       return lens;
     });
     put(smdLed(kit, "#46e05c", "0805", lit), LEDS.on);
-    for (const at of [LEDS.l, LEDS.tx, LEDS.rx]) put(smdLed(kit, "#efe5bf", "0805"), at);
+    lamp = ledEpoxy(kit, "#efe5bf").clone();
+    lamp.emissive.set(L_GLOW);
+    put(smdLed(kit, "#efe5bf", "0805", lamp), LEDS.l);
+    for (const at of [LEDS.tx, LEDS.rx]) put(smdLed(kit, "#efe5bf", "0805"), at);
   }
 
   const sockets: Record<string, Socket[]> = {};
@@ -1001,5 +1011,17 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   }
 
   // The power jack is the tallest thing on the board: 11 mm.
-  return { group, sockets, height: TOP + mm(11) };
+  return {
+    group,
+    sockets,
+    height: TOP + mm(11),
+    setOutput(state) {
+      if (!lamp) return;
+      const b = state.kind === "led" ? Math.min(1, Math.max(0, state.brightness)) : 0;
+      lamp.emissiveIntensity = b * L_BRIGHT;
+    },
+    dispose() {
+      lamp?.dispose();
+    },
+  };
 };

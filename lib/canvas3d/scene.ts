@@ -205,6 +205,7 @@ export class LabScene {
   private corners: Vector3[] = [];
   private homeRadius = 1000;
   private outputs: Record<string, OutputState> = {};
+  private boardLight = 0;
   private values: Record<string, number> = {};
   private selection: Selection = null;
   private pending: Endpoint | null = null;
@@ -332,6 +333,15 @@ export class LabScene {
     if (key(outputs) === key(this.outputs)) return;
     this.outputs = outputs;
     this.applyOutputs();
+    this.requestRender();
+  }
+
+  /** The Uno's own "L" light: the share of the time pin 13 is high, from 0 to 1. */
+  setBoardLight(share: number) {
+    const next = clamp(share, 0, 1);
+    if (Math.abs(next - this.boardLight) < 0.01) return;
+    this.boardLight = next;
+    this.applyBoardLight();
     this.requestRender();
   }
 
@@ -742,6 +752,12 @@ export class LabScene {
     }
     this.stage.setLamps(lit);
     this.layFlow(active);
+    // The loop above told the board it is idle (it is no LED in the circuit): light it again.
+    this.applyBoardLight();
+  }
+
+  private applyBoardLight() {
+    this.board?.setOutput?.({ kind: "led", brightness: this.boardLight });
   }
 
   private applyValues() {

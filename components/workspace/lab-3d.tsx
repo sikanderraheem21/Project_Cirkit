@@ -66,10 +66,13 @@ function hasWebGL(): boolean {
 export function Lab3D({
   parts,
   outputs,
+  pin13 = 0,
   typeOf,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
+  /** How much of the time pin 13 is high (0 to 1): the Uno's own "L" light follows it. */
+  pin13?: number;
   typeOf: PinTypeOf;
 }) {
   const t = useTranslations("workspace.canvas");
@@ -134,6 +137,9 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setOutputs(outputs);
   }, [outputs]);
+  useEffect(() => {
+    scene.current?.setBoardLight(pin13);
+  }, [pin13]);
   useEffect(() => {
     scene.current?.setValues(sensorValues);
   }, [sensorValues]);

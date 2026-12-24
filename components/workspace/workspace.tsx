@@ -375,7 +375,12 @@ export function Workspace({
           </div>
           {ready &&
             (show3d ? (
-              <Lab3D parts={partMap} outputs={outputs} typeOf={typeOf} />
+              <Lab3D
+                parts={partMap}
+                outputs={outputs}
+                pin13={status === "running" ? (frame?.pins.D13?.duty ?? 0) : 0}
+                typeOf={typeOf}
+              />
             ) : (
               <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
             ))}
