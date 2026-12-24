@@ -135,6 +135,31 @@ export class UnoSimulator {
     return hz >= TONE_MIN_HZ ? Math.round(hz) : 0;
   }
 
+  /**
+   * Fraction of the last few ms the pin was HIGH (0–1). A steady pin gives 0 or 1;
+   * analogWrite(pin, 64) gives about 0.25, which the workspace shows as LED brightness.
+   */
+  duty(pin: string): number {
+    const level = this.pinLevel(pin);
+    if (level !== "HIGH" && level !== "LOW") return 0;
+    const now = this.cpu.cycles;
+    const start = Math.max(0, now - (TONE_WINDOW_MS / 1000) * CLOCK_HZ);
+    if (now <= start) return level === "HIGH" ? 1 : 0;
+
+    const list = this.edges.get(pin) ?? [];
+    let high = level === "HIGH";
+    let t = now;
+    let highCycles = 0;
+    // Walk back through the edges; the level flips at each one.
+    for (let i = list.length - 1; i >= 0 && list[i]! > start; i--) {
+      if (high) highCycles += t - list[i]!;
+      t = list[i]!;
+      high = !high;
+    }
+    if (high) highCycles += t - start;
+    return highCycles / (now - start);
+  }
+
   private recordEdges(port: PortName, value: number, oldValue: number): void {
     const changed = value ^ oldValue;
     if (!changed) return;
