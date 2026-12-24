@@ -65,6 +65,8 @@ const WINDOW_HALF = 0.5 * MM;
 const WINDOW_FROM = 2.1 * MM;
 const WINDOW_TO = 4.9 * MM;
 const WINDOW_DEEP = 0.4 * MM;
+/** Half the width of the terminal's locking tongue, seen in the window. */
+const TONGUE_HALF = 0.3 * MM;
 /** The strain relief: the short collar the wire comes out of. */
 const RELIEF_L = 1.7 * MM;
 const RELIEF_R = 0.98 * MM;
@@ -198,6 +200,8 @@ function plugGeometry(kit: Kit): BufferGeometry {
     const plastic = new Color(BLACK_PLASTIC);
     const shade = new Color("#08080a");
     const metal = new Color("#c9ccd1");
+    // The terminal's body, deeper in the window than its tongue and in the sleeve's shade.
+    const dull = new Color("#74777d");
     const half = SLEEVE_W / 2;
 
     // The sleeve's outline at a height: a square with its four corners flattened.
@@ -258,9 +262,24 @@ function plugGeometry(kit: Kit): BufferGeometry {
     faces.flat(
       [p(-w, y1, floor), p(w, y1, floor), p(w, y2, floor), p(-w, y2, floor)],
       FRONT,
+      dull,
+      true,
+    );
+    // The terminal's locking tongue: a strip of the metal bent up towards the wire end, which
+    // catches the window's edge and keeps the terminal in the sleeve.
+    const t = TONGUE_HALF;
+    const [ya, yb, top] = [y1 + 0.35 * MM, y2 - 0.45 * MM, half - 0.1 * MM];
+    faces.flat(
+      [p(-t, ya, floor), p(t, ya, floor), p(t, yb, top), p(-t, yb, top)],
+      FRONT,
       metal,
       true,
     );
+    faces.flat([p(-t, yb, floor), p(t, yb, floor), p(t, yb, top), p(-t, yb, top)], UP, metal, true);
+    for (const x of [-t, t]) {
+      const out = new Vector3(Math.sign(x), 0, 0);
+      faces.flat([p(x, ya, floor), p(x, yb, floor), p(x, yb, top)], out, metal, true);
+    }
 
     // The strain relief, narrowing towards the wire, and its flat end.
     const sides = low ? 6 : 12;
