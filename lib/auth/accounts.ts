@@ -47,13 +47,13 @@ export async function createAccount(
   }
 }
 
-/** A username (students) or an email (volunteers), and the password. Null if either is wrong. */
+/** A username (students) or an email (volunteers and admins), and the password. Null if either is wrong. */
 export async function signIn(login: string, password: string): Promise<AuthUser | null> {
   const user = await db.user.findFirst({
     where: {
       ...(login.includes("@") ? { email: login } : { username: login }),
       deletedAt: null,
-      role: { in: ["STUDENT", "MENTOR"] },
+      role: { in: ["STUDENT", "MENTOR", "ADMIN"] },
     },
     select: { id: true, role: true, name: true, username: true, passwordHash: true },
   });
@@ -62,6 +62,7 @@ export async function signIn(login: string, password: string): Promise<AuthUser 
     return null;
   }
   if (!(await verifyPassword(password, user.passwordHash))) return null;
-  const role: SessionRole = user.role === "MENTOR" ? "MENTOR" : "STUDENT";
+  const role: SessionRole =
+    user.role === "MENTOR" ? "MENTOR" : user.role === "ADMIN" ? "ADMIN" : "STUDENT";
   return { id: user.id, role, name: role === "STUDENT" ? (user.username ?? user.name) : user.name };
 }

@@ -42,6 +42,13 @@ describe("session cookies (signed, no session table)", () => {
     expect(decodeSession("garbage", SECRET, 0)).toBeNull();
   });
 
+  it("admins round-trip, and an unknown role is refused", () => {
+    const adminSession: Session = { ...session, role: "ADMIN" };
+    expect(decodeSession(encodeSession(adminSession, SECRET), SECRET, 0)).toEqual(adminSession);
+    const odd = encodeSession({ ...session, role: "TEACHER" as Session["role"] }, SECRET);
+    expect(decodeSession(odd, SECRET, 0)).toBeNull();
+  });
+
   it("new sessions last 14 days", () => {
     const s = newSession({ id: "u1", role: "MENTOR", name: "Ayesha" });
     const days = (s.exp * 1000 - Date.now()) / 86_400_000;

@@ -13,7 +13,7 @@ type FormProblem = "wrong" | "tooMany" | "offline" | "invalid";
 
 /** The routes' reply (lib/auth/http.ts AuthReply), kept here so no server module reaches the browser. */
 type Reply =
-  | { ok: true; role: Role; name: string }
+  | { ok: true; role: Role | "admin"; name: string }
   | { ok: false; reason: string; fields?: Record<string, string> };
 
 const inputClasses =
@@ -62,7 +62,9 @@ export function SignInForm({ locale }: { locale: string }) {
       });
       const reply = (await response.json()) as Reply;
       if (reply.ok) {
-        router.push(reply.role === "volunteer" ? "/volunteer" : "/");
+        router.push(
+          reply.role === "admin" ? "/admin" : reply.role === "volunteer" ? "/volunteer" : "/",
+        );
         router.refresh();
         return;
       }

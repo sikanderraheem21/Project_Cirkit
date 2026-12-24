@@ -10,7 +10,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "cirkit_session";
 export const SESSION_DAYS = 14;
 
-export type SessionRole = "STUDENT" | "MENTOR";
+/** Admins are made by `pnpm admin:create`, never by sign-up (M7). */
+export type SessionRole = "STUDENT" | "MENTOR" | "ADMIN";
 export type Session = {
   userId: string;
   role: SessionRole;
@@ -38,7 +39,7 @@ export function decodeSession(token: string, secret: string, nowMs = Date.now())
     const s = JSON.parse(Buffer.from(data, "base64url").toString()) as Partial<Session>;
     if (
       typeof s.userId !== "string" ||
-      (s.role !== "STUDENT" && s.role !== "MENTOR") ||
+      (s.role !== "STUDENT" && s.role !== "MENTOR" && s.role !== "ADMIN") ||
       typeof s.name !== "string" ||
       typeof s.exp !== "number" ||
       s.exp * 1000 <= nowMs
