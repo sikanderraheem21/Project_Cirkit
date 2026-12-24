@@ -51,8 +51,8 @@
 //   and y; a wall's are (x or y, 1 - z). With a bevel the lids sit at the outline moved by
 //   `bevelOffset` and the walls at `bevelOffset + bevelSize`, and the solid is `depth` plus two
 //   `bevelThickness` long, so `bevelOffset = -bevelSize` keeps the outline true and widens the
-//   mouth of every hole. It turns outlines and holes the right way round itself
-//   (src/geometries/ExtrudeGeometry.js).
+//   mouth of every hole. It turns an outline the right way round itself, but its holes only
+//   when it had to turn the outline: see `trace` (src/geometries/ExtrudeGeometry.js).
 // - LatheGeometry spins [radius, y] points around the y axis; a profile that climbs faces
 //   outwards, one that runs inwards faces up; normals are smoothed along the profile
 //   (src/geometries/LatheGeometry.js).
@@ -434,6 +434,19 @@ function trace<T extends Path>(path: T, pts: Outline): T {
     const [px, pz] = pts[(i + pts.length - 1) % pts.length] ?? [NaN, NaN];
     return Math.hypot(x - px, z - pz) > 1e-4;
   });
+  // ExtrudeGeometry turns holes the right way round only when it also has to turn the outline
+  // (it looks at the holes inside `if ( reverse )`, src/geometries/ExtrudeGeometry.js, read
+  // 2026-12-25). An outline that is already clockwise leaves its holes as they came: walls facing
+  // into the plastic, culled, so a header's holes looked see-through. So every outline goes in
+  // anticlockwise and three.js sorts out the rest.
+  if (path instanceof Shape) {
+    let twice = 0;
+    clean.forEach(([x, z], i) => {
+      const [nx, nz] = clean[(i + 1) % clean.length] ?? [x, z];
+      twice += x * -nz - nx * -z;
+    });
+    if (twice < 0) clean.reverse();
+  }
   clean.forEach(([x, z], i) => (i ? path.lineTo(x, -z) : path.moveTo(x, -z)));
   path.closePath();
   return path;
