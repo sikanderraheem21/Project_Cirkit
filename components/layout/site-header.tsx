@@ -11,7 +11,7 @@ export function SiteHeader() {
           className="inline-flex min-h-11 items-center rounded-input"
           aria-label="Cirkit"
         >
-          <Logo />
+          <Logo label="" />
         </Link>
         <LocaleSwitcher />
       </div>

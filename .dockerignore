@@ -10,3 +10,6 @@ lib/generated
 test-results
 playwright-report
 *.tsbuildinfo
+
+brand-exports
+scripts/brand

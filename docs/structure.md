@@ -29,13 +29,16 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `data/sketches/`                | Starter sketches that are not a project (`blank.json` for a blank project).                   |
 | `fixtures/hex/`                 | Precompiled reference programs, built by `pnpm hex:fixtures`.                                 |
 | `fixtures/demo/`                | Recorded AI answers replayed in demo mode (`explain/`: the tutor's explanations, en + ur).    |
+| `public/brand/`                 | Runtime artwork and icons. See [brand guidelines](brand.md).                                  |
+| `scripts/brand/`                | Canonical paths, renderer and approved motion reference.                                      |
+| `brand-exports/`                | Offline print, raster and motion exports.                                                     |
 | `public/parts/`                 | Part drawings (static SVG).                                                                   |
 | `prisma/`                       | Database schema, migrations and seed.                                                         |
 | `services/compiler/`            | The arduino-cli compile service. Plain Node, runs on its own.                                 |
 | `scripts/`                      | One-off build scripts (part images, hex fixtures).                                            |
 | `tests/unit/`                   | Vitest, one file per `lib/` area: `<area>.test.ts`.                                           |
 | `tests/e2e/`                    | Playwright, one file per screen: `<screen>.spec.ts`.                                          |
-| `docs/`                         | Scope, requirements, brief and this map.                                                      |
+| `docs/`                         | Scope, requirements, brief, brand guide and this map.                                         |
 | `.claude/skills/`               | Step-by-step routines for repeat work: `verify`, `new-screen`, `api-endpoint`, `finish-step`. |
 
 Areas in `lib/` today: `parts`, `projects`, `netlist`, `sim`, `compile`, `canvas`, `workspace`, `i18n`,

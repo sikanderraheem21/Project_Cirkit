@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { BadgeCheck, Info, TriangleAlert } from "lucide-react";
-import { Logo, LogoMark } from "@/components/layout/logo";
+import { AnimatedLogo, Logo, LogoMark } from "@/components/layout/logo";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -173,7 +173,12 @@ export default async function TokensPage() {
             </div>
             <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-5">
               <LogoMark size={44} />
+            </div>
+            <div className="rounded-card bg-ws-bg p-5">
               <LogoMark size={44} onDark />
+            </div>
+            <div className="max-w-full rounded-card border border-line bg-paper">
+              <AnimatedLogo />
             </div>
           </div>
         </Section>

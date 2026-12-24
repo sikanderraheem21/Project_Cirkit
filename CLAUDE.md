@@ -215,6 +215,8 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   out of first-load JS (approved by a human for M3).
 - 2026-12-24 · Design every screen for school kids: fewer screens, easy navigation, one clear next step. The
   project plan is a card in the lab, not a separate page. AI-built projects are not saved yet (no login).
+- 2026-12-24 · The logo is the connected "ck" mark and drawn wordmark. Use `Logo`, `LogoMark` and
+  `AnimatedLogo` from `components/layout/logo.tsx`; the rules are in `docs/brand.md`. Do not redraw or retype it.
 
 ## Who is on what
 

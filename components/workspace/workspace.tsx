@@ -146,7 +146,7 @@ export function Workspace({
         >
           <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" />
         </Link>
-        <LogoMark onDark />
+        <LogoMark size={36} onDark />
         <h1 className="order-last min-w-0 basis-full truncate font-display text-lg sm:order-none sm:flex-1 sm:basis-auto">
           {project.title}
         </h1>

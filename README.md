@@ -51,6 +51,7 @@ arduino-cli and the `arduino:avr` core).
 - [docs/brief.md](docs/brief.md): the build brief (stack, screens, data model, milestones).
 - [docs/structure.md](docs/structure.md): where things live, where new work goes, and what to read first
   if you are new.
+- [docs/brand.md](docs/brand.md): the logo, when to use each version, and how the artwork is made.
 
 ## Project layout
 
@@ -70,7 +71,7 @@ services/compiler/  arduino-cli compile service (plain Node)
 scripts/            part image and hex fixture builders
 prisma/             schema, migrations, seed
 tests/              unit/ (vitest), e2e/ (playwright)
-docs/               scope.md, requirements.md, brief.md, structure.md
+docs/               scope.md, requirements.md, brief.md, structure.md, brand.md
 .claude/skills/     routines for repeat work (verify, new-screen, api-endpoint, finish-step)
 ```
 

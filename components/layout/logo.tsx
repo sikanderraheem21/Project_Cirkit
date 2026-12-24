@@ -1,27 +1,53 @@
-/**
- * Cirkit logo: rounded square (radius 7 of 28) with a lightning bolt.
- * On light backgrounds: ink square + lime bolt. On dark: lime square + ink bolt.
- */
-export function LogoMark({ size = 28, onDark = false }: { size?: number; onDark?: boolean }) {
-  const square = onDark ? "#C8F04A" : "#15181B";
-  const bolt = onDark ? "#15181B" : "#C8F04A";
+type BrandProps = {
+  /** Width in CSS pixels. The artwork keeps its original aspect ratio. */
+  size?: number;
+  onDark?: boolean;
+  className?: string;
+  /** Pass an empty label for artwork inside an already named link. */
+  label?: string;
+};
+
+type ArtworkProps = BrandProps & { kind: "mark" | "wordmark" | "motion" };
+
+function Artwork({ kind, size, onDark, className, label = "Cirkit" }: ArtworkProps) {
+  const theme = onDark ? "dark" : "light";
+  const moving = kind === "motion";
+  const compact = kind === "mark";
+  const width = size ?? (compact ? 28 : moving ? 320 : 108);
+  const ratio = compact ? 1 : moving ? 9 / 16 : 162 / 462;
+  const source = `/brand/${compact ? "mark" : "wordmark"}/${theme}.svg`;
+
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <rect width="28" height="28" rx="7" fill={square} />
-      <path d="M15.5 5 8.5 15.5h5L12 23l7.5-11h-5.2L15.5 5Z" fill={bolt} />
-    </svg>
+    <picture dir="ltr" className="inline-block max-w-full align-middle">
+      {moving && (
+        <source
+          media="(prefers-reduced-motion: no-preference)"
+          srcSet={`/brand/motion/${theme}.svg`}
+        />
+      )}
+      {/* Native picture keeps the static SVG as the default for reduced motion. */}
+      <img
+        src={source}
+        alt={label}
+        width={width}
+        height={Math.round(width * ratio)}
+        className={`block max-w-full object-contain ${className ?? ""}`}
+        style={{ aspectRatio: String(1 / ratio), height: "auto" }}
+      />
+    </picture>
   );
 }
 
-export function Logo({ onDark = false }: { onDark?: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-2" dir="ltr">
-      <LogoMark onDark={onDark} />
-      <span
-        className={`font-display text-xl font-bold tracking-tight ${onDark ? "text-white" : "text-ink"}`}
-      >
-        Cirkit
-      </span>
-    </span>
-  );
+export function LogoMark(props: BrandProps) {
+  return <Artwork {...props} kind="mark" />;
 }
+
+export function Wordmark(props: BrandProps) {
+  return <Artwork {...props} kind="wordmark" />;
+}
+
+export function AnimatedLogo(props: BrandProps) {
+  return <Artwork {...props} kind="motion" />;
+}
+
+export const Logo = Wordmark;

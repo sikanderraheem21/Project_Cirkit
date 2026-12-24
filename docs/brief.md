@@ -263,7 +263,7 @@ Look and feel: a clean "lab bench" style. Warm off-white paper, near-black ink, 
 - **Primary button:** `ink` background, white text, lime arrow icon. **Accent button:** `lime` background, `ink` text. **Secondary:** 1 px `ink` outline.
 - Touch targets **≥ 44 px**. Real `<button>`, `<a>`, `<label>` everywhere.
 - Status chips: small pills with the info / warn / success colour pairs.
-- Logo mark: rounded square (radius 7 of 28) in `ink` with a lime lightning bolt (on dark backgrounds, invert: lime square, ink bolt). Wordmark "Cirkit" in Space Grotesk 700.
+- Use the [Cirkit brand system](brand.md) for the connected ck mark, custom wordmark and motion.
 - **Accessibility:** WCAG 2.1 AA contrast, keyboard navigable, `aria-label` on icon buttons, `prefers-reduced-motion` respected.
 - **Performance budget:** first load JS for student pages ≤ 200 KB gzipped where possible; lazy-load the simulator, editor and any 3D.
 
