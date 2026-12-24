@@ -884,8 +884,12 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   chip.position.y = mm(SOCKET_T);
   put(chip, CHIP, Math.PI);
 
-  // The "L" light. On a real Uno it is wired to pin 13 and shines whenever that pin is high,
-  // with nothing plugged in. Only the detailed board has it as a part of its own.
+  // The "L" light. On a real Uno it is the built-in LED on pin 13 and shines when that pin is
+  // high, with nothing plugged in. Arduino's Uno Rev3 pinout (docs.arduino.cc, A000066 full
+  // pinout PDF, read 2026-12-25) labels D13 as LED_BUILTIN; its pages that would say "high
+  // lights it" came back empty that day, so that half is from the Blink example as remembered.
+  // TX and RX are left dark: when they flash could not be read from Arduino's pages either.
+  // Only the detailed board has the light as a part of its own.
   let lamp: MeshStandardMaterial | null = null;
   if (rich) {
     const { l, w, h } = USB;

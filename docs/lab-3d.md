@@ -233,6 +233,14 @@ no window).
 - Not checked: a real phone, a graphics card weaker than this laptop's, the size of the lazy
   bundle, and the e2e spec against the new models.
 
+## What Arduino's documentation says
+
+Read on 2026-12-25. The Uno Rev3 pinout PDF on docs.arduino.cc (A000066 full pinout) labels D13
+as `LED_BUILTIN` and shows a TX LED and an RX LED. The 3D board's "L" light follows pin 13 on that
+basis. The pages that would say in words when the L, TX and RX lights are on (the Uno Rev3 page's
+tabs, the Blink example, the Serial reference) came back empty to our fetch, so the TX and RX
+lights are left dark and not guessed at.
+
 ## The packages
 
 `three` 0.187.0 and `@types/three` 0.187.0 (types only), both pinned. Checked on 2026-12-24:
