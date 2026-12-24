@@ -86,7 +86,7 @@ Prefer lightweight choices: the app must run on low-end Android phones and on a 
 | Code editor   | **CodeMirror 6**                                                                    | Lighter than Monaco on low-end phones                                                                    |
 | Simulator     | **avr8js** (runs the compiled Arduino program) + **@wokwi/elements** (visual parts) | Run avr8js in a **Web Worker** in the browser; also runnable headless in Node for the Test Agent         |
 | Compiler      | **arduino-cli** in a Docker container behind `/api/compile`                         | `arduino-cli compile --fqbn arduino:avr:uno`; returns `.hex`; cache by code hash                         |
-| AI            | **Anthropic Claude API with tool use**                                              | Model IDs in env vars (e.g. `claude-sonnet-5-5` for planning/design, `claude-haiku-5-5` for tutor hints) |
+| AI            | **Anthropic Claude API with tool use**                                              | Model IDs in env vars (e.g. `claude-sonnet-5-6` for planning/design, `claude-haiku-5-5` for tutor hints) |
 | Offline       | PWA with Serwist (or next-pwa)                                                      | Cache app shell, parts library, lessons, starter projects                                                |
 | Testing       | Vitest (unit), Playwright (e2e)                                                     |                                                                                                          |
 | Deployment    | Docker Compose (app + compiler); Vercel/Fly/Render for the cloud demo               |                                                                                                          |

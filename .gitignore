@@ -54,3 +54,6 @@ next-env.d.ts
 
 # keep the env template
 !.env.example
+
+# personal Claude Code settings (the shared ones in .claude/ are committed)
+.claude/settings.local.json

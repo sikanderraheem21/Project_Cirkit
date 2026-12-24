@@ -9,7 +9,8 @@ Only commit or push when the user has asked for it.
 
 1. **Verify.** Run the `verify` skill. Do not commit on a failure unless the user says to.
 2. **Tracker.** In `docs/requirements.md`, update the Status and Notes of every requirement the work
-   touched, and the "Last checked" line. A new requirement gets the next free id in its area.
+   touched, and the "Last checked" line. A new requirement gets the next free id in its area. In
+   `CLAUDE.md`, remove your line from "Who is on what" and add any decision made along the way.
 3. **Docs that drift.** Update only what the change made wrong: commands and layout in `README.md`, stack
    notes and the milestone line in `CLAUDE.md`, a new folder in `docs/structure.md`, a new env var in
    `.env.example`.

@@ -28,6 +28,50 @@ volunteer mentors for anything unsure or safety-related.
 - Commit in small steps with clear messages.
 - Student-facing copy: short sentences, no jargon, friendly, always explain _why_.
 
+## Working in parallel (several people, several Claude sessions)
+
+Everyone pushes to `main`, and each person's Claude knows only what is in this repo. The repo is the
+shared memory, so keep it true.
+
+1. **Sync first.** At the start of a session and before every commit: `git fetch origin`, then rebase or
+   fast-forward onto `origin/main`. If this file, `docs/` or `.claude/skills/` changed, read the diff
+   before doing anything else.
+2. **Claim before you build.** Check "Who is on what" at the end of this file. If someone else has the
+   area, do not touch its files; tell your human. Otherwise add your line, commit it alone
+   (`Claim: <area>`) and push before writing code. Remove the line in the commit that finishes the work.
+3. **One home per fact.** Never restate a fact in a second file; link to it.
+
+   | Fact                                          | Its one home                 |
+   | --------------------------------------------- | ---------------------------- |
+   | What we promised                              | `docs/scope.md` (never edit) |
+   | What is done, partly done, not started        | `docs/requirements.md`       |
+   | Which folder things go in                     | `docs/structure.md`          |
+   | Screens, data model, milestones               | `docs/brief.md`              |
+   | Rules, stack facts, decisions, who is on what | this file                    |
+
+   If two files disagree, this file wins, then `requirements.md` and `structure.md`, then the brief.
+   Fix the one that is wrong in the same commit.
+4. **Decisions are written down once.** Before choosing a library, pattern, name, model or product
+   behaviour, check "Decisions" at the end of this file. If it is there, follow it. If it is not, and it
+   affects anyone else's work, ask your human, then add a dated line. Never quietly reverse a line:
+   replace it only when a human says so, and say so in the commit message.
+5. **Team rules live here, not in private memory.** When your human gives a rule the others should follow
+   too, put it in this file (with their OK), not only in your own memory or notes.
+6. **Touch shared files lightly.**
+   - `messages/en.json`, `messages/ur.json`: one namespace per screen. Add or change only your own
+     namespace. Never reorder or reformat the file.
+   - `prisma/schema.prisma`: one person at a time (claim it). Never edit a migration that is on main;
+     write a new one.
+   - `package.json`, `pnpm-lock.yaml`: a new dependency needs a human's yes and a line in Decisions. On a
+     lockfile conflict, take main's version and add yours again; do not merge it by hand.
+   - `components/ui/`, `app/globals.css`, and `lib/` modules other code calls: add to them. Do not change
+     what exists (props, exports, token values) without telling the humans.
+   - This file and `.claude/skills/`: change a rule only with a human's yes. The "Now", "Decisions" and
+     "Who is on what" parts are the exception.
+7. **Small commits, pushed often.** Stage only the files of your step. No reformatting or refactoring of
+   files outside your claim. Never force-push. On a merge conflict in a file you did not claim, stop and
+   ask; do not pick a side.
+
 ## Non-negotiables
 
 - The Claude API key never reaches the browser; all LLM calls are server-side.
@@ -52,6 +96,10 @@ volunteer mentors for anything unsure or safety-related.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
+- **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; nothing calls it until M4. Model IDs come from
+  `AGENT_MODEL_MAIN` and `AGENT_MODEL_FAST` in `.env`, never hard-coded. Read Anthropic's current docs for
+  the exact calls before writing agent code; do not write SDK calls from memory. The key lives only in
+  `.env` (git-ignored, and `.claude/settings.json` stops Claude sessions from reading it).
 - **Instant navigation** (Next 16.3+, `partialPrefetching`): never `await params` at the top of a page.
   Render the shared frame, and read params in a child inside `<Suspense>` (see
   `app/[locale]/library/[slug]/page.tsx`). Consequence: `notFound()` streams a not-found page with
@@ -124,3 +172,23 @@ M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offl
 
 **Now (2026-12-24):** M2 is done: workspace screen with circuit editor, simulator in a Web Worker, sliders,
 serial monitor, compile service. Next is M3 (code editor). Per-requirement status is in `docs/requirements.md`.
+
+## Decisions
+
+Newest last. One line each, dated. See rule 4 in "Working in parallel".
+
+- 2026-12-24 · Push straight to `main`; no branches or pull requests unless a human asks (two-day
+  hackathon). Never force-push.
+- 2026-12-24 · Keep it lean: the smallest change that fully works. No speculative abstractions, no empty
+  folders, no new documents unless a human asks.
+- 2026-12-24 · Folders follow `docs/structure.md`. No restructuring.
+- 2026-12-24 · The AI side runs on the Anthropic API with the team's own key, server only. Main agents use
+  `claude-sonnet-5-6`; tutor hints use `claude-haiku-5-5`.
+- 2026-12-24 · `@anthropic-ai/sdk` is the approved client and the only LLM library. Our own server runs the
+  agent loop on the Messages API with tool use (brief §4 and §5).
+
+## Who is on what
+
+Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
+
+- (nothing claimed yet)
