@@ -46,3 +46,5 @@ export const DecideSchema = z.object({
   userId: z.uuid(),
   decision: z.enum(["verify", "reject"]),
 });
+
+export const CloseReportSchema = z.object({ hideMessage: z.boolean() });
