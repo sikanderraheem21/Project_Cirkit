@@ -40,6 +40,7 @@ export function AiPanel({
   onStartHere,
   onStop,
   onShowCircuit,
+  onAskMentor,
 }: {
   /** Only a new project is built in place; elsewhere the idea opens a new project. */
   canBuildHere: boolean;
@@ -49,6 +50,8 @@ export function AiPanel({
   /** Stops a running simulation before the AI changes the lab. */
   onStop: () => void;
   onShowCircuit: () => void;
+  /** After 3 failed fixes: hand the student to a mentor (M7). */
+  onAskMentor: () => void;
 }) {
   const t = useTranslations("workspace.ai");
   const locale = useLocale() === "ur" ? "ur" : "en";
@@ -159,7 +162,7 @@ export function AiPanel({
         <ol className="flex flex-col gap-2">
           {shown.map((item) => (
             <li key={item.id}>
-              <TimelineItem item={item} nameOf={nameOf} />
+              <TimelineItem item={item} nameOf={nameOf} onAskMentor={onAskMentor} />
             </li>
           ))}
         </ol>
@@ -282,9 +285,11 @@ function Header({ children }: { children?: React.ReactNode }) {
 function TimelineItem({
   item,
   nameOf,
+  onAskMentor,
 }: {
   item: RunItem;
   nameOf: (id: string) => string | undefined;
+  onAskMentor: () => void;
 }) {
   const t = useTranslations("workspace.ai");
   switch (item.kind) {
@@ -329,6 +334,15 @@ function TimelineItem({
           data-testid={`ai-note-${item.note}`}
         >
           {t(`note.${item.note}`)}
+          {item.note === "mentor" && (
+            <button
+              type="button"
+              onClick={onAskMentor}
+              className="ms-auto inline-flex min-h-11 shrink-0 items-center rounded-button bg-lime px-3 text-sm font-semibold text-ink"
+            >
+              {t("askMentor")}
+            </button>
+          )}
         </p>
       );
   }

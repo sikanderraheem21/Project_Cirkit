@@ -10,6 +10,7 @@ import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
 import type { Netlist } from "@/lib/netlist/schema";
+import type { AskReason } from "@/lib/mentor/limits";
 import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
@@ -26,6 +27,10 @@ import { useSimulation } from "./use-simulation";
 import { WorldInputs } from "./world-inputs";
 
 // The AI tab loads after the lab, so it stays out of first-load JavaScript.
+// Loaded on demand like the AI tab, so the mentor card stays out of first-load JS.
+const AskMentor = dynamic(() => import("@/components/mentor/ask-mentor").then((m) => m.AskMentor), {
+  ssr: false,
+});
 const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) => m.AiPanel), {
   ssr: false,
 });
@@ -146,6 +151,13 @@ export function Workspace({
   const chooseView = (v: View) => {
     setView(v);
     if (v === "code" || v === "help") setSide(v);
+  };
+
+  /** The AI or the safety check hands the student to a mentor: open the card on the AI tab. */
+  const [askRequest, setAskRequest] = useState<{ reason: AskReason; at: number } | null>(null);
+  const askMentor = (reason: AskReason) => {
+    setAskRequest({ reason, at: Date.now() });
+    chooseView("help");
   };
 
   const resetCircuit = () => {
@@ -288,6 +300,7 @@ export function Workspace({
             parts={partMap}
             checks={checks}
             safety={safety}
+            onAskMentor={() => askMentor("safety")}
             onShowPart={(id) => {
               useWorkspace.getState().select({ kind: "component", id });
               chooseView("circuit");
@@ -370,8 +383,9 @@ export function Workspace({
               onStartHere={startFresh}
               onStop={stop}
               onShowCircuit={() => chooseView("circuit")}
+              onAskMentor={() => askMentor("failedFixes")}
             />
-            <MentorCard />
+            <AskMentor request={askRequest} safety={safety} fallbackIdea={project.title} />
           </div>
         </aside>
       </div>
@@ -430,14 +444,4 @@ function firstPerLine(diagnostics: CompileDiagnostic[]): CompileDiagnostic[] {
     .filter((d) => d.severity === "error")
     .filter((d) => (seen.has(d.line) ? false : (seen.add(d.line), true)))
     .slice(0, 3);
-}
-
-function MentorCard() {
-  const t = useTranslations("workspace.help");
-  return (
-    <section className="rounded-input border border-ws-line bg-ws-panel p-3">
-      <h2 className="eyebrow !text-ws-muted">{t("mentorTitle")}</h2>
-      <p className="mt-1 text-sm text-ws-text">{t("mentorSoon")}</p>
-    </section>
-  );
 }

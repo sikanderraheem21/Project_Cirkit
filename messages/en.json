@@ -185,6 +185,7 @@
       "statusBlock": "Not safe to build yet. Fix the red items first.",
       "canStillRun": "You can still run it in the simulator to see what happens. Nothing can get hurt there.",
       "showPart": "Show on the board",
+      "askMentor": "Ask a mentor about this",
       "levelBlock": "Must fix",
       "levelWarn": "Check",
       "rule": {
@@ -275,9 +276,31 @@
         "invalid": "The tutor can't read this code. It may be empty or too long (16 KB at most)."
       }
     },
-    "help": {
-      "mentorTitle": "Ask a mentor",
-      "mentorSoon": "Soon you can ask a real, verified engineer. Contact details are always hidden."
+    "mentor": {
+      "title": "Ask a mentor",
+      "intro": "A verified volunteer engineer reads your question and your circuit, and answers here. Phone numbers and emails are always hidden.",
+      "signIn": "Sign in to ask a mentor, so the answer can come back to you.",
+      "signInLink": "Sign in",
+      "notStudent": "Questions are asked by students. Mentors answer them on the mentor page.",
+      "ask": "Ask a question",
+      "questionLabel": "Your question",
+      "questionHint": "Say what you expected and what happened. The mentor sees your circuit and code, never your name.",
+      "placeholder": "For example: my LED stays off when the soil is dry.",
+      "why": {
+        "failedFixes": "The AI tried 3 fixes and a test still fails.",
+        "safety": "The safety check found a problem."
+      },
+      "send": "Send to a mentor",
+      "sending": "Sending…",
+      "sent": "Sent! A mentor will answer here. You can keep building meanwhile.",
+      "yourQuestions": "Your questions",
+      "none": "No questions yet.",
+      "error": {
+        "tooMany": "You asked a lot of questions this hour. Try again later.",
+        "offline": "Cirkit can't be reached. Check the internet and try again.",
+        "invalid": "Write a few words about the problem first.",
+        "signIn": "Sign in again to ask a mentor."
+      }
     },
     "problems": {
       "compile": "The code has a mistake, so it cannot run yet.",
@@ -359,7 +382,7 @@
         "youFixed": "You fixed it! Every test passes. Great work.",
         "aiFixed": "Done! Every test passes. Press Run to watch it work.",
         "allPassed": "Every test passes. Press Run to watch it work.",
-        "mentor": "We tried 3 fixes and a test still fails. This one needs a mentor. Mentors are coming soon.",
+        "mentor": "We tried 3 fixes and a test still fails. A mentor can help: ask one below.",
         "undone": "Undone. The lab is back to how it was before."
       },
       "test": {
@@ -379,6 +402,7 @@
       "testAgain": "Test again",
       "undo": "Undo the AI's last change",
       "seeCircuit": "See the circuit",
+      "askMentor": "Ask a mentor",
       "startOver": "Start a new idea",
       "retry": "Try again",
       "error": {
@@ -545,6 +569,50 @@
       "signInLink": "Sign in",
       "notVolunteer": "This page is for volunteers. Students can start building from the home page.",
       "home": "Go to the home page"
+    }
+  },
+  "mentorThread": {
+    "loading": "Loading…",
+    "back": "Back",
+    "you": "You",
+    "student": "Student",
+    "mentorName": "{name} (mentor)",
+    "hiddenNote": "We hid contact details in this message. Only safety moderators can see them.",
+    "replyLabel": "Your reply",
+    "replyPlaceholder": "Write your reply",
+    "send": "Send",
+    "sending": "Sending…",
+    "solved": "This solved it",
+    "closed": "Solved. This question is closed.",
+    "status": {
+      "OPEN": "Waiting for a mentor",
+      "ASSIGNED": "Waiting for the mentor",
+      "ANSWERED": "Answered",
+      "CLOSED": "Solved"
+    },
+    "reason": {
+      "requested": "Asked for a person",
+      "failedFixes": "The AI tried 3 fixes",
+      "safety": "Safety question"
+    },
+    "report": "Report",
+    "reportLabel": "What is wrong with this message?",
+    "reportSend": "Send report",
+    "reportDone": "Thank you. A safety moderator will look at it.",
+    "cancel": "Cancel",
+    "rateTitle": "Was the AI's answer right?",
+    "rateCorrect": "Correct",
+    "rateNeedsFix": "Needs a fix",
+    "rateNote": "What should it have said? (optional)",
+    "rateSave": "Save",
+    "rateSaved": "Thanks, saved.",
+    "error": {
+      "tooMany": "That is a lot of messages. Wait a few minutes, then try again.",
+      "offline": "Cirkit can't be reached. Check the internet and try again.",
+      "notAllowed": "You can't reply here any more.",
+      "invalid": "Write a message first.",
+      "notFound": "This question is not available.",
+      "signIn": "Sign in again to see this."
     }
   }
 }

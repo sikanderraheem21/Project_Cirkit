@@ -1,6 +1,12 @@
 "use client";
 
-import { Crosshair, OctagonAlert, ShieldCheck, TriangleAlert } from "lucide-react";
+import {
+  Crosshair,
+  MessageCircleQuestion,
+  OctagonAlert,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SafetyIssue, SafetyResult } from "@/lib/safety/checker";
 
@@ -12,11 +18,14 @@ export function SafetyCheck({
   result,
   nameOf,
   onShowPart,
+  onAskMentor,
 }: {
   result: SafetyResult;
   /** "led1 (Red LED)" for a component id. */
   nameOf: (id: string) => string;
   onShowPart: (id: string) => void;
+  /** A safety problem the student cannot fix alone: a mentor can help. */
+  onAskMentor: () => void;
 }) {
   const t = useTranslations("workspace.safety");
 
@@ -95,7 +104,19 @@ export function SafetyCheck({
           </ul>
         )}
 
-        {result.status === "block" && <p className="text-xs text-ws-muted">{t("canStillRun")}</p>}
+        {result.status === "block" && (
+          <>
+            <p className="text-xs text-ws-muted">{t("canStillRun")}</p>
+            <button
+              type="button"
+              onClick={onAskMentor}
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-button border border-ws-line px-3 text-sm font-semibold text-ws-text hover:bg-ws-panel-2"
+            >
+              <MessageCircleQuestion className="size-4" aria-hidden="true" />
+              {t("askMentor")}
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

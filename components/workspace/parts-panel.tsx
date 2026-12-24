@@ -19,11 +19,13 @@ export function PartsPanel({
   checks,
   safety,
   onShowPart,
+  onAskMentor,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   checks: CheckItem[];
   safety: SafetyResult;
   onShowPart: (id: string) => void;
+  onAskMentor: () => void;
 }) {
   const t = useTranslations("workspace");
   const netlist = useWorkspace((s) => s.netlist);
@@ -153,7 +155,12 @@ export function PartsPanel({
         </ul>
       </section>
 
-      <SafetyCheck result={safety} nameOf={nameOf} onShowPart={onShowPart} />
+      <SafetyCheck
+        result={safety}
+        nameOf={nameOf}
+        onShowPart={onShowPart}
+        onAskMentor={onAskMentor}
+      />
     </div>
   );
 }
