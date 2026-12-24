@@ -40,7 +40,13 @@ export const StudentSignUpSchema = z.object({
 export const VolunteerSignUpSchema = z.object({
   role: z.literal("volunteer"),
   name: z.string().trim().min(2, { message: "short" }).max(60, { message: "long" }),
-  email: z.email({ message: "email" }).trim().toLowerCase().max(120),
+  // Trim first: a pasted address often carries a space, which the email check would refuse.
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(120, { message: "long" })
+    .pipe(z.email({ message: "email" })),
   password: VolunteerPasswordSchema,
   locale: Locale,
 });

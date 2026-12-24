@@ -194,6 +194,8 @@ async function openCode(page: Page, code?: string, locale: "en" | "ur" = "en") {
     [CODE_KEY, code ?? null] as const,
   );
   await page.reload();
+  // Wait for the lab to draw before asking whether the Code tab is showing (isVisible does not wait).
+  await expect(page.getByRole("button", { name: /Run simulation|سمیولیشن چلائیں/ })).toBeVisible();
   // On a phone the code is behind a tab.
   const tab = page.getByRole("tab", { name: locale === "en" ? "Code" : "کوڈ" });
   if (await tab.isVisible()) await tab.click();
