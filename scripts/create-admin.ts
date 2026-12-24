@@ -7,6 +7,7 @@
  * The password comes from ADMIN_PASSWORD (so it is not typed into the command line itself).
  */
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { existsSync } from "node:fs";
 import { PrismaClient } from "../lib/generated/prisma/client";
 import { hashPassword } from "../lib/auth/password";
@@ -22,9 +23,13 @@ async function main() {
   }
   if (password.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters.");
 
-  // Not lib/db: that module is marked server-only for the Next.js app.
+  // Not lib/db: that module is marked server-only for the Next.js app. Same choice as lib/db:
+  // Turso when TURSO_DATABASE_URL is set (the deployed app), else the local SQLite file.
+  const turso = process.env.TURSO_DATABASE_URL;
   const db = new PrismaClient({
-    adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./prisma/dev.db" }),
+    adapter: turso
+      ? new PrismaLibSql({ url: turso, authToken: process.env.TURSO_AUTH_TOKEN })
+      : new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./prisma/dev.db" }),
   });
   const passwordHash = await hashPassword(password);
   const address = email.toLowerCase();

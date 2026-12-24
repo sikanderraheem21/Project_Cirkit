@@ -100,6 +100,8 @@ shared memory, so keep it true.
 - **Prisma 7.10** (pinned; Prisma 8 has no matching client yet) with the better-sqlite3 driver adapter.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
+  When `TURSO_DATABASE_URL` is set (Vercel), `lib/db.ts` uses Turso through `@prisma/adapter-libsql`
+  instead of the local file; `pnpm db:turso` applies `prisma/migrations` to it (after every new migration).
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
 - **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; the tutor and the agent loop call it (server only). Model IDs come from
   `AGENT_MODEL_MAIN` and `AGENT_MODEL_FAST` in `.env`, never hard-coded. Read Anthropic's current docs for
@@ -227,6 +229,7 @@ pnpm test           # vitest (tests/unit)
 pnpm test:e2e       # playwright, phone-360 and desktop projects (tests/e2e)
 pnpm db:migrate     # create/apply a migration
 pnpm db:seed        # load data/parts and data/projects into SQLite
+pnpm db:turso       # apply prisma/migrations to the Turso database (needs TURSO_* in .env)
 pnpm admin:create   # make an admin: ADMIN_PASSWORD=... pnpm admin:create <email> "<name>"
 pnpm compiler       # local compile service on :3300 (needs Homebrew arduino-cli + arduino:avr core)
 pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing referenceCode)
@@ -302,6 +305,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   anyone, and seeing it teaches), but it is "not safe to build" until fixed; Build for real (not built yet) will
   need a pass. Too much voltage for a part is a block, too little is a warning. No `/api/safety` route: the lab
   and the agents call `lib/safety` directly.
+
+- 2026-12-25 · The deployed app (Vercel) uses Turso, hosted SQLite, because Vercel keeps no database
+  file. `@prisma/adapter-libsql` and `@libsql/client` were added for it (approved by a human). Local
+  development keeps the SQLite file; the schema and migrations are the same for both. Photos on Vercel
+  still need file storage (not decided).
 
 ## Who is on what
 
