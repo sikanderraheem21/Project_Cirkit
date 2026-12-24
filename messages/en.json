@@ -630,6 +630,24 @@
       "invalid": "Write a message first.",
       "notFound": "This question is not available.",
       "signIn": "Sign in again to see this."
+    },
+    "context": {
+      "title": "The student's project",
+      "idea": "Their idea",
+      "plan": "The plan",
+      "sense": "Senses",
+      "decide": "Decides",
+      "alert": "Tells you",
+      "parts": "Parts on the board",
+      "noParts": "No parts yet.",
+      "wires": "Wires ({count})",
+      "code": "Code",
+      "aiLines": "What the AI said",
+      "tests": "Tests",
+      "testsPassed": "The last test passed.",
+      "testsFailed": "The last test failed.",
+      "testsNone": "No test has run yet.",
+      "safety": "Safety check"
     }
   },
   "admin": {
@@ -656,5 +674,29 @@
     "dismiss": "Nothing wrong",
     "closed": "Closed.",
     "failed": "That did not work. Reload the page and try again."
+  },
+  "mentor": {
+    "metaTitle": "Mentor",
+    "title": "Students' questions",
+    "intro": "Students ask here when the AI gets stuck or something may not be safe. You see their circuit and code, never who they are.",
+    "signIn": "This page is for verified volunteer mentors. Sign in with your volunteer account.",
+    "signInLink": "Sign in",
+    "notVerified": "You can answer questions once a Cirkit admin has checked your ID.",
+    "notVerifiedLink": "See your steps",
+    "helped": "{count, plural, one {# question helped} other {# questions helped}}",
+    "solved": "{count} solved",
+    "open": "Handed over by the AI",
+    "noOpen": "No questions are waiting. Thank you!",
+    "mine": "Questions you are helping with",
+    "noMine": "You are not helping with a question yet.",
+    "pick": "Pick a question to see the circuit, the code and what the AI said.",
+    "refresh": "Look for new questions",
+    "rulesTitle": "Keep students safe",
+    "rules": {
+      "here": "Talk only here. Never share or ask for a phone number, email or social media.",
+      "personal": "Never ask a student's name, school, age or where they live.",
+      "danger": "If something could hurt someone, say stop, and explain why in simple words.",
+      "report": "If a message worries you, press Report."
+    }
   }
 }

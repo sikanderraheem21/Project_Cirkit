@@ -7,6 +7,7 @@ import { MENTOR_LIMITS } from "@/lib/mentor/limits";
 import { postMentor, type MentorProblem } from "@/lib/mentor/client";
 import type { ThreadView } from "@/lib/mentor/view";
 import { MentorMessage } from "./mentor-message";
+import { ProjectContext } from "./project-context";
 import { RateAi } from "./rate-ai";
 import { TONE, type Tone } from "./tone";
 
@@ -31,10 +32,13 @@ export function MentorThread({
   id,
   tone,
   onBack,
+  partNames = {},
 }: {
   id: string;
   tone: Tone;
   onBack?: () => void;
+  /** Part names for the project view (mentors and admins see the project). */
+  partNames?: Record<string, string>;
 }) {
   const t = useTranslations("mentorThread");
   const c = TONE[tone];
@@ -105,75 +109,88 @@ export function MentorThread({
       )}
 
       {thread && (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="min-w-0 flex-1 text-base font-semibold" dir="auto">
-              {thread.title}
-            </h3>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.chip}`}
-              data-status={thread.status}
-            >
-              {t(`status.${thread.status}`)}
-            </span>
-          </div>
-          <p className={`text-xs ${c.muted}`}>{t(`reason.${thread.reason}`)}</p>
+        <div
+          className={
+            thread.context
+              ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+              : ""
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 flex-1 text-base font-semibold" dir="auto">
+                {thread.title}
+              </h3>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.chip}`}
+                data-status={thread.status}
+              >
+                {t(`status.${thread.status}`)}
+              </span>
+            </div>
+            <p className={`text-xs ${c.muted}`}>{t(`reason.${thread.reason}`)}</p>
 
-          <ol className="flex flex-col gap-2" aria-live="polite">
-            {thread.messages.map((m) => (
-              <MentorMessage key={m.id} message={m} tone={tone} original={thread.original} />
-            ))}
-          </ol>
+            <ol className="flex flex-col gap-2" aria-live="polite">
+              {thread.messages.map((m) => (
+                <MentorMessage key={m.id} message={m} tone={tone} original={thread.original} />
+              ))}
+            </ol>
 
-          {thread.can.rate && <RateAi threadId={thread.id} current={thread.myRating} tone={tone} />}
+            {thread.can.rate && (
+              <RateAi threadId={thread.id} current={thread.myRating} tone={tone} />
+            )}
 
-          {thread.status === "CLOSED" ? (
-            <p className={`flex items-center gap-2 text-sm font-semibold ${c.muted}`}>
-              <CircleCheck className="size-4" aria-hidden="true" />
-              {t("closed")}
-            </p>
-          ) : (
-            thread.can.reply && (
-              <form onSubmit={reply} className="flex flex-col gap-2" noValidate>
-                <label htmlFor={`reply-${id}`} className="text-sm font-semibold">
-                  {t("replyLabel")}
-                </label>
-                <textarea
-                  id={`reply-${id}`}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  maxLength={MENTOR_LIMITS.messageMax}
-                  rows={3}
-                  dir="auto"
-                  placeholder={t("replyPlaceholder")}
-                  className={`w-full rounded-input border px-3 py-2 text-base ${c.input}`}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink hover:bg-lime/85 disabled:opacity-50"
-                  >
-                    <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-                    {sending ? t("sending") : t("send")}
-                  </button>
-                  {thread.can.resolve && (
+            {thread.status === "CLOSED" ? (
+              <p className={`flex items-center gap-2 text-sm font-semibold ${c.muted}`}>
+                <CircleCheck className="size-4" aria-hidden="true" />
+                {t("closed")}
+              </p>
+            ) : (
+              thread.can.reply && (
+                <form onSubmit={reply} className="flex flex-col gap-2" noValidate>
+                  <label htmlFor={`reply-${id}`} className="text-sm font-semibold">
+                    {t("replyLabel")}
+                  </label>
+                  <textarea
+                    id={`reply-${id}`}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    maxLength={MENTOR_LIMITS.messageMax}
+                    rows={3}
+                    dir="auto"
+                    placeholder={t("replyPlaceholder")}
+                    className={`w-full rounded-input border px-3 py-2 text-base ${c.input}`}
+                  />
+                  <div className="flex flex-wrap gap-2">
                     <button
-                      type="button"
-                      onClick={resolve}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-button border px-4 text-sm font-semibold ${
-                        tone === "lab" ? "border-ws-line" : "border-ink"
-                      }`}
+                      type="submit"
+                      disabled={sending}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink hover:bg-lime/85 disabled:opacity-50"
                     >
-                      <CircleCheck className="size-4" aria-hidden="true" />
-                      {t("solved")}
+                      <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+                      {sending ? t("sending") : t("send")}
                     </button>
-                  )}
-                </div>
-              </form>
-            )
+                    {thread.can.resolve && (
+                      <button
+                        type="button"
+                        onClick={resolve}
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-button border px-4 text-sm font-semibold ${
+                          tone === "lab" ? "border-ws-line" : "border-ink"
+                        }`}
+                      >
+                        <CircleCheck className="size-4" aria-hidden="true" />
+                        {t("solved")}
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )
+            )}
+          </div>
+          {thread.context && (
+            <ProjectContext context={thread.context} partNames={partNames} tone={tone} />
           )}
-        </>
+        </div>
       )}
 
       {problem && (
