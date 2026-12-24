@@ -103,8 +103,9 @@ Only on `experiment/lab-3d-real`. No new package and no downloaded model, textur
 every shape is three.js geometry and every print is drawn on a canvas.
 
 - **Two tiers** (`pickTier` in `pipeline.ts`). A touch device, or one with four processor cores
-  or fewer, gets the plain picture ("low"): simpler shapes, no extra texture maps, one draw (the Uno
-  keeps its crystal, chips, regulator and capacitors as real shapes there too). The
+  or fewer, gets the plain picture ("low"): simpler shapes, no extra texture maps, one draw (parts
+  that stand up from a board stay real shapes there too: the Uno's crystal, chips, regulator
+  and capacitors, the relay's transistor and diode). The
   rest get the full picture ("high"). `?gfx=high` or `?gfx=low` on the link forces one.
 - **The full picture is developed like a photograph.** The scene is drawn in high dynamic range,
   soft darkness is added where surfaces meet, and while nothing moves 48 pictures are averaged:

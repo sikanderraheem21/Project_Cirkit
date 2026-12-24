@@ -17,7 +17,8 @@
 // the relay's blades and the terminal's pins at the other.
 //
 // On a cheap phone (`kit.tier === "low"`): the board with its print, the blue relay with its top
-// print, the terminal and the header. The small parts are painted on the board instead.
+// print, the terminal, the header, the transistor and the diode. The chip resistors and the two
+// lights are painted on the board instead.
 //
 // three.js 0.187.0, checked in the installed source on 2026-12-25:
 // - LatheGeometry spins [radius, y] points around the y axis (x = r sin φ, z = r cos φ). Its
@@ -249,7 +250,8 @@ function moved(p: BoardPainter, dx: number, dz: number): BoardPainter {
 /**
  * Tracks, pads and silkscreen. The circuit is the real one: DC+ feeds the power light and the
  * relay's coil, IN drives the transistor through R2, the transistor switches the coil to DC-,
- * and the diode sits across the coil. `flat` also paints the small parts (for a cheap phone).
+ * and the diode sits across the coil. `flat` also paints the chip resistors and the two lights
+ * (for a cheap phone; the transistor and the diode are real shapes there too).
  */
 function paintBoard(p: BoardPainter, at: Plan, flat: boolean) {
   const { legX, vcc, gnd, inn } = at;
@@ -414,20 +416,6 @@ function paintBoard(p: BoardPainter, at: Plan, flat: boolean) {
     chip(LED_PWR, "#ff4a38");
     chip(LED_ON, "#5fbf7c");
     for (const r of [R1, R2, R3]) chip(r, "#151516");
-    // The diode: its leads, its body and its band.
-    ctx.fillStyle = metal;
-    ctx.fillRect(D1[0] - LEAD_R, D1[1] - DIODE_REACH, LEAD_R * 2, DIODE_REACH * 2);
-    ctx.fillStyle = "#1e1f21";
-    ctx.fillRect(D1[0] - DIODE_R, D1[1] - DIODE_L / 2, DIODE_R * 2, DIODE_L);
-    ctx.fillStyle = metal;
-    ctx.fillRect(D1[0] - DIODE_R, D1[1] - DIODE_L / 2 + mm(0.75), DIODE_R * 2, mm(0.8));
-    // The transistor from above.
-    ctx.fillStyle = "#1e1f21";
-    ctx.beginPath();
-    dShape().forEach(([x, z], i) =>
-      i ? ctx.lineTo(Q1[0] + x, Q1[1] + z) : ctx.moveTo(Q1[0] + x, Q1[1] + z),
-    );
-    ctx.fill();
   });
 }
 
@@ -623,32 +611,30 @@ function diode(kit: Kit): Mesh {
 
 /**
  * All the plain tinned metal in one piece: the tails the board stands on (the relay's blades
- * and the terminal's pins), and on a good device the transistor's legs and the diode's leads.
+ * and the terminal's pins), the transistor's legs and the diode's leads.
  */
-function metalwork(at: Plan, rich: boolean): BufferGeometry {
+function metalwork(at: Plan): BufferGeometry {
   const parts: [BufferGeometry, Matrix4][] = [];
   const drop = TAIL + mm(0.3);
   const blade = new BoxGeometry(mm(1), drop, mm(0.5));
   const post = new BoxGeometry(mm(0.9), drop, mm(0.9));
   for (const [x, z] of relayPins(at)) parts.push([blade, place(x, drop / 2, z)]);
   for (const way of at.ways) parts.push([post, place(at.termX, drop / 2, way.z)]);
-  if (rich) {
-    const foot = TAIL * 0.2;
-    const legH = TOP + TO92_STAND + mm(0.3) - foot;
-    const leg = new BoxGeometry(mm(0.45), legH, mm(0.4));
-    for (const i of [-1, 0, 1]) {
-      parts.push([leg, place(Q1[0] + i * TO92_LEGS, foot + legH / 2, Q1[1])]);
-    }
-    // Each lead leaves the end of the body, runs level, and turns down through the board.
-    const y = TOP + DIODE_Y;
-    const down = new CylinderGeometry(LEAD_R, LEAD_R, y - foot, 8);
-    const reach = DIODE_REACH - DIODE_L / 2 + mm(0.3) + LEAD_R;
-    const level = new CylinderGeometry(LEAD_R, LEAD_R, reach, 8);
-    for (const side of [-1, 1]) {
-      const z = D1[1] + side * DIODE_REACH;
-      parts.push([down, place(D1[0], (y + foot) / 2, z)]);
-      parts.push([level, place(D1[0], y, z - side * (reach / 2 - LEAD_R), 0, Math.PI / 2)]);
-    }
+  const foot = TAIL * 0.2;
+  const legH = TOP + TO92_STAND + mm(0.3) - foot;
+  const leg = new BoxGeometry(mm(0.45), legH, mm(0.4));
+  for (const i of [-1, 0, 1]) {
+    parts.push([leg, place(Q1[0] + i * TO92_LEGS, foot + legH / 2, Q1[1])]);
+  }
+  // Each lead leaves the end of the body, runs level, and turns down through the board.
+  const y = TOP + DIODE_Y;
+  const down = new CylinderGeometry(LEAD_R, LEAD_R, y - foot, 8);
+  const reach = DIODE_REACH - DIODE_L / 2 + mm(0.3) + LEAD_R;
+  const level = new CylinderGeometry(LEAD_R, LEAD_R, reach, 8);
+  for (const side of [-1, 1]) {
+    const z = D1[1] + side * DIODE_REACH;
+    parts.push([down, place(D1[0], (y + foot) / 2, z)]);
+    parts.push([level, place(D1[0], y, z - side * (reach / 2 - LEAD_R), 0, Math.PI / 2)]);
   }
   return fuse(parts, true);
 }
@@ -744,17 +730,21 @@ export const buildRelay: ModelBuilder = (kit, spec) => {
 
   // What it stands on, and the small parts' legs.
   const metal = kit.mesh(
-    kit.share(`relay-metal:${rich}:${at.key}`, () => metalwork(at, rich)),
+    kit.share(`relay-metal:${at.key}`, () => metalwork(at)),
     tin(kit),
   );
   metal.castShadow = false;
   group.add(metal);
 
+  // The transistor and the diode stand up from the board, so they are real shapes on a cheap
+  // phone too: painted flat they look like stickers from close up.
+  const q1 = transistor(kit);
+  q1.position.set(Q1[0], TOP, Q1[1]);
+  const d1 = diode(kit);
+  d1.position.set(D1[0], TOP + DIODE_Y, D1[1]);
+  group.add(q1, d1);
+
   if (rich) {
-    const q1 = transistor(kit);
-    q1.position.set(Q1[0], TOP, Q1[1]);
-    const d1 = diode(kit);
-    d1.position.set(D1[0], TOP + DIODE_Y, D1[1]);
     const resistors = chipParts(
       kit,
       `${SLUG}:${at.key}`,
@@ -771,7 +761,7 @@ export const buildRelay: ModelBuilder = (kit, spec) => {
     power.position.set(LED_PWR[0], TOP, LED_PWR[1]);
     const on = smdLed(kit, LED_GREEN, "0805");
     on.position.set(LED_ON[0], TOP, LED_ON[1]);
-    group.add(q1, d1, resistors, power, on);
+    group.add(resistors, power, on);
 
     // Solder: a cone under the board on every leg that comes through, and a smaller one on top
     // where the header's legs and the diode's leads go in.
