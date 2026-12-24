@@ -419,6 +419,9 @@ model MentorProfile {
   trustLevel              Int          @default(1)
   safeguardingCompletedAt DateTime?
   hoursLogged             Float        @default(0)
+  /// The volunteer's ID photo, waiting for an admin (a file in UPLOADS_DIR/ids). Deleted once decided.
+  idPhotoFile             String?
+  idSubmittedAt           DateTime?
   createdAt               DateTime     @default(now())
   updatedAt               DateTime     @updatedAt
   deletedAt               DateTime?

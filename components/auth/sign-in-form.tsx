@@ -9,11 +9,11 @@ import { useRouter } from "@/i18n/navigation";
 type Role = "student" | "volunteer";
 type Mode = "create" | "signIn";
 type Field = "username" | "name" | "email" | "login" | "password";
-type FormProblem = "wrong" | "tooMany" | "offline" | "invalid";
+type FormProblem = "wrong" | "tooMany" | "offline" | "invalid" | "server";
 
 /** The routes' reply (lib/auth/http.ts AuthReply), kept here so no server module reaches the browser. */
 type Reply =
-  | { ok: true; role: Role; name: string }
+  | { ok: true; role: Role | "admin"; name: string }
   | { ok: false; reason: string; fields?: Record<string, string> };
 
 const inputClasses =
@@ -60,9 +60,17 @@ export function SignInForm({ locale }: { locale: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
+      // Our server failed (not the student's internet): say so, instead of "can't be reached".
+      if (response.status >= 500) {
+        setProblem("server");
+        setSending(false);
+        return;
+      }
       const reply = (await response.json()) as Reply;
       if (reply.ok) {
-        router.push(reply.role === "volunteer" ? "/volunteer" : "/");
+        router.push(
+          reply.role === "admin" ? "/admin" : reply.role === "volunteer" ? "/volunteer" : "/",
+        );
         router.refresh();
         return;
       }

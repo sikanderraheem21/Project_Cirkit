@@ -8,14 +8,6 @@
     "skipToContent": "Skip to content"
   },
   "landing": {
-    "eyebrow": "Free forever · Works offline · English & اردو",
-    "title": "No lab? No problem. Every student can build.",
-    "mission": "Education is a right, not a privilege. So is learning to build.",
-    "seeTokens": "See the design tokens",
-    "openLibrary": "Open the parts library",
-    "openWorkspace": "Try the workspace",
-    "startBlank": "Start a blank project",
-    "ideaTitle": "What do you want to build?",
     "ideaHint": "Think of a problem at home or at school. The AI helper plans it with you, picks safe parts and tests it in the simulator.",
     "ideaLabel": "Your idea",
     "ideaPlaceholder": "For example: tell me when my plant needs water",
@@ -23,7 +15,137 @@
     "ideaExamples": "Ideas to try",
     "ideaExample1": "Tell me when my plant needs water",
     "ideaExample2": "A light that turns on when it gets dark",
-    "ideaExample3": "Beep when someone opens the door"
+    "ideaExample3": "Beep when someone opens the door",
+    "openLibrary": "Open the parts library",
+    "startBlank": "Start a blank project",
+    "hero": {
+      "title": "Got an idea, but not sure how to build it?",
+      "ideaCta": "Start with your idea",
+      "tryCta": "Try a ready project",
+      "tagline1": "Plan it.",
+      "tagline2": "Wire it.",
+      "tagline3": "Code it.",
+      "caption1": "Test it first. Nothing can break.",
+      "caption2": "Found a mistake? Fix it together.",
+      "caption3": "Then build it for real.",
+      "sceneList": "What the animation shows",
+      "labelCircuit": "Your circuit",
+      "labelSimulator": "Simulator"
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "scrollStart": "Scroll to play.",
+      "scrollMore": "Keep scrolling.",
+      "plan": {
+        "who": "Plan",
+        "first": "Say your idea.",
+        "second": "Get a plan.",
+        "line": "The AI helper turns it into small steps you can follow, and tells you why.",
+        "label": "An idea is typed in and becomes a plan with three steps.",
+        "planTitle": "Thirsty Plant Alarm",
+        "sense": "Sense",
+        "senseLine": "How wet is the soil?",
+        "decide": "Decide",
+        "decideLine": "Is it too dry?",
+        "alert": "Alert",
+        "alertLine": "A light and a beep.",
+        "chip": "3 small steps",
+        "done": "Planned. Three small steps."
+      },
+      "wire": {
+        "who": "Wire",
+        "first": "Wire it up.",
+        "second": "Know why.",
+        "line": "Every wire comes with one short reason, so you learn while you build.",
+        "label": "Three wires are drawn, each with its reason.",
+        "reason1": "Power for the sensor.",
+        "reason2": "Ground: the way back.",
+        "reason3": "The light gets its signal from pin 8.",
+        "done": "Wired. You know why each wire is there."
+      },
+      "code": {
+        "who": "Code",
+        "first": "Read the code.",
+        "second": "In plain words.",
+        "line": "Press Explain and each line tells you what it does.",
+        "label": "Explain this code is pressed and each line gets a plain sentence.",
+        "button": "Explain this code",
+        "explain1": "Read how wet the soil is.",
+        "explain2": "Is it drier than our limit?",
+        "explain3": "Then switch the light on.",
+        "done": "Now the code makes sense."
+      },
+      "test": {
+        "who": "Test",
+        "first": "Test it first.",
+        "second": "Nothing can break.",
+        "line": "The simulator runs your real code. A mistake here costs nothing.",
+        "label": "The soil is made dry, the light comes on and both tests pass.",
+        "soil": "Soil",
+        "wet": "Wet",
+        "dry": "Dry",
+        "light": "Light",
+        "on": "On",
+        "off": "Off",
+        "test1": "Wet soil: light off",
+        "test2": "Dry soil: light on and a beep",
+        "chip": "Safe to build",
+        "done": "It works. Every test passes."
+      }
+    },
+    "help": {
+      "first": "Stuck? Ask.",
+      "second": "The AI helper answers first. A real engineer checks.",
+      "note": "Mentors are volunteers. We check who they are before they can answer, and phone numbers are removed from every message.",
+      "link": "Help students as a mentor",
+      "label": "A student asks why the light stays off. The AI helper answers, and a mentor confirms it.",
+      "heading": "Ask a mentor",
+      "sub": "The AI helper answers first. A mentor checks it.",
+      "question": "My light stays off. What is wrong?",
+      "status": "Looking at your circuit…",
+      "aiChip": "AI helper",
+      "answer": "The light is wired to pin 7, but your code switches on pin 8. Move the wire to pin 8.",
+      "looked": "Looked at: your wires and your code",
+      "mentorName": "Hina, mentor",
+      "mentorCheck": "Checked. The AI is right."
+    },
+    "reuse": {
+      "first": "Old parts.",
+      "second": "New builders.",
+      "label": "On one phone an old charger is listed. On Sara's phone it shows up in the Marketplace.",
+      "giver": "Neighbour",
+      "student": "Sara",
+      "giveEyebrow": "Give a part",
+      "partName": "Old phone charger",
+      "partNote": "Still works. 5 V.",
+      "listButton": "List this part",
+      "listed": "Listed",
+      "privacy": "Contact details stay hidden.",
+      "marketEyebrow": "Marketplace",
+      "marketLine": "Reuse, don't throw away",
+      "otherName": "Toy car motor",
+      "otherArea": "Lahore",
+      "newArea": "About 1 km away",
+      "chipNew": "New"
+    },
+    "mission": {
+      "label": "Our promise",
+      "lead": "Education is a right, not a privilege.",
+      "rest": "So is learning to build. That is why Cirkit is free, with no ads and no tracking.",
+      "chip1": "Free. No ads.",
+      "chip2": "Low voltage only",
+      "chip3": "English and اردو"
+    },
+    "turn": {
+      "first": "Your turn.",
+      "second": "What do you want to build?"
+    },
+    "footer": {
+      "label": "Footer",
+      "line": "A free, not-for-profit electronics lab for school students.",
+      "library": "Parts library",
+      "volunteer": "Volunteer"
+    }
   },
   "tokens": {
     "title": "Design tokens",
@@ -185,6 +307,7 @@
       "statusBlock": "Not safe to build yet. Fix the red items first.",
       "canStillRun": "You can still run it in the simulator to see what happens. Nothing can get hurt there.",
       "showPart": "Show on the board",
+      "askMentor": "Ask a mentor about this",
       "levelBlock": "Must fix",
       "levelWarn": "Check",
       "rule": {
@@ -283,9 +406,31 @@
         "invalid": "The tutor can't read this code. It may be empty or too long (16 KB at most)."
       }
     },
-    "help": {
-      "mentorTitle": "Ask a mentor",
-      "mentorSoon": "Soon you can ask a real, verified engineer. Contact details are always hidden."
+    "mentor": {
+      "title": "Ask a mentor",
+      "intro": "A verified volunteer engineer reads your question and your circuit, and answers here. Phone numbers and emails are always hidden.",
+      "signIn": "Sign in to ask a mentor, so the answer can come back to you.",
+      "signInLink": "Sign in",
+      "notStudent": "Questions are asked by students. Mentors answer them on the mentor page.",
+      "ask": "Ask a question",
+      "questionLabel": "Your question",
+      "questionHint": "Say what you expected and what happened. The mentor sees your circuit and code, never your name.",
+      "placeholder": "For example: my LED stays off when the soil is dry.",
+      "why": {
+        "failedFixes": "The AI tried 3 fixes and a test still fails.",
+        "safety": "The safety check found a problem."
+      },
+      "send": "Send to a mentor",
+      "sending": "Sending…",
+      "sent": "Sent! A mentor will answer here. You can keep building meanwhile.",
+      "yourQuestions": "Your questions",
+      "none": "No questions yet.",
+      "error": {
+        "tooMany": "You asked a lot of questions this hour. Try again later.",
+        "offline": "Cirkit can't be reached. Check the internet and try again.",
+        "invalid": "Write a few words about the problem first.",
+        "signIn": "Sign in again to ask a mentor."
+      }
     },
     "problems": {
       "compile": "The code has a mistake, so it cannot run yet.",
@@ -367,7 +512,7 @@
         "youFixed": "You fixed it! Every test passes. Great work.",
         "aiFixed": "Done! Every test passes. Press Run to watch it work.",
         "allPassed": "Every test passes. Press Run to watch it work.",
-        "mentor": "We tried 3 fixes and a test still fails. This one needs a mentor. Mentors are coming soon.",
+        "mentor": "We tried 3 fixes and a test still fails. A mentor can help: ask one below.",
         "undone": "Undone. The lab is back to how it was before."
       },
       "test": {
@@ -387,6 +532,7 @@
       "testAgain": "Test again",
       "undo": "Undo the AI's last change",
       "seeCircuit": "See the circuit",
+      "askMentor": "Ask a mentor",
       "startOver": "Start a new idea",
       "retry": "Try again",
       "error": {
@@ -529,6 +675,7 @@
       "wrongVolunteer": "That email or password is wrong. Check them and try again.",
       "tooMany": "Too many tries. Wait 15 minutes, then try again.",
       "offline": "Cirkit can't be reached. Check the internet and try again.",
+      "server": "Something went wrong on Cirkit's side, not yours. Try again in a few minutes.",
       "invalid": "Something is missing. Check the form and try again."
     },
     "header": {
@@ -543,16 +690,144 @@
       "stepsTitle": "Your steps",
       "steps": {
         "account": "Create your account",
-        "verify": "Verify who you are",
-        "course": "Safeguarding course",
-        "review": "Your first review"
+        "verify": "Show us your ID",
+        "answer": "Answer students' questions"
       },
+      "pending": "Checking",
+      "idTitle": "Show us your ID",
+      "idWhy": "Children use Cirkit, so a Cirkit admin checks every volunteer's ID before they can talk to students.",
+      "idPrivacy": "Only Cirkit admins see the photo, and we delete it as soon as we have checked it. You may cover your ID number; we need to see your name and photo.",
+      "idPick": "Choose a photo of your ID",
+      "idChange": "Choose a different photo",
+      "idSend": "Send for checking",
+      "idSending": "Sending…",
+      "idSent": "Thank you! An admin will check it soon. Come back here to see the result.",
+      "idChecking": "We have your ID photo and an admin will check it soon.",
+      "idRejected": "We could not verify you from that photo. Please send a clearer one.",
+      "idError": {
+        "badPhoto": "That photo could not be read. Try a JPEG or PNG photo.",
+        "offline": "Cirkit can't be reached. Check the internet and try again.",
+        "notAllowed": "You can't send an ID photo now."
+      },
+      "verified": "You are verified. Students' questions are waiting for you.",
+      "openQueue": "Open the mentor page",
       "done": "Done",
       "soon": "Coming soon",
       "signInPrompt": "Sign in as a volunteer to see your steps.",
       "signInLink": "Sign in",
       "notVolunteer": "This page is for volunteers. Students can start building from the home page.",
       "home": "Go to the home page"
+    }
+  },
+  "mentorThread": {
+    "loading": "Loading…",
+    "back": "Back",
+    "you": "You",
+    "student": "Student",
+    "mentorName": "{name} (mentor)",
+    "hiddenNote": "We hid contact details in this message. Only safety moderators can see them.",
+    "replyLabel": "Your reply",
+    "replyPlaceholder": "Write your reply",
+    "send": "Send",
+    "sending": "Sending…",
+    "solved": "This solved it",
+    "closed": "Solved. This question is closed.",
+    "status": {
+      "OPEN": "Waiting for a mentor",
+      "ASSIGNED": "Waiting for the mentor",
+      "ANSWERED": "Answered",
+      "CLOSED": "Solved"
+    },
+    "reason": {
+      "requested": "Asked for a person",
+      "failedFixes": "The AI tried 3 fixes",
+      "safety": "Safety question"
+    },
+    "report": "Report",
+    "reportLabel": "What is wrong with this message?",
+    "reportSend": "Send report",
+    "reportDone": "Thank you. A safety moderator will look at it.",
+    "cancel": "Cancel",
+    "rateTitle": "Was the AI's answer right?",
+    "rateCorrect": "Correct",
+    "rateNeedsFix": "Needs a fix",
+    "rateNote": "What should it have said? (optional)",
+    "rateSave": "Save",
+    "rateSaved": "Thanks, saved.",
+    "error": {
+      "tooMany": "That is a lot of messages. Wait a few minutes, then try again.",
+      "offline": "Cirkit can't be reached. Check the internet and try again.",
+      "notAllowed": "You can't reply here any more.",
+      "invalid": "Write a message first.",
+      "notFound": "This question is not available.",
+      "signIn": "Sign in again to see this."
+    },
+    "context": {
+      "title": "The student's project",
+      "idea": "Their idea",
+      "plan": "The plan",
+      "sense": "Senses",
+      "decide": "Decides",
+      "alert": "Tells you",
+      "parts": "Parts on the board",
+      "noParts": "No parts yet.",
+      "wires": "Wires ({count})",
+      "code": "Code",
+      "aiLines": "What the AI said",
+      "tests": "Tests",
+      "testsPassed": "The last test passed.",
+      "testsFailed": "The last test failed.",
+      "testsNone": "No test has run yet.",
+      "safety": "Safety check"
+    }
+  },
+  "admin": {
+    "metaTitle": "Admin",
+    "title": "Admin",
+    "intro": "Check volunteers before they can talk to students, and look at reported messages.",
+    "signIn": "This page is for Cirkit admins. Sign in with an admin account.",
+    "signInLink": "Sign in",
+    "volunteers": "Volunteers waiting",
+    "noVolunteers": "Nobody is waiting.",
+    "joined": "Joined {date}",
+    "noPhoto": "No ID photo yet.",
+    "photoAlt": "ID photo of {name}",
+    "verify": "Verify",
+    "reject": "Reject",
+    "decided": "Done. The ID photo is deleted.",
+    "reports": "Reports",
+    "noReports": "No open reports.",
+    "reportedBy": "Reported by {name}",
+    "wrote": "{name} wrote:",
+    "original": "Original text (only admins see this)",
+    "reason": "Reason: {reason}",
+    "hide": "Hide the message",
+    "dismiss": "Nothing wrong",
+    "closed": "Closed.",
+    "failed": "That did not work. Reload the page and try again."
+  },
+  "mentor": {
+    "metaTitle": "Mentor",
+    "title": "Students' questions",
+    "intro": "Students ask here when the AI gets stuck or something may not be safe. You see their circuit and code, never who they are.",
+    "signIn": "This page is for verified volunteer mentors. Sign in with your volunteer account.",
+    "signInLink": "Sign in",
+    "notVerified": "You can answer questions once a Cirkit admin has checked your ID.",
+    "notVerifiedLink": "See your steps",
+    "helped": "{count, plural, one {# question helped} other {# questions helped}}",
+    "solved": "{count} solved",
+    "open": "Handed over by the AI",
+    "noOpen": "No questions are waiting. Thank you!",
+    "mine": "Questions you are helping with",
+    "noMine": "You are not helping with a question yet.",
+    "pick": "Pick a question to see the circuit, the code and what the AI said.",
+    "refresh": "Look for new questions",
+    "rulesTitle": "Keep students safe",
+    "rules": {
+      "here": "Talk only here. Never share or ask for a phone number, email or social media.",
+      "personal": "Never ask a student's name, school, age or where they live.",
+      "danger": "If something could hurt someone, say stop, and explain why in simple words.",
+      "report": "If a message worries you, press Report."
     }
   }
 }

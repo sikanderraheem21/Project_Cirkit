@@ -11,7 +11,7 @@ import {
 
 /** What the auth routes answer. Field errors are keys the page turns into words (auth.error.*). */
 export type AuthReply =
-  | { ok: true; role: "student" | "volunteer"; name: string }
+  | { ok: true; role: "student" | "volunteer" | "admin"; name: string }
   | {
       ok: false;
       reason: "invalid" | "taken" | "wrong" | "tooMany" | "origin";
@@ -20,6 +20,8 @@ export type AuthReply =
 
 export const MAX_AUTH_BODY = 4 * 1024;
 
+const REPLY_ROLE = { STUDENT: "student", MENTOR: "volunteer", ADMIN: "admin" } as const;
+
 export function reply(body: AuthReply, status: number): Response {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
@@ -27,7 +29,7 @@ export function reply(body: AuthReply, status: number): Response {
 /** Signed-in reply: sets the session cookie. */
 export function signedIn(user: AuthUser, status = 200): Response {
   const res = reply(
-    { ok: true, role: user.role === "MENTOR" ? "volunteer" : "student", name: user.name },
+    { ok: true, role: REPLY_ROLE[user.role], name: user.name },
     status,
   );
   const token = encodeSession(newSession(user), authSecret());

@@ -1,4 +1,4 @@
-import "server-only";
+// Not server-only: it reads no secret or env, and `pnpm admin:create` runs it outside Next.
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
 
 // Node's built-in scrypt (no extra dependency). Stored as "scrypt$N$r$p$salt$hash", base64url.

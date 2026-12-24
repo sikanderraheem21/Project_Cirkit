@@ -76,7 +76,7 @@ test.describe("sign-in", () => {
 
     await expect(page).toHaveURL(/\/ur\/volunteer$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ayesha Khan");
-    await expect(page.getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 
