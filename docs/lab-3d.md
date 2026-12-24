@@ -124,11 +124,12 @@ every shape is three.js geometry and every print is drawn on a canvas.
 - **Wires are real jumpers**: a black plug 14 mm long on each pin, and a wire that leaves it
   straight, bends over under its own weight, lies on the mat and hangs over parts in its way.
 - **The relay prints "10A 30VDC" and "LOW VOLTAGE ONLY"**, as the 2D drawing does, not the mains
-  ratings of the real cube: Cirkit is low-voltage DC only.
+  ratings of the real cube: Cirkit is low-voltage DC only. Its screw terminal is green, as in
+  the drawing (real ones come in blue and green).
+- **Jumper plugs show the terminal's locking tongue** in their little window, as real ones do.
 
 Not finished on the branch: the LCD's model (`models/lcd-16x2-i2c.ts`) is written but has not
-been looked at in a picture, and is not committed. Not decided: whether the relay's terminal
-should be blue (the real part) or green (the 2D drawing).
+been looked at in a picture, and is not committed.
 
 ## What three.js's documentation says
 

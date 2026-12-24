@@ -95,6 +95,7 @@ const CASE_GAP = mm(0.35);
 const CASE_BLUE = "#2a80d6";
 /** Pad-printed white ink. */
 const INK = "#eef1f4";
+const TERMINAL_GREEN = "#1f8a4c";
 /** A screw terminal's ways are 5.08 mm apart and it is 7.6 mm deep (see `screwTerminal`). */
 const WAY = mm(5.08);
 const TERMINAL_HALF = mm(3.8);
@@ -725,7 +726,9 @@ export const buildRelay: ModelBuilder = (kit, spec) => {
   group.add(cube);
 
   // The screw terminal: its mouths at the layout's pins, facing right.
-  const terminal = screwTerminal(kit, at.ways.length);
+  // Green, as in the part's 2D drawing (public/parts/relay-module.svg), so a student matches the
+  // two views at a glance. Real blocks come in both blue and green.
+  const terminal = screwTerminal(kit, at.ways.length, { colour: TERMINAL_GREEN });
   terminal.object.scale.setScalar(at.scale);
   terminal.object.rotation.y = Math.PI / 2;
   terminal.object.position.set(at.termX, TOP, at.ways[0]?.z ?? 0);
