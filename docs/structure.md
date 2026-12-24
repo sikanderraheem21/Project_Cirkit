@@ -52,17 +52,15 @@ stages `live.ts`, `orchestrator.ts`, and the lab's client store `run-store.ts`; 
 
 ## Where new work goes
 
-From Brief §11. Create a folder when its first file is written, not before. (`lib/agents/` and
-`fixtures/demo/` already exist from M3's tutor; M4 adds to them.)
+From Brief §11. Create a folder when its first file is written, not before.
 
-| Milestone          | Pages (`app/[locale]/`)       | API (`app/api/`)                    | Components   | Logic (`lib/`)                                                     | Other            |
-| ------------------ | ----------------------------- | ----------------------------------- | ------------ | ------------------------------------------------------------------ | ---------------- |
-| M4 agent loop      | `home/`, `plan/[projectId]/`  | `agents/`, `simulate/`, `projects/` | `agents/`    | `agents/` (orchestrator, one file per agent, `tools/`, `prompts/`) | `fixtures/demo/` |
-| M5 safety          |                               | `safety/`                           |              | `safety/` (`rules.ts`, `checker.ts`)                               |                  |
-| M6 roles + teacher | `sign-in/`, `classroom/[id]/` | `auth/`, `classroom/`               | `classroom/` |                                                                    |                  |
-| M7 mentor flow     | `mentor/`, `volunteer/`       | `mentor/`, `moderation/`            | `mentor/`    | `moderation/redact.ts`                                             |                  |
-| M8 impact + polish | `impact/`                     |                                     |              |                                                                    |                  |
-| M9 offline         |                               |                                     |              |                                                                    | service worker   |
+| Milestone          | Pages (`app/[locale]/`)       | API (`app/api/`)         | Components   | Logic (`lib/`)                       | Other          |
+| ------------------ | ----------------------------- | ------------------------ | ------------ | ------------------------------------ | -------------- |
+| M5 safety          |                               | `safety/`                |              | `safety/` (`rules.ts`, `checker.ts`) |                |
+| M6 roles + teacher | `sign-in/`, `classroom/[id]/` | `auth/`, `classroom/`    | `classroom/` |                                      |                |
+| M7 mentor flow     | `mentor/`, `volunteer/`       | `mentor/`, `moderation/` | `mentor/`    | `moderation/redact.ts`               |                |
+| M8 impact + polish | `impact/`                     |                          |              |                                      |                |
+| M9 offline         |                               |                          |              |                                      | service worker |
 
 ## Rules that keep it tidy
 
@@ -78,4 +76,4 @@ From Brief §11. Create a folder when its first file is written, not before. (`l
 ## Decisions not made yet
 
 - **Route groups.** The brief groups pages as `(auth)`, `(student)`, `(mentor)`, `(teacher)`. Groups do not change URLs, so they can be added in M6 when each role gets its own layout. Until then pages sit directly under `app/[locale]/`.
-- **Editor state (decided in M2).** One Zustand store in `lib/workspace/store.ts`; pure derived logic in `lib/workspace/circuit.ts`. The M2 screen lives at `workspace/[slug]` (starter project slug) with its components in `components/workspace/`; it becomes `[projectId]` when real projects exist (M4).
+- **Editor state (decided in M2).** One Zustand store in `lib/workspace/store.ts`; pure derived logic in `lib/workspace/circuit.ts`. The M2 screen lives at `workspace/[slug]` (starter project slug) with its components in `components/workspace/`; M4 added `workspace/new?idea=…` for a project the AI builds (in memory, not saved). It becomes `[projectId]` when projects are saved (after sign-in, M6).

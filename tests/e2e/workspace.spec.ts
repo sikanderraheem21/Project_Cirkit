@@ -293,3 +293,117 @@ test.describe("code editor", () => {
     await expect(explainCard(page).getByRole("alert")).toContainText("The tutor is busy");
   });
 });
+
+// The AI helper (M4). Demo mode replays the recorded Thirsty Plant Alarm run, ~350 ms between
+// events, and the tests run in the simulator for real, so each flow takes a while.
+const AI_TIMEOUT = 90_000;
+const choice = (page: Page) => page.getByTestId("ai-choice");
+const wire = (page: Page, id: string) => page.locator(`[data-wire="${id}"]`);
+
+/** On a phone the circuit and the AI helper are behind tabs. */
+async function showTab(page: Page, name: string) {
+  const tab = page.getByRole("tab", { name, exact: true });
+  if (await tab.isVisible()) await tab.click();
+}
+
+/** From Home's idea box to the plan, then "Build it together" until the D7 test fails. */
+async function buildUntilFailure(page: Page) {
+  await page.goto("/en");
+  await page.getByLabel("Your idea").fill("tell me when my plant needs water");
+  await page.getByRole("button", { name: "Plan it with me" }).click();
+  await page.waitForURL(/\/en\/workspace\/new\?idea=/);
+
+  await expect(page.getByTestId("plan-card")).toContainText("Thirsty Plant Alarm");
+  await expect(choice(page)).toContainText("Shall we build this plan?");
+  await page.getByRole("button", { name: /Build it together/ }).click();
+
+  await expect(choice(page)).toContainText("A test failed", { timeout: 60_000 });
+  await expect(page.getByTestId("test-results").last()).toContainText("Nothing is wired to pin D8");
+  await expect(wire(page, "uno.D7-led1.A")).toBeAttached();
+}
+
+test.describe("AI helper", () => {
+  test.setTimeout(AI_TIMEOUT);
+
+  test("an idea from Home is planned, built, tested, and the AI fixes the D7 wire", async ({
+    page,
+  }) => {
+    await buildUntilFailure(page);
+    await page.getByRole("button", { name: /AI, find and fix it/ }).click();
+
+    await expect(choice(page)).toContainText("now every test passes", { timeout: 60_000 });
+    await expect(wire(page, "uno.D8-led1.A")).toBeAttached();
+    await expect(wire(page, "uno.D7-led1.A")).toHaveCount(0);
+    await page.getByRole("button", { name: /Looks good, keep it/ }).click();
+    await expect(page.getByTestId("ai-note-aiFixed")).toBeVisible();
+
+    // Not saved: an AI-built project leaves nothing on the device (no login yet).
+    const saved = await page.evaluate(() =>
+      Object.keys(localStorage).filter((k) => k.endsWith(":new")),
+    );
+    expect(saved).toEqual([]);
+  });
+
+  test("the student finds the mistake themselves and is praised", async ({ page }) => {
+    await buildUntilFailure(page);
+    await page.getByRole("button", { name: "I want to look myself" }).click();
+    await expect(page.getByTestId("ai-note-youLook")).toBeVisible();
+
+    // Move the LED wire from D7 to D8 on the canvas.
+    await showTab(page, "Circuit");
+    await wire(page, "uno.D7-led1.A").dispatchEvent("pointerdown");
+    await page.getByRole("button", { name: "Remove wire" }).click();
+    await page.locator('[data-pin="uno.D8"]').dispatchEvent("pointerdown");
+    await page.locator('[data-pin="led1.A"]').dispatchEvent("pointerdown");
+    await expect(wire(page, "uno.D8-led1.A")).toBeAttached();
+
+    await showTab(page, "AI helper");
+    await page.getByRole("button", { name: "Test again" }).click();
+    await expect(page.getByTestId("ai-note-youFixed")).toBeVisible({ timeout: 30_000 });
+    await expect(choice(page)).toHaveCount(0);
+  });
+
+  test("Guide me in Urdu: steps to tick, no parts placed, and a kind 'not yet'", async ({
+    page,
+  }) => {
+    await page.goto(`/ur/workspace/new?idea=${encodeURIComponent("پودے کو پانی کا الارم")}`);
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(choice(page)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: /رہنمائی کریں/ }).click();
+
+    const steps = page.getByTestId("guide-steps");
+    await expect(steps.getByRole("checkbox")).toHaveCount(5, { timeout: 30_000 });
+    await steps.getByRole("checkbox").first().check();
+    await expect(steps).toContainText("مکمل");
+    await expect(page.locator("[data-component]")).toHaveCount(0);
+
+    // Nothing wired yet: the test fails, says why, and offers no AI fix.
+    await page.getByRole("button", { name: "میرا سرکٹ ٹیسٹ کریں" }).click();
+    await expect(page.getByTestId("ai-note-notYet")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "دوبارہ آزمائیں" })).toBeVisible();
+    await expect(choice(page)).toHaveCount(0);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("a starter project's AI tab starts a new project and leaves the starter circuit alone", async ({
+    page,
+  }) => {
+    await open(page);
+    // Phone: the AI helper tab. Wide screens: the Code | AI helper switch (also tabs).
+    await showTab(page, "AI helper");
+    await expect(page.getByText("The AI builds in a new project")).toBeVisible();
+    await page.getByLabel("What do you want to build?").fill("a night light");
+    await page.getByRole("button", { name: "Start a new project with the AI" }).click();
+    await page.waitForURL(/\/en\/workspace\/new\?idea=a%20night%20light/);
+    // Demo mode says it can only show the Thirsty Plant Alarm, then plans it.
+    await expect(page.getByText("Demo mode can only show one project").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    const saved = await page.evaluate((key) => localStorage.getItem(key), `cirkit:circuit:${SLUG}`);
+    expect(saved).toBeNull();
+  });
+});

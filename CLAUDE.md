@@ -101,7 +101,7 @@ shared memory, so keep it true.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
-- **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; nothing calls it until M4. Model IDs come from
+- **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; the tutor and the agent loop call it (server only). Model IDs come from
   `AGENT_MODEL_MAIN` and `AGENT_MODEL_FAST` in `.env`, never hard-coded. Read Anthropic's current docs for
   the exact calls before writing agent code; do not write SDK calls from memory. The key lives only in
   `.env` (git-ignored, and `.claude/settings.json` stops Claude sessions from reading it).
@@ -161,6 +161,22 @@ shared memory, so keep it true.
   with Zod (shape, line numbers, lengths) and Urdu gets bidi isolates before anyone sees it. If a recorded
   sketch changes, update its fixture: a unit test checks the line numbers still point at code.
 
+## Agent loop (M4)
+
+- One stage per request: the lab POSTs its whole state to `/api/agents/run` (stateless, Zod-checked) and
+  gets Server-Sent Events back (`say`, `plan`, `lab`, `test`, `choice`, `error`, `done`). The protocol is
+  `lib/agents/run-schema.ts`; the server checks every event before sending it.
+- `lib/agents/orchestrator.ts` runs a stage: demo mode (default) replays `fixtures/demo/agent-run/`;
+  otherwise `lib/agents/live.ts` runs Claude (`AGENT_MODEL_MAIN`) with the tools in `lib/agents/tools.ts`
+  through the SDK's tool runner. Tests never use the AI: compile, then simulate through the real wiring.
+- The lab side is `lib/agents/run-store.ts` (zustand, Zod-free): it applies changes as they stream in,
+  keeps undo snapshots and runs the next stage unless the student must choose. The AI tab
+  (`components/agents/`) is loaded with `next/dynamic`, so keep it out of first-load JS.
+- Next keeps the previous page mounted but hidden: only the `new` project's AI panel owns the run.
+- Fix attempts are capped at 3 (`MAX_FIX_ATTEMPTS` in `lib/agents/lab.ts`), then a mentor is suggested.
+- If you change the recorded run, keep its parts, wires and code matching the project's reference: a
+  unit test checks them.
+
 ## Commands
 
 ```
@@ -188,12 +204,13 @@ working the steps out again:
 
 ## Milestones
 
-M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ·
+M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ✅ ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
-**Now (2026-12-24):** M3 is done: CodeMirror editor in the workspace, friendly compile errors (en + ur),
-blank project, and the tutor's "Explain this code" (demo mode replays recorded answers). Next is M4 (agent
-loop). Per-requirement status is in `docs/requirements.md`.
+**Now (2026-12-24):** M4 is done: Home's idea box, the lab's AI helper tab (plan card, live changes with
+reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with its D7 → D8 fix. Live mode
+is built but untested against the real API. Next is being decided: M7 (mentor flow) needs sign-in (M6).
+Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
 
@@ -233,7 +250,5 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 
 Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
 
-- sikanderraheem21 · M4 agent loop (FR-4.1 to FR-4.4, FR-4.6, FR-4.7, FR-4.9 to FR-4.11, FR-8.1, FR-8.7;
-  `lib/agents/`, `app/api/agents/`, `app/api/simulate/`, `components/agents/`, `fixtures/demo/`) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24

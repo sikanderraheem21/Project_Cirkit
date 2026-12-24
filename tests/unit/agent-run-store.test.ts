@@ -180,7 +180,9 @@ describe("the run store in Guide me mode (the student wires it)", () => {
     const run = await startGuide();
     expect(run().mode).toBe("guide");
     expect(run().hints.length).toBeGreaterThanOrEqual(4);
-    expect(run().items.some((i) => i.kind === "say")).toBe(false);
+    // The hints live in the checklist, not in the timeline (which keeps the Planner's lines).
+    const hints = new Set(run().hints);
+    expect(run().items.some((i) => i.kind === "say" && hints.has(i.text))).toBe(false);
     expect(useWorkspace.getState().netlist.components).toHaveLength(0);
     expect(useWorkspace.getState().code).not.toBe(blankSketch.code);
 
