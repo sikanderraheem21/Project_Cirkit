@@ -4,7 +4,8 @@
 //   node scripts/build-hex-fixtures.mjs        (needs arduino-cli + arduino:avr core)
 //
 // Output: fixtures/hex/<slug>.hex and fixtures/hex/manifest.json, which maps the
-// SHA-256 of the (normalised) source to its .hex file. /api/compile looks sources up there.
+// SHA-256 of the (normalised) source to the slug and the hex text itself (inlined so
+// /api/compile can import it as JSON, with no file reads at runtime).
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -61,7 +62,8 @@ for (const file of readdirSync(projectsDir)
   copyFileSync(join(buildDir, `${name}.ino.hex`), join(outDir, hexName));
   rmSync(work, { recursive: true, force: true });
 
-  manifest[sha256(project.referenceCode)] = { slug: project.slug, hex: hexName };
+  const hex = readFileSync(join(outDir, hexName), "utf8");
+  manifest[sha256(project.referenceCode)] = { slug: project.slug, hex };
   console.log(`${project.slug}: ${hexName}`);
 }
 

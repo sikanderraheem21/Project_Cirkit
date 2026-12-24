@@ -67,6 +67,15 @@ volunteer mentors for anything unsure or safety-related.
   so they keep their order in right-to-left text. English fallback text gets `lang="en" dir="ltr"`
   via `components/ui/local-text.tsx`.
 
+## Compiling and simulating (M2)
+
+- `/api/compile` → `lib/compile/compile.ts`: refuses unsafe `#include`s, then serves a precompiled
+  reference program from `fixtures/hex/manifest.json` (by source hash), else calls the compile service
+  (`services/compiler/server.mjs`, plain Node, at `COMPILER_URL`). Its replies are Zod-validated.
+  A unit test fails if a project's `referenceCode` changes without `pnpm hex:fixtures`.
+- `lib/sim` is environment-free (no DOM, no Node APIs) so it runs in the Web Worker and in Node tests.
+  `runScenario` judges test scenarios on the chip's pins, or against the wired circuit (bindings).
+
 ## Commands
 
 ```
@@ -77,6 +86,8 @@ pnpm test           # vitest (tests/unit)
 pnpm test:e2e       # playwright, phone-360 and desktop projects (tests/e2e)
 pnpm db:migrate     # create/apply a migration
 pnpm db:seed        # load data/parts and data/projects into SQLite
+pnpm compiler       # local compile service on :3300 (needs Homebrew arduino-cli + arduino:avr core)
+pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing referenceCode)
 pnpm format
 ```
 

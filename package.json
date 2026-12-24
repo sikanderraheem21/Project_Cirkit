@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "compiler": "node services/compiler/server.mjs",
+    "hex:fixtures": "node scripts/build-hex-fixtures.mjs",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",

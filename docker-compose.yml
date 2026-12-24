@@ -19,18 +19,27 @@ services:
         required: false
     environment:
       DATABASE_URL: file:/data/cirkit.db
-      COMPILER_URL: http://compiler:8080
+      COMPILER_URL: http://compiler:3300
     volumes:
       - cirkit-data:/data
+    networks: [default, compile]
     depends_on:
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # Milestone 2: arduino-cli compile service (services/compiler). Needs no network at runtime.
-  # compiler:
-  #   build: ./services/compiler
-  #   restart: unless-stopped
+  # arduino-cli compile service (services/compiler). Only on the internal "compile" network:
+  # the app can reach it, but it has no route to the internet.
+  compiler:
+    build: ./services/compiler
+    networks: [compile]
+    read_only: true
+    tmpfs: [/tmp, /home/node]
+    restart: unless-stopped
+
+networks:
+  compile:
+    internal: true
 
 volumes:
   cirkit-data:
