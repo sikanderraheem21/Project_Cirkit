@@ -1,46 +1,38 @@
-import { getTranslations } from "next-intl/server";
+import { Hero } from "@/components/landing/hero";
+import { HelpSection } from "@/components/landing/help-section";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { LandingFooter } from "@/components/landing/landing-footer";
+import { LitStatement } from "@/components/landing/lit-statement";
+import { ReuseView } from "@/components/landing/reuse-view";
+import { YourTurn } from "@/components/landing/your-turn";
 import { SiteHeader } from "@/components/layout/site-header";
-import { HomeIdeaBox } from "@/components/agents/home-idea-box";
-import { ButtonArrow, buttonClasses } from "@/components/ui/button";
-import { SignatureCard } from "@/components/ui/signature-card";
-import { Link } from "@/i18n/navigation";
 
-// Temporary landing page until Sign in (M6) and student Home exist.
-export default async function LandingPage() {
-  const t = await getTranslations("landing");
-
+/**
+ * Home: the landing page, told as one scroll. The hero plays the whole idea (parts, a wire, a
+ * test, a fix), How it works plays four pictures of the app, and the idea box closes the page.
+ * Static: nothing here reads the session, except the header's account menu in its own Suspense.
+ */
+export default function LandingPage() {
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20">
-        <p className="eyebrow">{t("eyebrow")}</p>
-        <h1 className="mt-3 max-w-3xl text-[40px] sm:text-[56px]">{t("title")}</h1>
-        <p className="mt-5 max-w-xl text-lg text-muted">{t("mission")}</p>
-        <SignatureCard className="mt-8 max-w-2xl" aria-labelledby="idea-title">
-          <h2 id="idea-title" className="text-2xl sm:text-3xl">
-            {t("ideaTitle")}
-          </h2>
-          <p className="mt-2 text-muted">{t("ideaHint")}</p>
-          <div className="mt-4">
-            <HomeIdeaBox />
-          </div>
-        </SignatureCard>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/library" className={buttonClasses("primary")}>
-            {t("openLibrary")}
-            <ButtonArrow />
-          </Link>
-          <Link href="/workspace/thirsty-plant-alarm" className={buttonClasses("accent")}>
-            {t("openWorkspace")}
-          </Link>
-          <Link href="/workspace/blank" className={buttonClasses("secondary")}>
-            {t("startBlank")}
-          </Link>
-          <Link href="/tokens" className={buttonClasses("secondary")}>
-            {t("seeTokens")}
-          </Link>
+      {/* Sticky on this page only, so the hero's stage can sit under it (hero.tsx). */}
+      <div className="sticky top-0 z-40">
+        <SiteHeader />
+      </div>
+      <main id="main" className="flex flex-col overflow-x-clip">
+        <Hero />
+        <HowItWorks />
+        {/* The hero's wire travels down the margin here (wire-thread.tsx). The sections keep their
+            own 1rem gutter; when the wire is thicker than that, the words move over by the
+            difference. Unset with reduced motion. */}
+        <div className="ps-[max(0px,calc(var(--thread-width,0px)-0.5rem))]">
+          <HelpSection />
+          <ReuseView />
+          <LitStatement />
+          <YourTurn />
         </div>
       </main>
+      <LandingFooter />
     </>
   );
 }
