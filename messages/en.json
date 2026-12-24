@@ -212,7 +212,14 @@
       "fit": "Fit to screen",
       "resetCircuit": "Start the circuit again",
       "resetConfirm": "Remove your changes and go back to the project's circuit?",
-      "saved": "Saved on this device"
+      "saved": "Saved on this device",
+      "viewLabel": "How you look at the circuit",
+      "view2d": "2D",
+      "view3d": "3D",
+      "hint3d": "Drag to look around. Pinch or scroll to zoom. To move parts or add wires, go back to 2D.",
+      "label3d": "3D view of your circuit: the same parts and wires, seen from the side. Arrow keys turn it, plus and minus zoom.",
+      "loading3d": "Getting the 3D view ready…",
+      "unsupported3d": "This device cannot show the 3D view. Go back to 2D: your circuit is the same there."
     },
     "selection": {
       "connect": "Connect pins",

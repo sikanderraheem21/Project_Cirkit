@@ -283,6 +283,9 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   anyone, and seeing it teaches), but it is "not safe to build" until fixed; Build for real (not built yet) will
   need a pass. Too much voltage for a part is a block, too little is a warning. No `/api/safety` route: the lab
   and the agents call `lib/safety` directly.
+- 2026-12-25 · 3D view of the lab (experiment, branch `experiment/lab-3d`): `three` 0.187.0 and `@types/three`,
+  pinned and approved by a human. Plain three.js, no React Three Fiber. 2D stays the default and the only place
+  to edit; three.js loads only when a student opens 3D. Details in `docs/lab-3d.md`.
 
 ## Who is on what
 

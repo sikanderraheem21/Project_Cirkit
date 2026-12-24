@@ -364,7 +364,7 @@ export function CircuitCanvas({
   );
 }
 
-function IconButton({
+export function IconButton({
   label,
   disabled,
   onClick,

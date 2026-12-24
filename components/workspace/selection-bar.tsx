@@ -19,10 +19,13 @@ export function SelectionBar({
   parts,
   boardPins,
   typeOf,
+  hint,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   boardPins: string[];
   typeOf: PinTypeOf;
+  /** Shown in place of the 2D canvas tips (the 3D view has its own). */
+  hint?: string;
 }) {
   const t = useTranslations("workspace");
   const netlist = useWorkspace((s) => s.netlist);
@@ -116,7 +119,11 @@ export function SelectionBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-ws-muted">
-        {t("canvas.hint")} <span className="sr-only">{t("canvas.keyboardHint")}</span>
+        {hint ?? (
+          <>
+            {t("canvas.hint")} <span className="sr-only">{t("canvas.keyboardHint")}</span>
+          </>
+        )}
       </p>
       <button type="button" onClick={() => setConnectFrom("")} className={barButton}>
         <Cable className="size-4" aria-hidden="true" />

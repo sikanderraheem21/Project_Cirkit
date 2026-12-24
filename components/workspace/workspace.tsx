@@ -3,7 +3,7 @@
 import { ArrowLeft, Loader2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/layout/logo";
 import { Link } from "@/i18n/navigation";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
@@ -29,6 +29,25 @@ import { WorldInputs } from "./world-inputs";
 const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) => m.AiPanel), {
   ssr: false,
 });
+
+// three.js is big, so the 3D view loads only when a student opens it.
+const Lab3D = dynamic(() => import("./lab-3d").then((m) => m.Lab3D), {
+  ssr: false,
+  loading: Lab3DLoading,
+});
+
+function Lab3DLoading() {
+  const t = useTranslations("workspace.canvas");
+  return (
+    <p role="status" className="min-h-96 flex-1 p-4 text-sm text-ws-muted">
+      {t("loading3d")}
+    </p>
+  );
+}
+
+/** A link can open the lab straight in 3D: `?view=3d`. */
+const startsIn3d = () => new URLSearchParams(window.location.search).get("view") === "3d";
+const never = () => () => {};
 
 type View = "circuit" | "parts" | "code" | "help";
 const VIEWS: View[] = ["circuit", "parts", "code", "help"];
@@ -61,6 +80,10 @@ export function Workspace({
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew ? "help" : "code");
   const [muted, setMuted] = useState(false);
+  // 2D is the default and the place to edit; 3D is for looking.
+  const linked3d = useSyncExternalStore(never, startsIn3d, () => false);
+  const [chosen3d, setChosen3d] = useState<boolean | null>(null);
+  const show3d = chosen3d ?? linked3d;
 
   const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
 
@@ -305,17 +328,44 @@ export function Workspace({
               parts={partMap}
               boardPins={board?.pins.map((p) => p.id) ?? []}
               typeOf={typeOf}
+              hint={show3d ? t("canvas.hint3d") : undefined}
             />
-            <button
-              type="button"
-              onClick={resetCircuit}
-              className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {t("canvas.resetCircuit")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label={t("canvas.viewLabel")}
+                className="inline-flex rounded-input border border-ws-line"
+              >
+                {[false, true].map((is3d) => (
+                  <button
+                    key={String(is3d)}
+                    type="button"
+                    aria-pressed={show3d === is3d}
+                    onClick={() => setChosen3d(is3d)}
+                    className={`min-h-11 min-w-11 rounded-input px-3 text-sm font-medium ${
+                      show3d === is3d ? "bg-lime text-ink" : "text-ws-muted hover:text-ws-text"
+                    }`}
+                  >
+                    {t(is3d ? "canvas.view3d" : "canvas.view2d")}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={resetCircuit}
+                className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                {t("canvas.resetCircuit")}
+              </button>
+            </div>
           </div>
-          {ready && <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />}
+          {ready &&
+            (show3d ? (
+              <Lab3D parts={partMap} outputs={outputs} />
+            ) : (
+              <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+            ))}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
             <WorldInputs parts={partMap} bindings={bindings} />
             <SerialMonitor />

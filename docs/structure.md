@@ -46,7 +46,8 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 M6 added `sign-in/` and `volunteer/` (where a new volunteer lands; M7 builds verification on it) under
 `app/[locale]/`, `app/api/auth/` and `components/auth/`.
 
-Areas in `lib/` today: `parts`, `projects`, `netlist`, `sim`, `compile`, `canvas`, `workspace`, `i18n`,
+Areas in `lib/` today: `parts`, `projects`, `netlist`, `sim`, `compile`, `canvas`, `canvas3d` (the lab in
+3D, three.js, loaded only when opened: see [lab-3d.md](lab-3d.md)), `workspace`, `i18n`,
 `agents` (the tutor in `tutor.ts`; the agent loop: protocol `run-schema.ts`, tools `tools.ts`, Claude
 stages `live.ts`, `orchestrator.ts`, and the lab's client store `run-store.ts`; the Claude client in
 `claude.ts`, prompts in `prompts/`), `http`
