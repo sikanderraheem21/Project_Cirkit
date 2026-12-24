@@ -186,6 +186,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   `claude-sonnet-5-6`; tutor hints use `claude-haiku-5-5`.
 - 2026-12-24 · `@anthropic-ai/sdk` is the approved client and the only LLM library. Our own server runs the
   agent loop on the Messages API with tool use (brief §4 and §5).
+- 2026-12-24 · The AI is a prompt box beside the lab. Its changes appear on the canvas in real time, each
+  with one short reason in plain words. Keep every screen simple enough for a child.
+- 2026-12-24 · Approvals are simple, not one per agent step. When the AI needs the student to choose, it
+  explains the choice in a few plain words and marks one option as recommended. Any change in the lab can
+  be undone. A teacher still approves before a real build.
 
 ## Who is on what
 
