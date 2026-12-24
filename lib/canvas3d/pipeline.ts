@@ -153,13 +153,16 @@ export class Pipeline {
       scale: 1.1,
     });
     occlusion.renderToScreen = false;
-    // The picture is still linear light here, so white print in the lamp is near 1.0. Only things
-    // that give off light (a lit LED, a backlight) pass this threshold; lit paint must not glow.
-    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.38, 0.6, 1.3);
+    // Glow is for things that give off light. The picture is still linear light here: white
+    // print in the lamp is near 1, and the brightest thing a shiny surface can mirror from the
+    // room (stage.ts: a softbox of 7 at half strength) is 3.5. So the glow starts above that, and
+    // a wide flat piece of bare metal does not shine like a neon tube; the sharp glint of the key
+    // lamp on a pin still sparkles, and so does the heart of a lit LED.
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.45, 0.6, 3.6);
     // The pass lets a pixel through whole once it is over the threshold, and by default the step
-    // is 0.01 wide (UnrealBloomPass.js, LuminosityHighPassShader.js, read 2026-12-25): the glint on
-    // a steel shaft then blooms like a lamp. A wide ramp lets glints glow only a little.
-    (bloom.highPassUniforms as Record<string, { value: unknown }>).smoothWidth!.value = 1.2;
+    // is 0.01 wide (UnrealBloomPass.js, LuminosityHighPassShader.js, read 2026-12-25). A ramp
+    // lets it come in gently.
+    (bloom.highPassUniforms as Record<string, { value: unknown }>).smoothWidth!.value = 2.4;
     bloom.renderToScreen = false;
     const output = new OutputPass();
     output.renderToScreen = true;
@@ -170,9 +173,15 @@ export class Pipeline {
         uniform sampler2D tDiffuse;
         uniform float weight;
         varying vec2 vUv;
+        const float GLARE = 8.0;
         void main() {
-          // One very bright speck must not outweigh the other pictures in the average.
-          gl_FragColor = vec4(min(texture2D(tDiffuse, vUv).rgb, vec3(48.0)), weight);
+          // Bare metal that mirrors the key lamp into the lens is hundreds of times brighter
+          // than white paper. Anything over GLARE is white on the screen anyway, but left as it
+          // is, it pours through the glow pass and a tinned pad shines like a neon tube. So cap
+          // the brightness and keep the colour (a lit red LED stays red).
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          float top = max(c.r, max(c.g, c.b));
+          gl_FragColor = vec4(c * min(1.0, GLARE / max(top, 1e-4)), weight);
         }
       `,
       transparent: true,
