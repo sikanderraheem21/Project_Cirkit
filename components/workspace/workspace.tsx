@@ -80,7 +80,7 @@ export function Workspace({
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew ? "help" : "code");
   const [muted, setMuted] = useState(false);
-  // 2D is the default and the place to edit; 3D is for looking.
+  // 2D is the default. 3D shows the same circuit and changes it through the same store.
   const linked3d = useSyncExternalStore(never, startsIn3d, () => false);
   const [chosen3d, setChosen3d] = useState<boolean | null>(null);
   const show3d = chosen3d ?? linked3d;
@@ -362,7 +362,7 @@ export function Workspace({
           </div>
           {ready &&
             (show3d ? (
-              <Lab3D parts={partMap} outputs={outputs} />
+              <Lab3D parts={partMap} outputs={outputs} typeOf={typeOf} />
             ) : (
               <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
             ))}

@@ -1,9 +1,11 @@
 "use client";
 
-import { Maximize2, Minus, Plus } from "lucide-react";
+import { Grid2x2, Maximize2, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { originOf } from "@/lib/canvas/layout";
 import { LabScene, type LabTheme } from "@/lib/canvas3d/scene";
+import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
@@ -11,6 +13,10 @@ import { IconButton } from "./circuit-canvas";
 
 const LABEL =
   "absolute start-0 top-0 rounded-sm bg-ws-bg/70 px-1 font-mono text-[10px] whitespace-nowrap";
+const PIN_TAG = `${LABEL} z-10 border border-lime bg-ws-bg text-xs text-ws-text`;
+const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const;
+type Arrow = (typeof ARROWS)[number];
+const isArrow = (key: string): key is Arrow => (ARROWS as readonly string[]).includes(key);
 
 /** The scene's colours come from the design tokens, so 2D and 3D always match. */
 function readTheme(el: Element): LabTheme {
@@ -21,6 +27,7 @@ function readTheme(el: Element): LabTheme {
     desk: token("ws-panel-2"),
     dot: token("ws-line"),
     lime: token("lime"),
+    pin: token("ws-text"),
     ledOn: token("led-on"),
     ledOff: token("led-off"),
     wire: {
@@ -43,35 +50,54 @@ function hasWebGL(): boolean {
 }
 
 /**
- * The circuit in 3D: the same parts, wires and simulator output as the 2D canvas, to look at
- * from any side. Editing stays in 2D; here a tap selects a part or a wire.
+ * The circuit in 3D: the same parts, wires and simulator output as the 2D canvas, and the same
+ * ways to change it. Drag a part to move it, tap two pins to add a wire, drag the desk to look
+ * around. Every change goes through the same store as 2D, so the two views never disagree.
  */
 export function Lab3D({
   parts,
   outputs,
+  typeOf,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
+  typeOf: PinTypeOf;
 }) {
   const t = useTranslations("workspace.canvas");
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
+  const pending = useWorkspace((s) => s.pending);
 
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const scene = useRef<LabScene | null>(null);
+  // The scene is made once, so what it calls back into reads the newest props from here.
+  const latest = useRef({ parts, typeOf });
   const [supported, setSupported] = useState(hasWebGL);
 
   useEffect(() => {
+    latest.current = { parts, typeOf };
+  }, [parts, typeOf]);
+
+  useEffect(() => {
     if (!frame.current || !canvas.current || !labels.current) return;
+    const store = useWorkspace.getState;
     let lab: LabScene;
     try {
       lab = new LabScene(canvas.current, labels.current, readTheme(canvas.current), {
         reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         labelClass: `${LABEL} text-ws-muted`,
         activeLabelClass: `${LABEL} text-lime`,
-        onPick: (picked) => useWorkspace.getState().select(picked),
+        pinTagClass: PIN_TAG,
+        onPick: (picked) => store().select(picked),
+        onPin: (end) => store().tapPin(end, latest.current.typeOf),
+        onMove: (id, to) => store().movePart(id, to),
+        pinLabel: (end) => {
+          const part = store().netlist.components.find((c) => c.id === end.c)?.part;
+          const pin = part && latest.current.parts.get(part)?.pins.find((p) => p.id === end.pin);
+          return `${end.c} · ${pin ? pin.label : end.pin}`;
+        },
       });
     } catch {
       queueMicrotask(() => setSupported(false));
@@ -98,16 +124,41 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setSelection(selection);
   }, [selection]);
+  useEffect(() => {
+    scene.current?.setPending(pending);
+  }, [pending]);
 
+  /** The same keys as the 2D canvas for a chosen part; with nothing chosen, arrows turn the view. */
   const onKey = (e: KeyboardEvent) => {
     const lab = scene.current;
     if (!lab) return;
-    const step = e.shiftKey ? 0.4 : 0.15;
-    if (e.key === "ArrowLeft") lab.turn(-step, 0);
-    else if (e.key === "ArrowRight") lab.turn(step, 0);
-    else if (e.key === "ArrowUp") lab.turn(0, -step / 2);
-    else if (e.key === "ArrowDown") lab.turn(0, step / 2);
-    else if (e.key === "+" || e.key === "=") lab.zoomBy(0.8);
+    const { select, cancelWire, movePart, removePart, removeWire } = useWorkspace.getState();
+    const chosen =
+      selection?.kind === "component"
+        ? netlist.components.find((c) => c.id === selection.id)
+        : undefined;
+    if (isArrow(e.key) && chosen) {
+      const step = e.shiftKey ? 20 : 10;
+      const way = lab.screenStep(e.key);
+      const o = originOf(chosen);
+      movePart(chosen.id, { x: o.x + way.x * step, y: o.y + way.y * step });
+    } else if (isArrow(e.key)) {
+      const turn = e.shiftKey ? 0.4 : 0.15;
+      if (e.key === "ArrowLeft") lab.turn(-turn, 0);
+      else if (e.key === "ArrowRight") lab.turn(turn, 0);
+      else lab.turn(0, e.key === "ArrowUp" ? -turn / 2 : turn / 2);
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selection) {
+      if (selection.kind === "component") removePart(selection.id);
+      else removeWire(selection.index);
+    } else if (e.key === "Enter" || e.key === " ") {
+      // Step through the parts, so a keyboard can choose one without a pointer.
+      const ids = netlist.components.map((c) => c.id);
+      const next = ids[(ids.indexOf(chosen?.id ?? "") + 1) % ids.length];
+      if (next) select({ kind: "component", id: next });
+    } else if (e.key === "Escape") {
+      cancelWire();
+      select(null);
+    } else if (e.key === "+" || e.key === "=") lab.zoomBy(0.8);
     else if (e.key === "-") lab.zoomBy(1.25);
     else if (e.key === "0" || e.key === "Home") lab.resetView();
     else return;
@@ -115,9 +166,15 @@ export function Lab3D({
   };
 
   return (
-    <div className="relative flex min-h-96 flex-1 flex-col">
+    // On a phone the page scrolls, so the view needs a height of its own. On a wide screen the lab
+    // has a fixed height and the view takes what is left, like the 2D canvas, so it never pushes
+    // the bar above it out of shape.
+    <div className="relative flex min-h-96 flex-1 flex-col lg:min-h-0">
       {supported && (
         <div className="absolute end-2 top-2 z-10 flex gap-1">
+          <IconButton label={t("viewAbove")} onClick={() => scene.current?.viewFromAbove()}>
+            <Grid2x2 className="size-4" aria-hidden="true" />
+          </IconButton>
           <IconButton label={t("zoomOut")} onClick={() => scene.current?.zoomBy(1.25)}>
             <Minus className="size-4" aria-hidden="true" />
           </IconButton>
@@ -139,7 +196,7 @@ export function Lab3D({
             <canvas
               ref={canvas}
               data-lab-3d
-              role="img"
+              role="application"
               aria-label={t("label3d")}
               tabIndex={0}
               onKeyDown={onKey}
