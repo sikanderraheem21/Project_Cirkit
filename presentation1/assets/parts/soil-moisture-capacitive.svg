@@ -1,0 +1,30 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: capacitive soil moisture sensor v1.2 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64">
+  <!-- black PCB with pointed probe -->
+  <path d="M10 6h170l48 24a3 3 0 0 1 0 4l-48 24H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#1b1d1f"/>
+  <!-- probe copper pad (under solder mask) -->
+  <path d="M96 14h82l34 18-34 18H96z" fill="#2a2d30"/>
+  <!-- "do not insert past this line" mark -->
+  <line x1="92" y1="8" x2="92" y2="56" stroke="#f4f4f4" stroke-width="1.6" stroke-dasharray="3 2"/>
+  <!-- JST connector -->
+  <rect x="2" y="18" width="16" height="28" rx="1.5" fill="#f2efe6" stroke="#cfc9b8"/>
+  <rect x="5" y="22" width="10" height="20" rx="1" fill="#e2dccb"/>
+  <rect x="7.5" y="24.5" width="5" height="3" fill="#b8a77a"/>
+  <rect x="7.5" y="30.5" width="5" height="3" fill="#b8a77a"/>
+  <rect x="7.5" y="36.5" width="5" height="3" fill="#b8a77a"/>
+  <!-- chip and passives -->
+  <rect x="36" y="22" width="18" height="16" rx="1" fill="#0d0e0f" stroke="#3a3d40" stroke-width=".8"/>
+  <g fill="#9aa0a6">
+    <rect x="33" y="24" width="3" height="1.6"/><rect x="33" y="29" width="3" height="1.6"/><rect x="33" y="34" width="3" height="1.6"/>
+    <rect x="54" y="24" width="3" height="1.6"/><rect x="54" y="29" width="3" height="1.6"/><rect x="54" y="34" width="3" height="1.6"/>
+  </g>
+  <rect x="62" y="16" width="7" height="4" rx=".6" fill="#c9a26a"/>
+  <rect x="62" y="44" width="7" height="4" rx=".6" fill="#c9a26a"/>
+  <rect x="74" y="28" width="4" height="7" rx=".6" fill="#6b5b4b"/>
+  <circle cx="26" cy="12" r="2.6" fill="none" stroke="#c7a54a" stroke-width="1.2"/>
+  <!-- silkscreen -->
+  <g fill="#f4f4f4" font-family="Arial, sans-serif">
+    <text x="22" y="54" font-size="5">AOUT VCC GND</text>
+    <text x="104" y="35" font-size="6.2" font-weight="700">Capacitive Soil Moisture Sensor v1.2</text>
+  </g>
+</svg>

@@ -45,6 +45,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `tests/unit/`                   | Vitest, one file per `lib/` area: `<area>.test.ts`.                                           |
 | `tests/e2e/`                    | Playwright, one file per screen: `<screen>.spec.ts`.                                          |
 | `docs/`                         | Scope, requirements, brief, brand guide and this map.                                         |
+| `presentation1/`                | The HackX Round 1 slides: one HTML file, its assets and a PDF copy. Not part of the app.      |
 | `.claude/skills/`               | Step-by-step routines for repeat work: `verify`, `new-screen`, `api-endpoint`, `finish-step`. |
 
 M6 added `sign-in/` and `volunteer/` under `app/[locale]/`, `app/api/auth/` and `components/auth/`.

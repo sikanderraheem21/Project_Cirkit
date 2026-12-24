@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cirkit · HackX Round 1 · Team QuadCore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Cirkit Round 1 deck (HackX / SPADES). One file, no network, no libraries: open it in Chrome and press F.
+  Keys: Right / Space / click = next step, Left = back, F = full screen, N = speaker notes, 1-9 0 - = = jump.
+  Add ?print to the address and print to PDF (Chrome, "Save as PDF", no margins) for a PDF copy.
+  Every product claim comes from docs/requirements.md in the Cirkit repo (read 25 Dec 2026) or from the live
+  site, checked the same day. Problem figures carry their source on the slide.
+-->
+<style>
+@font-face{font-family:"Space Grotesk";src:url(assets/fonts/space-grotesk-latin.woff2) format("woff2");font-weight:300 700;font-display:block}
+@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:100 800;font-display:block}
+@font-face{font-family:"Noto Nastaliq Urdu";src:url(assets/fonts/noto-nastaliq-urdu-arabic.woff2) format("woff2");font-weight:400 700;font-display:block}
+:root{--ink:#15181B;--lime:#C8F04A;--paper:#F3F4F1;--surface:#fff;--line:#DADDD8;--copper:#B8430A;--muted:#50565C;--tint:#EEF8D4;
+--warn:#8A3208;--warnbg:#FDE7D9;--ok:#3E5A06;--ws:#0C0F0D;--ws1:#111412;--ws2:#1A1F1C;--wsl:#2C332F;--wst:#E8ECE9;--wsm:#9AA49E;
+--power:#F08A4B;--data:#5AA9FF;--analog:#B794F6;--ground:#7E8A83;--led:#FF6B57;
+--head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--urdu:"Noto Nastaliq Urdu",serif;
+--out:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0C0F0D;overflow:hidden;font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);overflow:hidden;background:var(--paper);cursor:default}
+.slide{position:absolute;inset:0;overflow:hidden;visibility:hidden;opacity:0}
+.slide.active{visibility:visible;opacity:1}
+.paper{background:var(--paper) radial-gradient(var(--line) 1.7px,transparent 1.9px) 0 0/34px 34px}
+.lab{background:var(--ws) radial-gradient(var(--wsl) 1.6px,transparent 1.8px) 0 0/30px 30px;color:var(--wst)}
+.limebg{background:var(--lime)}
+.abs{position:absolute}
+h1,h2,h3,p{margin:0}
+.h{font-family:var(--head);font-weight:700;letter-spacing:-.025em;line-height:1.06}
+.eyebrow{font-family:var(--mono);font-size:24px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--copper)}
+.lab .eyebrow{color:var(--lime)}
+mark{background:var(--lime);color:var(--ink);padding:0 .14em;border-radius:.14em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)} .lab .muted{color:var(--wsm)}
+.card{background:var(--surface);border:5px solid var(--ink);border-radius:24px;box-shadow:12px 12px 0 var(--lime)}
+.lab .card{background:var(--ws2);border:2px solid var(--wsl);box-shadow:none;border-radius:18px}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:999px;font-weight:600;font-size:24px;background:var(--tint);color:var(--ok);white-space:nowrap}
+.chip.ink{background:var(--ink);color:var(--paper)} .chip.warn{background:var(--warnbg);color:var(--warn)} .chip.out{background:transparent;border:3px dashed var(--muted);color:var(--muted)}
+.chip.line{background:var(--surface);border:3px solid var(--ink);color:var(--ink)}
+.urdu{font-family:var(--urdu);direction:rtl;line-height:2.1}
+
+/* arrival: anything with .a rises in when its slide becomes active, delayed by --d */
+.a{opacity:1}
+.active .a{animation:rise .85s var(--out) both;animation-delay:var(--d,0s)}
+.active .a.pop{animation-name:pop;animation-duration:.6s}
+.active .a.left{animation-name:fromleft}
+.active .a.drop{animation-name:drop;animation-duration:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(46px)}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes fromleft{from{opacity:0;transform:translateX(-80px)}}
+@keyframes drop{0%{opacity:0;transform:translateY(-70px) rotate(-3deg)}70%{opacity:1;transform:translateY(6px)}100%{transform:none}}
+/* heading words rise out of a mask */
+.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
+.w>i{display:inline-block;font-style:normal;transform:translateY(0)}
+.active .w>i{animation:word .8s var(--out) both;animation-delay:calc(var(--d,0s) + var(--i)*70ms)}
+@keyframes word{from{transform:translateY(110%)}}
+/* click steps */
+[data-step]{opacity:0;transform:translateY(30px);transition:opacity .5s ease,transform .7s var(--out);transition-delay:var(--d,0s)}
+[data-step].on{opacity:1;transform:none}
+[data-step].pop{transform:scale(.7)} [data-step].pop.on{transform:none}
+/* wires: draw on, then current flows */
+.wire{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.active .wire{animation:draw 1.3s var(--d,0s) cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.dot{opacity:0} .active .dot{animation:fadein .4s calc(var(--d,0s) + 1.1s) forwards}
+@keyframes fadein{to{opacity:1}}
+/* cut: the film's lime wipe */
+#wipe{position:absolute;top:-60px;bottom:-60px;left:-12%;width:124%;background:var(--lime);border-left:14px solid var(--ink);border-right:14px solid var(--ink);transform:translateX(-125%) skewX(-8deg);z-index:50;pointer-events:none}
+#wipe.go{animation:wipe .7s cubic-bezier(.65,0,.35,1)}
+@keyframes wipe{from{transform:translateX(-125%) skewX(-8deg)}to{transform:translateX(125%) skewX(-8deg)}}
+#bar{position:absolute;left:0;bottom:0;height:7px;background:var(--lime);z-index:40;transition:width .5s var(--out);mix-blend-mode:normal;border-right:3px solid var(--ink)}
+#num{position:absolute;right:28px;bottom:20px;z-index:40;font-family:var(--mono);font-size:18px;color:var(--muted);opacity:.7}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(12,15,13,.96);color:#E8ECE9;font:500 19px/1.5 var(--body);padding:16px 26px 20px;z-index:99;display:none;border-top:4px solid var(--lime);white-space:pre-line}
+#notes.show{display:block} #notes b{color:var(--lime)} #clock{float:right;font-family:var(--mono);color:var(--lime)}
+
+/* ---------- slide parts ---------- */
+.frame{border:5px solid var(--ink);border-radius:22px;overflow:hidden;background:var(--ws);box-shadow:14px 14px 0 var(--lime)}
+.frame .top{height:44px;background:var(--ink);display:flex;align-items:center;gap:9px;padding:0 18px}
+.frame .top i{width:13px;height:13px;border-radius:50%;background:#3A423D} .frame .top span{margin-left:14px;font:500 17px var(--mono);color:#9AA49E}
+.shots{position:relative} .shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;opacity:0;transition:opacity .5s ease,transform 6s linear;transform:scale(1)}
+.shots img.contain{object-fit:contain;object-position:50% 50%}
+.shots img.show{opacity:1;transform:scale(1.035)}
+.x{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;border:4px solid var(--copper);color:var(--copper);font:700 24px var(--head);flex-shrink:0}
+.tick{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:3px solid var(--ink);background:var(--lime);font:700 20px var(--head);flex-shrink:0;color:var(--ink)}
+.barrier{width:320px;height:268px;padding:26px 24px;border-radius:22px;background:var(--surface);border:5px solid var(--ink);box-shadow:9px 9px 0 var(--ink)}
+.barrier h3{font:700 36px/1.1 var(--head);letter-spacing:-.02em;margin:14px 0 8px} .barrier p{font-size:22px;line-height:1.33;color:var(--muted);font-weight:500} .barrier small{display:block;font:500 15px var(--mono);margin-top:6px}
+.stat{flex:1;padding:22px 28px;border-radius:22px;background:var(--ink);color:var(--paper)}
+.stat b{display:block;font:700 76px/1 var(--head);letter-spacing:-.03em;color:var(--lime)} .stat span{display:block;font-size:25px;line-height:1.3;font-weight:500;margin-top:8px} .stat small{display:block;font:500 16px/1.35 var(--mono);color:#9AA49E;margin-top:10px}
+.opt{width:540px;padding:30px 30px 26px;border-radius:24px;background:var(--surface);border:5px solid var(--ink)}
+.opt h3{font:700 44px/1.1 var(--head);letter-spacing:-.02em;margin-bottom:20px} .opt li{display:flex;gap:16px;align-items:flex-start;font-size:26px;line-height:1.35;font-weight:500;margin-top:16px} .opt ul{list-style:none;margin:0;padding:0}
+.opt .x{width:38px;height:38px;font-size:19px;border-width:3px;margin-top:-2px}
+.node{position:absolute;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:var(--surface);border:5px solid var(--ink);font:700 30px var(--head);transition:background .4s,transform .5s var(--out)}
+.node.lit{background:var(--lime);transform:scale(1.14)} .node.done{background:var(--lime)}
+.nlabel{position:absolute;width:260px;text-align:center;font:700 27px var(--head);letter-spacing:-.01em;transition:color .3s;color:var(--muted)} .nlabel.lit{color:var(--ink)}
+.agent{position:absolute;width:250px;height:156px;border-radius:18px;background:var(--ws2);border:3px solid var(--wsl);padding:16px 18px;transition:border-color .4s,box-shadow .4s,background .4s}
+.agent h3{font:700 29px/1.1 var(--head)} .agent p{font-size:19px;line-height:1.3;color:var(--wsm);margin-top:8px;font-weight:500}
+.kind{position:absolute;right:12px;top:-16px;font:600 15px var(--mono);padding:3px 10px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+.kind.ai{background:var(--lime);color:var(--ink)} .kind.code{background:var(--data);color:var(--ink)} .kind.human{background:var(--wst);color:var(--ink)}
+.agent.bad{border-color:var(--led);box-shadow:0 0 0 6px rgba(255,107,87,.18);animation:shake .45s} .agent.good{border-color:var(--lime);box-shadow:0 0 0 6px rgba(200,240,74,.16)}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.col{position:absolute;top:236px;width:540px;bottom:96px}
+.col h3{font:700 36px var(--head);display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.row{display:flex;gap:14px;align-items:flex-start;font-size:23.5px;line-height:1.3;font-weight:500;padding:9px 0;border-top:2px solid var(--line)}
+.row b{font-weight:700}
+.dash{display:inline-block;width:34px;height:34px;border-radius:9px;border:3px dashed var(--muted);flex-shrink:0} .half{display:inline-block;width:34px;height:34px;border-radius:9px;border:3px solid var(--ink);background:linear-gradient(90deg,var(--power) 50%,var(--surface) 50%);flex-shrink:0}
+.lane{position:absolute;top:240px;height:606px;border-radius:22px;border:2px solid var(--wsl);background:var(--ws1);padding:22px}
+.lane>h3{font:600 20px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--wsm);margin-bottom:16px}
+.box{border-radius:14px;background:var(--ws2);border:2px solid var(--wsl);padding:12px 18px;margin-bottom:11px}
+.box b{display:block;font:700 26px/1.15 var(--head);color:var(--wst)} .box span{display:block;font-size:19.5px;line-height:1.32;color:var(--wsm);margin-top:5px;font-weight:500}
+.why{position:absolute;padding:12px 20px;border-radius:14px;background:var(--lime);color:var(--ink);font:700 23px/1.25 var(--head);box-shadow:7px 7px 0 rgba(0,0,0,.5);max-width:520px}
+.guard{display:flex;gap:16px;align-items:flex-start;padding:13px 0;border-top:2px solid var(--line);font-size:24px;line-height:1.3;font-weight:500} .guard b{font-weight:700}
+.ba{display:grid;grid-template-columns:330px 520px 70px 1fr;align-items:center;gap:20px;height:116px}
+.ba .k{font:600 21px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--copper)}
+.ba .b{position:relative;font:700 40px var(--head);letter-spacing:-.02em;color:var(--muted);justify-self:start}
+.ba .b::after{content:"";position:absolute;left:-6px;top:54%;height:6px;border-radius:3px;background:var(--copper);width:0}
+.active .ba .b::after{animation:strike .5s calc(var(--d,0s) + .7s) ease forwards} @keyframes strike{to{width:calc(100% + 12px)}}
+.ba .n{background:var(--tint);border:5px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--lime);padding:14px 22px;font:700 36px/1.15 var(--head);letter-spacing:-.02em}
+.ba .n small{display:block;font:500 21px/1.3 var(--body);letter-spacing:0;color:var(--muted);margin-top:4px}
+.phase{position:absolute;top:330px;width:540px;border-radius:22px;background:var(--surface);border:5px solid var(--ink);padding:24px 26px 20px}
+.phase h3{font:700 40px var(--head);letter-spacing:-.02em} .phase .when{font:600 19px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--copper);margin-bottom:6px}
+.phase li{font-size:23px;line-height:1.3;font-weight:500;margin-top:11px;padding-left:26px;position:relative} .phase ul{list-style:none;padding:0;margin:8px 0 0}
+.phase li::before{content:"";position:absolute;left:0;top:10px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+#storyov{position:absolute;inset:0;z-index:6;clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--out)}
+.slide:not([data-at="0"]) #storyov{clip-path:inset(0)}
+#close{position:absolute;inset:0;background:var(--lime);clip-path:circle(0 at 50% 62%);transition:clip-path 1s var(--out);z-index:5}
+.slide[data-at="2"] #close{clip-path:circle(120% at 50% 62%)}
+.gift{position:absolute;top:8px;opacity:0}
+.active .gift{animation:giftfall 1s var(--d,0s) cubic-bezier(.5,0,.8,.5) forwards}
+@keyframes giftfall{0%{opacity:0;transform:translateY(-70px)}25%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(20px,120px) rotate(24deg)}}
+.led-glow{animation:blink 1.6s ease-in-out infinite} @keyframes blink{50%{opacity:.25}}
+.float{animation:float 5s ease-in-out infinite} @keyframes float{50%{transform:translateY(-16px) rotate(4deg)}}
+
+/* PDF copy: every slide on its own page, in its finished state */
+body.print{overflow:auto;background:#fff;height:auto}
+body.print #stage{position:static;transform:none!important;height:auto;overflow:visible}
+body.print .slide{position:relative;visibility:visible;opacity:1;width:1920px;height:1080px;break-after:page}
+body.print *{animation:none!important;transition:none!important}
+body.print [data-step]{opacity:1;transform:none} body.print .wire{stroke-dashoffset:0} body.print .dot{opacity:1}
+body.print #wipe,body.print #bar,body.print #num,body.print #notes{display:none}
+@page{size:1920px 1080px;margin:0}
+aside{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 · TITLE, then the story -->
+<section class="slide paper" id="s1">
+  <video id="logo" class="abs" src="assets/video/logo.webm" muted playsinline style="left:300px;top:-150px;width:1320px;height:742px" onerror="this.style.display='none';document.getElementById('logofb').style.display='block'"></video>
+  <img id="logofb" class="abs" src="assets/brand/wordmark-light.svg" style="display:none;left:710px;top:150px;width:500px">
+  <div class="abs eyebrow a" style="left:0;right:0;top:420px;text-align:center;--d:1.5s">HackX / SPADES · Round 1 · Team QuadCore</div>
+  <h1 class="abs h words" style="left:0;right:0;top:478px;text-align:center;font-size:116px;--d:1.7s">No lab? No problem.<br><mark>Every student can build.</mark></h1>
+  <p class="abs a muted" style="left:0;right:0;top:766px;text-align:center;font-size:38px;font-weight:500;--d:2.6s">A free AI lab partner for students who have an idea and no way to build it.</p>
+  <svg class="abs" width="1920" height="230" viewBox="0 0 1920 230" style="left:0;top:850px">
+    <path id="t1" class="wire" pathLength="1" stroke="#15181B" style="--d:2.2s" d="M-20 150 C200 150 260 90 420 90 S700 170 900 170 S1240 80 1420 80 S1760 150 1940 150"/>
+    <path class="wire" pathLength="1" stroke="#C8F04A" stroke-width="3" style="--d:2.5s" d="M-20 150 C200 150 260 90 420 90 S700 170 900 170 S1240 80 1420 80 S1760 150 1940 150"/>
+    <g class="dot" style="--d:2.6s"><circle r="9" fill="#C8F04A" stroke="#15181B" stroke-width="3"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#t1"/></animateMotion></circle>
+    <circle r="9" fill="#C8F04A" stroke="#15181B" stroke-width="3"><animateMotion dur="5s" begin="-2.5s" repeatCount="indefinite"><mpath href="#t1"/></animateMotion></circle></g>
+  </svg>
+  <img class="abs a pop" src="assets/parts/resistor.svg" style="left:330px;top:920px;width:190px;--d:3s">
+  <div class="abs a pop" style="left:852px;top:900px;--d:3.2s"><div class="led-glow abs" style="left:-22px;top:-26px;width:140px;height:140px;border-radius:50%;background:var(--led);opacity:.4;filter:blur(8px)"></div><img src="assets/parts/led-red.svg" style="position:relative;width:96px"></div>
+  <img class="abs a pop" src="assets/parts/piezo-buzzer.svg" style="left:1362px;top:838px;width:112px;--d:3.4s">
+  <div id="storyov" class="paper">
+    <div class="abs eyebrow" style="left:110px;top:70px">One student, one idea</div>
+    <div class="abs frame" style="left:110px;top:130px;width:1196px;height:680px"><video id="story" src="assets/video/story.mp4" poster="assets/img/story-poster.jpg" playsinline preload="auto" style="width:100%;height:100%;display:block;background:#F3F4F1"></video></div>
+    <div class="abs mono muted" style="left:110px;top:842px;font-size:20px">Click the film to pause or play. Sara is made up; the barriers are not.</div>
+    <h2 class="abs h" style="left:1380px;top:140px;width:460px;font-size:92px">Sara is 13.</h2>
+    <p class="abs" style="left:1380px;top:262px;width:450px;font-size:32px;line-height:1.35;font-weight:500">Her school garden is drying out. She knows what she wants to build.</p>
+    <div class="abs pop" data-step="2" style="left:1392px;top:452px"><div class="card" style="padding:14px 30px 20px;transform:rotate(-4deg)"><div class="eyebrow" style="font-size:19px">One Arduino board</div><div class="h" style="font-size:96px;line-height:1">Rs 1,800</div><div class="mono muted" style="font-size:16px;line-height:1.4">our parts library price; clones<br>from Rs 1,150 online, 25 Dec 2026</div></div></div>
+    <p class="abs h" data-step="3" style="left:1380px;top:740px;width:470px;font-size:54px">“This month<br>is hard.”</p>
+    <p class="abs muted" data-step="3" style="left:1380px;top:880px;width:460px;font-size:26px;font-weight:500;--d:.25s">And the LED she just burnt was her only one.</p>
+  </div>
+  <aside>[0:00 · 55 s] Good morning. We are Team QuadCore, and this is Cirkit.
+Cirkit is a free AI lab partner for a student who has an idea and no way to build it. Let me show you who that student is.
+(Click) The film starts by itself: 20 seconds, Urdu with English captions. Let it play, say nothing.
+After it: This is Sara. She is thirteen. She wants an alarm that tells her when the school plants need water.
+(Click) A board is listed at eighteen hundred rupees in our parts library. (Click) Her father says this month is hard.
+She is made up. But every barrier in her way is real.</aside>
+</section>
+
+<!-- 3 · THE PROBLEM -->
+<section class="slide paper" id="s3">
+  <div class="abs eyebrow a" style="left:110px;top:62px">The social problem</div>
+  <h2 class="abs h words" style="left:110px;top:104px;width:1700px;font-size:82px;--d:.1s">Her idea is not the problem. <mark>Everything around it is.</mark></h2>
+  <div class="abs" style="left:110px;top:330px;display:flex;gap:25px">
+    <div class="barrier a drop" style="--d:.5s"><span class="x">✕</span><h3>No lab</h3><p>27,932 science labs for 150,689 public schools.<small>PIE, 2022-23</small></p></div>
+    <div class="barrier a drop" style="--d:.62s"><span class="x">✕</span><h3>No parts</h3><p>Components cost money, and one wrong wire can burn them.</p></div>
+    <div class="barrier a drop" style="--d:.74s"><span class="x">✕</span><h3>No one to ask</h3><p>Many schools have no teacher who knows electronics.</p></div>
+    <div class="barrier a drop" style="--d:.86s"><span class="x">✕</span><h3>Not her language</h3><p>Most learning material is in English.</p></div>
+    <div class="barrier a drop" style="--d:.98s"><span class="x">✕</span><h3>No device of her own</h3><p>A shared phone, and patchy internet.</p></div>
+  </div>
+  <div class="abs" id="stats" data-step="1" style="left:110px;top:640px;width:1700px;display:flex;gap:25px"></div>
+  <div class="abs" data-step="2" style="left:110px;top:940px;display:flex;gap:14px;align-items:center"><span class="mono muted" style="font-size:22px;letter-spacing:.06em;text-transform:uppercase">Most affected</span><span class="chip ink">Girls</span><span class="chip ink">Rural and low-income communities</span><span class="chip ink">Government and low-fee schools</span><span class="chip ink">Ages 12 to 17</span></div>
+  <aside>[0:55 · 40 s] To build even a simple device, a student needs five things, and most students in government and low-fee schools have none of them.
+A lab. Parts. A teacher who knows electronics. Material in her own language. And a device with internet.
+(Click) Read the figures on screen, each with its source. Do not add numbers that are not on the slide.
+(Click) The children hit hardest are girls, and children in rural and low-income areas.
+Meanwhile working electronic parts are thrown away every day.</aside>
+</section>
+
+<!-- 4 · WHAT EXISTS TODAY -->
+<section class="slide paper" id="s4">
+  <div class="abs eyebrow a" style="left:110px;top:62px">Where today's options fall short</div>
+  <h2 class="abs h words" style="left:110px;top:104px;font-size:92px;--d:.1s">What can she use today?</h2>
+  <div class="abs" style="left:110px;top:286px;display:flex;gap:40px">
+    <div class="opt a" style="--d:.4s"><h3>Buy a kit</h3><ul><li><span class="x">✕</span>She pays before she knows the idea works.</li><li><span class="x">✕</span>One wrong wire can burn a part.</li><li><span class="x">✕</span>Nobody tells her why it failed.</li></ul></div>
+    <div class="opt a" style="--d:.55s"><h3>Find a lab or a class</h3><ul><li><span class="x">✕</span>Rare in government and low-fee schools.</li><li><span class="x">✕</span>Robotics clubs and coaching charge fees.</li><li><span class="x">✕</span>Mostly in big cities.</li></ul></div>
+    <div class="opt a" style="--d:.7s"><h3>Simulators and videos</h3><ul><li><span class="x">✕</span>Made for hobbyists, mostly in English.</li><li><span class="x">✕</span>They run her circuit, but do not check it.</li><li><span class="x">✕</span>No one to ask when she is stuck.</li></ul></div>
+  </div>
+  <div class="abs pop" data-step="1" style="left:110px;top:800px;width:1700px"><div style="background:var(--lime);border:5px solid var(--ink);border-radius:24px;box-shadow:12px 12px 0 var(--ink);padding:26px 40px;font:700 50px/1.15 var(--head);letter-spacing:-.02em">The gap: one free place that plans with her, checks her work, and answers in her language.</div></div>
+  <aside>[1:35 · 25 s] What can Sara use today? She can buy a kit, but she pays before she knows her idea works, and one wrong wire burns a part.
+She can look for a lab or a robotics class, but those are rare, cost money, and are mostly in big cities.
+Or she can use a free simulator. It will run her circuit, but it will not tell her what is wrong, and there is no one to ask.
+(Click) So the gap is one free place that plans with her, checks her work, and answers in her language.</aside>
+</section>
+
+<!-- 5 · THE SOLUTION -->
+<section class="slide paper" id="s5">
+  <div class="abs eyebrow a" style="left:110px;top:56px">Our solution</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">Say the idea. <mark>Cirkit builds it with you.</mark></h2>
+  <svg class="abs" width="1920" height="60" viewBox="0 0 1920 60" style="left:0;top:262px"><path class="wire" pathLength="1" stroke="#15181B" style="--d:.5s" d="M240 30 L1680 30"/><path id="prog" d="M240 30 L1680 30" fill="none" stroke="#C8F04A" stroke-width="13" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="transition:stroke-dashoffset .8s cubic-bezier(.16,1,.3,1)"/></svg>
+  <div id="path5"></div>
+  <div class="abs frame a" style="left:110px;top:410px;width:1000px;height:590px;--d:.7s"><div class="top"><i></i><i></i><i></i><span>project-cirkit.vercel.app</span></div><div class="shots" id="shots" style="height:536px">
+    <img src="assets/img/lab-plan.jpg"><img src="assets/img/library.jpg"><img src="assets/img/lab-wired-canvas.jpg" class="contain"><img src="assets/img/lab-code-wet.jpg"><img src="assets/img/lab-dry.jpg"><img src="assets/img/marketplace.jpg"></div></div>
+  <div class="abs a" id="panel5" style="left:1170px;top:410px;width:650px;--d:.9s;transition:opacity .25s"></div>
+  <aside>[2:00 · 45 s] Cirkit is one path with six steps. The first five screenshots are the real product, taken from the live site on 25 Dec. The sixth shows sample listings and says so. (One click per step.)
+Plan: she types her idea in plain words. The AI turns it into three small steps, the parts and their jobs, and the tests that will check it.
+Learn: seventeen checked parts, each with what it does and a live try-out.
+Wire: the AI wires it with her and gives one short reason per wire. Or she picks Guide me and wires it herself.
+Code: Arduino code, explained in plain words, in English or Urdu.
+Simulate: her real code runs on a simulated Arduino in her browser. She drags a slider to make the soil dry; the light comes on and the buzzer beeps.
+Build for real: only after the tests and the safety check pass, with her teacher's approval and parts from the Parts Bank. This last step is the one we are still building.</aside>
+</section>
+
+<!-- THE WHOLE PLATFORM -->
+<section class="slide paper" id="s5b">
+  <div class="abs eyebrow a" style="left:110px;top:56px">The whole platform</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">A lab, a mentor, <mark>and a box of parts.</mark></h2>
+  <div class="abs card a" style="left:110px;top:250px;width:540px;height:590px;overflow:hidden;--d:.4s">
+    <img src="assets/img/lab-dry-canvas.jpg" style="width:100%;height:250px;object-fit:cover;display:block;border-bottom:5px solid var(--ink)">
+    <div style="padding:20px 26px"><div class="eyebrow" style="font-size:19px">No lab</div><h3 class="h" style="font-size:44px;margin:2px 0 10px">Virtual lab</h3><p style="font-size:24px;line-height:1.36;font-weight:500">She wires, codes and tests on a simulated Arduino that runs on her own device, so it can work with no internet once installed.</p><div style="display:flex;gap:10px;margin-top:16px"><span class="chip" style="font-size:20px">English · <span style="font-family:var(--urdu);line-height:1.2">اردو</span></span><span class="chip" style="font-size:20px">Low-end phones</span></div></div>
+  </div>
+  <div class="abs card a" style="left:690px;top:250px;width:540px;height:590px;overflow:hidden;--d:.55s">
+    <div style="height:250px;background:#E3F0FF;border-bottom:5px solid var(--ink);position:relative;overflow:hidden"><img src="assets/art/hina-happy.svg" style="position:absolute;left:150px;top:14px;width:240px"><span class="a pop" style="position:absolute;right:18px;top:16px;transform:rotate(5deg);background:var(--lime);border:4px solid var(--ink);border-radius:12px;padding:4px 14px;font:700 20px var(--mono);letter-spacing:.08em;--d:1.3s">✓ VERIFIED</span></div>
+    <div style="padding:20px 26px"><div class="eyebrow" style="font-size:19px">No one to ask</div><h3 class="h" style="font-size:44px;margin:2px 0 10px">Volunteer mentors</h3><p style="font-size:24px;line-height:1.36;font-weight:500">Engineers, university students and hobbyists answer questions, review projects and run group classes. Checked before they can talk to a student. Free.</p></div>
+  </div>
+  <div class="abs card a" style="left:1270px;top:250px;width:540px;height:590px;overflow:hidden;--d:.7s">
+    <div style="height:250px;background:var(--tint);border-bottom:5px solid var(--ink);position:relative;overflow:hidden">
+      <img class="gift" src="assets/art/charger.svg" style="left:70px;width:62px;--d:1.2s"><img class="gift" src="assets/art/toy.svg" style="left:128px;width:96px;--d:1.5s"><img class="gift" src="assets/art/remote.svg" style="left:214px;width:54px;--d:1.8s">
+      <img src="assets/art/box-open.svg" style="position:absolute;left:44px;top:92px;width:230px">
+      <svg style="position:absolute;left:278px;top:150px" width="70" height="40" viewBox="0 0 70 40"><path d="M4 20 L62 20 M44 6 L62 20 L44 34" fill="none" stroke="#15181B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img class="a pop" src="assets/art/school.svg" style="position:absolute;left:350px;top:76px;width:170px;--d:2.2s">
+    </div>
+    <div style="padding:20px 26px"><div class="eyebrow" style="font-size:19px">No parts</div><h3 class="h" style="font-size:44px;margin:2px 0 10px">Parts Bank</h3><p style="font-size:24px;line-height:1.36;font-weight:500">People, university labs and repair shops donate used, working parts. Volunteers test them, pack class kits and send them to schools. An AI agent matches each donation to a school that needs it.</p></div>
+  </div>
+  <div class="abs" data-step="1" style="left:110px;top:880px;width:1700px;display:flex;gap:25px;align-items:stretch">
+    <div class="stat" style="flex:0 0 760px;padding:16px 26px;display:flex;gap:22px;align-items:center"><b style="font-size:60px;white-space:nowrap">559 million kg</b><span style="margin:0;font-size:22px">of e-waste in Pakistan in 2022, with no formal recycling figure on record.<small style="margin-top:4px">Global E-waste Monitor 2024, UNITAR and ITU</small></span></div>
+    <div style="flex:1;display:flex;flex-wrap:wrap;gap:12px;align-content:center"><span class="mono muted" style="font-size:20px;letter-spacing:.06em;text-transform:uppercase;width:100%">Who makes it work</span><span class="chip ink">Volunteer mentors</span><span class="chip ink">Donors</span><span class="chip ink">NGOs, school networks, CSR partners</span></div>
+  </div>
+  <aside>[2:45 · 30 s] The lab is one of three parts. Each one answers one barrier.
+No lab: a virtual lab that runs on her own device, in English and Urdu, built for low-end phones.
+No one to ask: volunteer mentors. Engineers, university students and hobbyists, checked before they can talk to a student.
+No parts: the Parts Bank. People, university labs and repair shops donate used parts that still work. Volunteers test them, pack class kits and send them to schools, and an AI agent matches each donation to the school that needs it.
+(Click) Pakistan produced 559 million kilograms of e-waste in 2022. Some of that can be a child's first circuit.</aside>
+</section>
+
+<!-- 6 · THE ROLE OF AI -->
+<section class="slide lab" id="s6">
+  <div class="abs eyebrow a" style="left:110px;top:56px">The role of AI</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">The AI does not <mark>mark its own homework.</mark></h2>
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <path id="a1" class="wire" pathLength="1" stroke="#2C332F" style="--d:.5s" d="M235 380 L1635 380"/>
+    <g class="dot" style="--d:.6s"><circle r="8" fill="#C8F04A"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#a1"/></animateMotion></circle><circle r="8" fill="#C8F04A"><animateMotion dur="4.5s" begin="-1.5s" repeatCount="indefinite"><mpath href="#a1"/></animateMotion></circle><circle r="8" fill="#C8F04A"><animateMotion dur="4.5s" begin="-3s" repeatCount="indefinite"><mpath href="#a1"/></animateMotion></circle></g>
+    <g data-step="1"><path d="M1075 462 L1075 540" fill="none" stroke="#FF6B57" stroke-width="6" stroke-linecap="round" stroke-dasharray="12 12"/><path d="M795 540 L795 474" fill="none" stroke="#C8F04A" stroke-width="6" stroke-linecap="round" stroke-dasharray="12 12"/><path d="M780 488 L795 468 L810 488" fill="none" stroke="#C8F04A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </svg>
+  <div class="agent a pop" style="left:110px;top:302px;--d:.5s"><span class="kind ai">Claude</span><h3>Planning agent</h3><p>Her idea → clear steps at her level.</p></div>
+  <div class="agent a pop" style="left:390px;top:302px;--d:.62s"><span class="kind ai">Claude</span><h3>Parts agent</h3><p>Checked parts only. Cheap, local or donated first.</p></div>
+  <div class="agent a pop" style="left:670px;top:302px;--d:.74s"><span class="kind ai">Claude</span><h3>Design agent</h3><p>Drafts the wiring and the code.</p></div>
+  <div class="agent a pop" id="agTest" style="left:950px;top:302px;--d:.86s"><span class="kind code">Simulator</span><h3>Test agent</h3><p id="agTestP">Runs her real circuit: wet soil, dry soil.</p></div>
+  <div class="agent a pop" id="agSafe" style="left:1230px;top:302px;--d:.98s"><span class="kind code">Fixed rules</span><h3>Safety agent</h3><p id="agSafeP">Low voltage, current limits, no shorts.</p></div>
+  <div class="agent a pop" style="left:1510px;top:302px;--d:1.1s"><span class="kind ai">Claude</span><h3>Tutor agent</h3><p>Explains each step in simple English or Urdu.</p></div>
+  <div class="agent a" style="left:110px;top:540px;width:530px;height:134px;--d:1.3s"><span class="kind human">Student</span><h3>She approves every step</h3><p>Every AI change can be undone. In “Guide me” she wires it herself and the AI only hints.</p></div>
+  <div class="agent" data-step="1" style="left:670px;top:540px;width:530px;height:134px;border-color:var(--lime)"><span class="kind ai">Claude</span><h3>Finds the cause, fixes, tests again</h3><p>“The code turns on pin 8, but I wired the LED to pin 7. My mistake!”</p></div>
+  <div class="abs" data-step="2" style="left:1240px;top:530px;width:570px"><p class="h" style="font-size:44px;color:var(--lime)">It finds its own wrong wire before she spends a rupee.</p><p class="muted" style="font-size:23px;line-height:1.4;margin-top:14px;font-weight:500">A test is passed by the simulator, not by the model's opinion. That is the step a chatbot answer skips.</p></div>
+  <div class="agent" data-step="3" style="left:110px;top:740px;width:530px;height:140px;background:var(--wst);border-color:var(--wst)"><span class="kind human" style="background:var(--lime)">Human</span><h3 style="color:var(--ink)">Verified volunteer mentor</h3><p style="color:var(--muted)">After 3 failed fixes, on a safety question, or whenever she asks. Mentors rate the AI's answers.</p></div>
+  <div class="agent" data-step="3" style="left:670px;top:740px;width:530px;height:140px;--d:.15s"><span class="kind ai">Claude</span><h3>Matching agent</h3><p>Pairs Parts Bank donations with what a school needs, and re-tests the circuit when a part is swapped.</p></div>
+  <div class="abs mono muted" data-step="3" style="left:110px;top:930px;width:1700px;font-size:20px;line-height:1.6;--d:.3s">Claude Sonnet 5.6 and Haiku 5.5 through the Anthropic API, with tool use: <span style="color:var(--lime)">place_part · connect · write_code · run_tests · say</span>. Every model output is checked against a schema before it is used.</div>
+  <aside>[3:15 · 50 s] Cirkit is a small team of AI agents, each with one job. Lime labels are Claude. Blue labels are not AI at all.
+Planning turns her idea into clear steps. Parts picks only from our checked library. Design drafts the wiring and the code. The tutor explains every step in simple English or Urdu.
+But the AI does not decide whether the circuit works. The test agent runs her real code on a simulated Arduino, and safety is fixed rules.
+(Click) When a test fails, it finds the cause, fixes it and tests again. In our demo it wired the LED to pin 7 while the code used pin 8.
+(Click) It found its own wrong wire before she spent a rupee. That is the step a chatbot answer skips.
+(Click) After three failed fixes, or on any safety question, a verified human mentor takes over. And a matching agent pairs donated parts with the schools that need them.</aside>
+</section>
+
+<!-- 7 · LIVE DEMO -->
+<section class="slide limebg" id="s7">
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0;opacity:.9">
+    <path id="d1" class="wire" pathLength="1" stroke="#15181B" style="--d:.2s" d="M-20 930 C300 930 380 1010 700 1010 S1100 900 1400 900 S1800 980 1940 980"/>
+    <g class="dot" style="--d:.3s"><circle r="11" fill="#fff" stroke="#15181B" stroke-width="4"><animateMotion dur="4s" repeatCount="indefinite"><mpath href="#d1"/></animateMotion></circle><circle r="11" fill="#fff" stroke="#15181B" stroke-width="4"><animateMotion dur="4s" begin="-2s" repeatCount="indefinite"><mpath href="#d1"/></animateMotion></circle></g>
+  </svg>
+  <div class="abs eyebrow a" style="left:110px;top:80px;color:var(--ink)">Product demonstration</div>
+  <h2 class="abs h words" style="left:104px;top:120px;font-size:230px;line-height:.92;letter-spacing:-.045em;--d:.1s">Live<br>demo</h2>
+  <div class="abs mono a" style="left:116px;top:600px;font-size:38px;font-weight:600;background:var(--ink);color:var(--lime);padding:10px 26px;border-radius:14px;--d:.6s">project-cirkit.vercel.app</div>
+  <div class="abs" style="left:1010px;top:150px;width:800px;display:grid;gap:18px">
+    <div class="card a left" style="padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:9px 9px 0 var(--ink);--d:.7s"><span class="h" style="font-size:54px">1</span><span style="font-size:29px;font-weight:600;line-height:1.25">She types an idea. The AI plans it.</span></div>
+    <div class="card a left" style="padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:9px 9px 0 var(--ink);--d:.85s"><span class="h" style="font-size:54px">2</span><span style="font-size:29px;font-weight:600;line-height:1.25">It places safe parts and wires them, one reason per wire.</span></div>
+    <div class="card a left" style="padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:9px 9px 0 var(--ink);--d:1s"><span class="h" style="font-size:54px">3</span><span style="font-size:29px;font-weight:600;line-height:1.25">A test fails. It finds the wrong wire, fixes it, tests again.</span></div>
+    <div class="card a left" style="padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:9px 9px 0 var(--ink);--d:1.15s"><span class="h" style="font-size:54px">4</span><span style="font-size:29px;font-weight:600;line-height:1.25">She makes the soil dry. The light comes on, the buzzer beeps.</span></div>
+    <div class="card a left" style="padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:9px 9px 0 var(--ink);--d:1.3s"><span class="h" style="font-size:54px">5</span><span style="font-size:29px;font-weight:600;line-height:1.25">Stuck? She asks a mentor. A verified volunteer answers.</span></div>
+  </div>
+  <img class="abs a pop float" src="assets/art/sara-happy.svg" style="left:640px;top:250px;width:300px;--d:1s">
+  <aside>[4:05 · 3 min] SWITCH TO THE BROWSER NOW. The full run-through is in Presenter Pack.md.
+1. Home page: type "Tell me when my plant needs water", press Plan it with me. Read the plan card aloud.
+2. Build it together: narrate one or two of the AI's reasons as the wires appear.
+3. The failing test and the fix (needs the build that can compile: see the Presenter Pack).
+4. Run simulation, drag Soil wetness to Dry: light and beep. Point at "Safe to build".
+5. Sign in as the student, Ask a mentor. Second tab: the mentor answers and rates the AI.
+If anything hangs for more than 10 seconds: open Try a ready project, press Run simulation, drag the slider. Then come back here and click on.</aside>
+</section>
+
+<!-- 8 · BUILT vs PLANNED -->
+<section class="slide paper" id="s8">
+  <div class="abs eyebrow a" style="left:110px;top:56px">What is real today</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">Working today, being built, <mark>and next.</mark></h2>
+  <div id="status"></div>
+  <aside>[7:05 · 20 s] UPDATE THIS SLIDE BEFORE JUDGING: the three lists are at the top of the script in index.html (STATUS). Move a line up when it ships.
+We want to be exact about what is real. Left: working today, and you just saw most of it.
+Middle: what we are building right now. Right: what comes after the hackathon.
+Everything in our film and in these slides is the product we committed to in our scope; this slide is the line between done and not yet.</aside>
+</section>
+
+<!-- 9 · STACK -->
+<section class="slide lab" id="s9">
+  <div class="abs eyebrow a" style="left:110px;top:56px">Technology and how it fits together</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:76px;--d:.1s">The AI proposes. <mark>Code decides.</mark></h2>
+  <svg class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <path id="w1" class="wire" pathLength="1" stroke="#C8F04A" style="--d:.9s" d="M650 410 C690 410 690 410 730 410"/>
+    <path id="w2" class="wire" pathLength="1" stroke="#5AA9FF" style="--d:1.1s" d="M730 520 C690 520 690 690 650 690"/>
+    <path id="w3" class="wire" pathLength="1" stroke="#C8F04A" style="--d:1.3s" d="M1270 390 C1310 390 1310 350 1350 350"/>
+    <path id="w4" class="wire" pathLength="1" stroke="#B794F6" style="--d:1.5s" d="M1270 760 C1310 760 1310 500 1350 500"/>
+    <g class="dot" style="--d:1.2s"><circle r="7" fill="#C8F04A"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#w1"/></animateMotion></circle><circle r="7" fill="#5AA9FF"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#w2"/></animateMotion></circle><circle r="7" fill="#C8F04A"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#w3"/></animateMotion></circle><circle r="7" fill="#B794F6"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w4"/></animateMotion></circle></g>
+  </svg>
+  <div class="lane a" style="left:110px;width:540px;--d:.3s"><h3>In her browser</h3>
+    <div class="box"><b>Next.js 16 · React 19 · TypeScript</b><span>One app in English and Urdu, tested at 360 px phone width.</span></div>
+    <div class="box"><b>Circuit canvas · CodeMirror 6</b><span>She drags parts, taps pins to wire, edits Arduino code.</span></div>
+    <div class="box" style="border-color:var(--data)"><b>avr8js in a Web Worker</b><span>The compiled program runs on a simulated Arduino Uno, on her device. No server needed to simulate.</span></div>
+  </div>
+  <div class="lane a" style="left:730px;width:540px;--d:.5s"><h3>Our server</h3>
+    <div class="box" style="border-color:var(--lime)"><b>Agent loop</b><span>Runs one stage at a time and streams every step to the screen (Server-Sent Events).</span></div>
+    <div class="box" style="border-color:var(--data)"><b>Tests · safety checker</b><span>Plain TypeScript. Scenarios run through the real wiring; fixed safety rules.</span></div>
+    <div class="box"><b>Compiler service</b><span>arduino-cli turns her code into a program for the Uno.</span></div>
+    <div class="box"><b>Sign-in · mentors · moderation</b><span>Contact details are removed from every message.</span></div>
+  </div>
+  <div class="lane a" style="left:1350px;width:460px;--d:.7s"><h3>Outside</h3>
+    <div class="box" style="border-color:var(--lime)"><b>Claude API, tool use</b><span>Sonnet 5.6 plans, designs and fixes. Haiku 5.5 explains. Outputs checked with Zod.</span></div>
+    <div class="box" style="border-color:var(--analog)"><b>Prisma 7 · SQLite</b><span>Turso when hosted on Vercel; a file on a school's own computer later.</span></div>
+    <div class="box"><b>Vitest · Playwright</b><span>Unit tests, and end-to-end tests on phone and desktop sizes.</span></div>
+  </div>
+  <div class="why pop" data-step="1" style="left:130px;top:870px">Simulation costs us nothing per student, and can work offline later.</div>
+  <div class="why pop" data-step="1" style="left:750px;top:870px;--d:.15s">A circuit "works" only when code says so, never the model.</div>
+  <div class="why pop" data-step="1" style="left:1370px;top:870px;max-width:440px;--d:.3s">The API key stays on the server. No student names in prompts.</div>
+  <div class="abs mono muted a" style="left:110px;top:1000px;font-size:19px;--d:1.4s">Code is public on GitHub. Simulator: avr8js (MIT). Part drawings: @wokwi/elements (MIT). Fonts: SIL OFL.</div>
+  <aside>[7:25 · 35 s] Three pieces. In her browser: a Next.js app, a circuit canvas, a code editor, and the simulator, avr8js, which runs her compiled program on her own device.
+On our server: the agent loop, which streams each AI step to her screen; the tests and the safety checker, which are plain code; a compiler; and sign-in, mentors and moderation.
+Outside: the Claude API with tool use, and a small database.
+(Click) Why these choices. Simulating on the device costs us nothing per student. A circuit only counts as working when code says so. And the API key never reaches the browser.
+If asked about models: Sonnet 5.6 for planning, design and fixing, Haiku 5.5 for quick explanations. (Check with Sikander what is set on the live site.)</aside>
+</section>
+
+<!-- 10 · PRIVACY AND RESPONSIBLE AI -->
+<section class="slide paper" id="s10">
+  <div class="abs eyebrow a" style="left:110px;top:56px">Privacy safeguards and responsible AI</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">Built for children, <mark>so built carefully.</mark></h2>
+  <div class="abs a" style="left:110px;top:250px;width:800px;--d:.4s"><h3 class="h" style="font-size:38px;margin-bottom:10px">What we hold about her</h3>
+    <div class="guard"><span class="tick">✓</span><span><b>A made-up username and a password.</b> No email, no phone number, no real name.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Nothing personal goes to the AI:</b> only the idea, the plan, the circuit, the code and the language.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Passwords are hashed</b> (scrypt), with a limit on sign-in attempts.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>No ads, no tracking scripts.</b></span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Donated-part photos:</b> GPS data stripped, location rounded to about 1 km.</span></div>
+  </div>
+  <div class="abs a" style="left:1010px;top:250px;width:800px;--d:.6s"><h3 class="h" style="font-size:38px;margin-bottom:10px">When the AI is wrong</h3>
+    <div class="guard"><span class="tick">✓</span><span><b>She approves each step</b> and can undo any AI change.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Tests and safety are code:</b> low voltage only, LED resistor, no shorts, verified parts only.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Three failed fixes, then a human.</b> Mentors mark AI answers correct or wrong.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>Mentors are checked first:</b> an admin reviews an ID photo, then deletes it.</span></div>
+    <div class="guard"><span class="tick">✓</span><span><b>No private contact:</b> phone numbers, emails, links and handles are removed; every message has a Report button.</span></div>
+  </div>
+  <div class="abs" data-step="1" style="left:110px;top:870px;width:1700px"><div style="background:var(--warnbg);border:4px solid var(--warn);border-radius:20px;padding:18px 28px;font-size:25px;line-height:1.4;font-weight:500;color:var(--warn)"><b style="font-family:var(--head);font-size:28px">In our scope, still being built, and required before any pilot with children:</b> a guardian's consent for under-18 accounts, and a teacher's approval, from a classroom view, before any real-world build.</div></div>
+  <aside>[8:00 · 35 s] Our users are children, so two questions matter: what do we hold about her, and what happens when the AI is wrong.
+We hold a made-up username and a password. No email, no phone, no real name. Nothing personal is sent to the AI, only the idea, the circuit and the code.
+When the AI is wrong: she approves every step and can undo it. Tests and safety are code. After three failed fixes a human mentor takes over, and mentors are ID-checked before they can talk to a student.
+(Click) Two safeguards are in our scope and still being built: a guardian's consent, and a teacher's approval from a classroom view. We will not run a pilot with children until both exist.</aside>
+</section>
+
+<!-- 11 · IMPACT -->
+<section class="slide paper" id="s11">
+  <div class="abs eyebrow a" style="left:110px;top:56px">Potential impact</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">What changes <mark>for Sara.</mark></h2>
+  <div class="abs" style="left:110px;top:240px;width:1700px">
+    <div class="ba a" style="--d:.4s"><span class="k">Cost to test an idea</span><span class="b" style="--d:.4s">A board, before she knows</span><svg width="70" height="40" viewBox="0 0 70 40"><path d="M4 20 L62 20 M44 6 L62 20 L44 34" fill="none" stroke="#15181B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="n">Rs 0<small>She buys parts only after the design passes its tests.</small></span></div>
+    <div class="ba a" style="--d:.6s"><span class="k">A mistake</span><span class="b" style="--d:.6s">A burnt part, no reason why</span><svg width="70" height="40" viewBox="0 0 70 40"><path d="M4 20 L62 20 M44 6 L62 20 L44 34" fill="none" stroke="#15181B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="n">A failed test, explained<small>In plain words, in English or Urdu, and fixed together.</small></span></div>
+    <div class="ba a" style="--d:.8s"><span class="k">Someone to ask</span><span class="b" style="--d:.8s">Nobody at school</span><svg width="70" height="40" viewBox="0 0 70 40"><path d="M4 20 L62 20 M44 6 L62 20 L44 34" fill="none" stroke="#15181B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="n">An AI helper, then a verified engineer<small>For free, on the platform only.</small></span></div>
+  </div>
+  <div class="abs a" style="left:110px;top:606px;width:1700px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;--d:1.1s"><span class="mono muted" style="font-size:20px;letter-spacing:.06em;text-transform:uppercase;width:100%;margin-bottom:2px">Five starter projects, each from a local problem</span><span class="chip">Thirsty Plant Alarm</span><span class="chip">Water Tank Overflow Alarm</span><span class="chip">Rain and Street Flood Alert</span><span class="chip">Solar Battery Meter</span><span class="chip">Automatic Night Light</span></div>
+  <div class="abs" data-step="1" style="left:110px;top:746px;width:1700px"><div class="eyebrow" style="margin-bottom:14px">What we will measure in a first pilot</div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px">
+      <span class="chip line">Ideas that reach a passing simulation</span><span class="chip line">Minutes from idea to first passing test</span><span class="chip line">Share of builders who are girls</span>
+      <span class="chip line">Rupees not spent on failed attempts</span><span class="chip line">Time for a mentor to answer</span><span class="chip line">AI answers rated correct by mentors</span><span class="chip line">Donated parts reused</span>
+    </div>
+    <p class="mono muted" style="font-size:21px;margin-top:22px">These are measures, not results: no pilot has run yet. UN Sustainable Development Goals 4, 5 and 9.</p></div>
+  <aside>[8:35 · 25 s] Three things change for Sara. The cost of finding out whether her idea works goes from the price of a board to zero, because she buys parts only after the design passes.
+A mistake becomes a failed test with an explanation, not a burnt part. And she has someone to ask.
+(Click) We have not run a pilot, so we claim no results. These are the seven things we will measure in the first one.</aside>
+</section>
+
+<!-- 12 · SCALE AND CLOSE -->
+<section class="slide paper" id="s12">
+  <div class="abs eyebrow a" style="left:110px;top:56px">Scalability and what comes next</div>
+  <h2 class="abs h words" style="left:110px;top:96px;font-size:80px;--d:.1s">From one project <mark>to every school.</mark></h2>
+  <svg class="abs" width="1920" height="80" viewBox="0 0 1920 80" style="left:0;top:240px"><path id="r1" class="wire" pathLength="1" stroke="#15181B" style="--d:.4s" d="M130 40 L1790 40"/><g class="dot" style="--d:.5s"><circle r="10" fill="#C8F04A" stroke="#15181B" stroke-width="4"><animateMotion dur="4s" repeatCount="indefinite"><mpath href="#r1"/></animateMotion></circle></g></svg>
+  <div class="phase a" style="left:110px;--d:.5s;box-shadow:10px 10px 0 var(--lime)"><div class="when">Now · prototype</div><h3>One board, one full project</h3><ul><li>Arduino Uno, 17 parts, the whole AI loop on the Thirsty Plant Alarm</li><li>English and Urdu, on a phone</li><li>Mentors and a parts marketplace started</li></ul></div>
+  <div class="phase a" style="left:690px;--d:.7s"><div class="when">Next · a pilot in one school</div><h3>Safe for a classroom</h3><ul><li>Guardian consent and teacher approval</li><li>All five starter projects complete</li><li>Hosted compiler; projects saved to accounts</li><li>Works offline once loaded</li></ul></div>
+  <div class="phase a" style="left:1270px;--d:.9s"><div class="when">Later · many communities</div><h3>Where there is no internet</h3><ul><li>"Cirkit in a Box": the same app on a small local computer</li><li>Parts Bank kits, matched to schools by an agent</li><li>More boards, more local problems</li></ul></div>
+  <div class="abs" data-step="1" style="left:110px;top:800px;width:1700px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="mono muted" style="font-size:22px;letter-spacing:.06em;text-transform:uppercase;width:100%">What scaling needs, honestly</span><span class="chip warn">AI cost per project: recorded, pre-tested plans are reused</span><span class="chip warn">Enough verified mentors</span><span class="chip warn">Partner schools and NGOs to run hubs</span><span class="chip warn">A device to share</span></div>
+  <i data-step="2"></i>
+  <div id="close">
+    <img class="abs" src="assets/brand/wordmark-light.svg" style="left:660px;top:70px;width:600px">
+    <h2 class="abs h" style="left:0;right:0;top:330px;text-align:center;font-size:104px">Education is a right, not a privilege.<br>So is learning to build.</h2>
+    <p class="abs urdu" style="left:0;right:0;top:590px;text-align:center;font-size:50px">تعلیم حق ہے، رعایت نہیں۔ بنانا سیکھنا بھی۔</p>
+    <div class="abs" style="left:0;right:0;top:770px;display:flex;justify-content:center;gap:16px"><span class="chip ink" style="font-size:30px">Haris Shakeel</span><span class="chip ink" style="font-size:30px">Sikander Raheem</span><span class="chip ink" style="font-size:30px">Shumail Hassan</span><span class="chip ink" style="font-size:30px">Rohan Javed</span></div>
+    <p class="abs mono" style="left:0;right:0;top:870px;text-align:center;font-size:30px;font-weight:600">Team QuadCore · project-cirkit.vercel.app · Thank you. Questions?</p>
+  </div>
+  <aside>[9:00 · 30 s, ends 9:30] How this scales. Today: one board, seventeen parts, and the whole AI loop on one project.
+Next: one school pilot, which first needs guardian consent, teacher approval, and a hosted compiler.
+Later: Cirkit in a Box, the same app on a small local computer for a hub with no internet, and Parts Bank kits.
+(Click) What scaling needs: AI cost under control, which is why tested plans are recorded and reused; enough verified mentors; partner schools; and a device to share.
+(Click) Education is a right, not a privilege. So is learning to build. Thank you. We would love your questions.</aside>
+</section>
+
+<div id="wipe"></div><div id="bar"></div><div id="num"></div>
+</div>
+<div id="notes"></div>
+
+<script>
+// Problem figures for slide 3. Each needs a source that was opened and read; an empty list hides the strip.
+const STATS = [
+  { figure: "25 million+", label: "children are out of school in Pakistan. About half are girls.", source: "Pakistan Institute of Education, 2026 reports: 25.4 to 26.2 million, 13.4 million girls. UNICEF Pakistan: 25.1 million aged 5 to 16." },
+  { figure: "57th of 58", label: "countries in grade 4 science. Maths: the same place.", source: "TIMSS 2019, IEA. Pakistan scored 290 in science against a centre point of 500." },
+  { figure: "28%", label: "of women who use mobile internet only do so on someone else's phone.", source: "GSMA Consumer Survey 2025 (Mobile Gender Gap in Pakistan). Phone ownership: women 68%, men 93%." },
+];
+// Slide 8: where the build stands. Move a line between lists as work ships (checked against docs/requirements.md, 25 Dec 2026).
+const STATUS = {
+  now: ["<b>Arduino simulator in the browser</b>, at real-time speed, on her own device", "<b>AI agents:</b> plan, parts, wiring and code, streamed step by step", "<b>Tests and safety check</b> decided by code, not by the AI", "<b>Guide me</b> mode: she wires, the AI only hints", "<b>Code editor</b> with errors explained in plain words", "<b>Parts library:</b> 17 checked parts", "<b>English and Urdu</b>, right to left", "<b>Mentors:</b> sign-up, ID check by an admin, answers, AI ratings"],
+  building: ["<b>Five starter projects</b> from local problems: 1 complete, 4 written", "<b>Parts Bank:</b> listing and browsing work; map, testing and kits next", "<b>Urdu lessons:</b> part names done, long descriptions in progress", "<b>Accounts:</b> sign-in works; saving AI-built projects in progress", "<b>Build for real:</b> teacher approval from a classroom view"],
+  next: ["<b>Offline use</b>, and “Cirkit in a Box” for hubs with no internet", "<b>Matching agent</b> that pairs donated parts with what a school needs", "<b>Guardian consent</b> for under-18 accounts", "<b>Group classes</b> run by mentors", "<b>Public impact page</b> with pilot targets"],
+};
+// Slide 5: one entry per step of the path. "state" says what is built (docs/requirements.md, 25 Dec 2026).
+const PATH = [
+  { name: "Plan", gives: "“Tell me when my plant needs water”", gets: "A plan in three small steps, the parts and their jobs, and the tests that will check it.", state: ["Working today", ""] },
+  { name: "Learn the parts", gives: "A tap on any part", gets: "What it does, its pins, the common mistakes, and a live try-out. 17 checked parts.", state: ["Working today", ""] },
+  { name: "Wire", gives: "“Build it together” or “Guide me”", gets: "Each wire drawn with one short reason. Or she wires it herself and the AI only hints.", state: ["Working today", ""] },
+  { name: "Code", gives: "Her questions about the code", gets: "Arduino code explained in plain words, with errors on the right line, in English or Urdu.", state: ["Working today", ""] },
+  { name: "Simulate", gives: "A slider: make the soil dry", gets: "Her real code runs on a simulated Arduino. The light turns on and the buzzer beeps.", state: ["Working today", ""] },
+  { name: "Build for real", gives: "A design that passed every test and the safety check", gets: "Her teacher approves, and a tested kit of donated parts comes from the Parts Bank.", state: ["Being built now", "warn"] },
+];
+
+const stage = document.getElementById("stage"), slides = [...document.querySelectorAll(".slide")];
+const print = new URLSearchParams(location.search).has("print");
+let cur = -1, step = 0, busy = false, t0 = Date.now();
+
+// Headings: wrap each word so it can rise out of a mask.
+document.querySelectorAll(".words").forEach((h) => {
+  let i = 0;
+  const wrap = (text) => text.split(/(\s+)/).map((p) => (p.trim() ? `<span class="w"><i style="--i:${i++}">${p}</i></span>` : p)).join("");
+  h.innerHTML = [...h.childNodes].map((n) => n.nodeType === 3 ? wrap(n.textContent) : n.tagName === "MARK" ? n.textContent.split(/(\s+)/).map((p) => (p.trim() ? `<span class="w"><i style="--i:${i++}"><mark>${p}</mark></i></span>` : p)).join("") : n.outerHTML).join("");
+});
+
+// Slide 3 figures.
+const statsEl = document.getElementById("stats");
+statsEl.innerHTML = STATS.map((s) => `<div class="stat"><b>${s.figure}</b><span>${s.label}</span><small>${s.source}</small></div>`).join("");
+if (!STATS.length) statsEl.remove();
+
+// Slide 8 columns.
+document.getElementById("status").innerHTML = [["now", "Working today", "tick", "✓", 110], ["building", "Being built now", "half", "", 690], ["next", "Next", "dash", "", 1270]].map(([k, title, mark, glyph, x], c) =>
+  `<div class="col a" style="left:${x}px;--d:${0.4 + c * 0.2}s"><h3><span class="${mark}">${glyph}</span>${title}</h3>${STATUS[k].map((t) => `<div class="row"><span class="${mark}">${glyph}</span><span>${t}</span></div>`).join("")}</div>`).join("");
+
+// Slide 5 path.
+const path5 = document.getElementById("path5");
+path5.innerHTML = PATH.map((p, i) => { const x = 240 + i * 288; return `<div class="node a pop" style="left:${x - 37}px;top:255px;--d:${0.6 + i * 0.1}s">${i + 1}</div><div class="nlabel a" style="left:${x - 130}px;top:342px;--d:${0.7 + i * 0.1}s">${p.name}</div>`; }).join("");
+function setPath(n) {
+  [...path5.querySelectorAll(".node")].forEach((el, i) => { el.classList.toggle("lit", i === n); el.classList.toggle("done", i < n); });
+  [...path5.querySelectorAll(".nlabel")].forEach((el, i) => el.classList.toggle("lit", i <= n));
+  document.getElementById("prog").style.strokeDashoffset = 1 - n / (PATH.length - 1);
+  [...document.querySelectorAll("#shots img")].forEach((el, i) => el.classList.toggle("show", i === n));
+  const p = PATH[n], panel = document.getElementById("panel5");
+  panel.style.opacity = 0;
+  setTimeout(() => {
+    panel.innerHTML = `<div class="eyebrow">Step ${n + 1} of 6</div><div class="h" style="font-size:78px;margin:6px 0 20px">${p.name}</div>
+      <div class="mono muted" style="font-size:19px;letter-spacing:.07em;text-transform:uppercase">She gives</div><p style="font-size:30px;line-height:1.3;font-weight:600;margin:4px 0 20px">${p.gives}</p>
+      <div class="mono muted" style="font-size:19px;letter-spacing:.07em;text-transform:uppercase">She gets</div><p style="font-size:30px;line-height:1.3;font-weight:600;margin:4px 0 24px">${p.gets}</p>
+      <span class="chip ${p.state[1]}">${p.state[0]}</span>${p.extra ? ` <span class="chip out" style="margin-left:8px">${p.extra}</span>` : ""}`;
+    panel.style.opacity = 1;
+  }, print ? 0 : 220);
+}
+
+// What each slide does when it arrives or steps.
+const hooks = {
+  s1: () => {
+    const v = document.getElementById("logo"), f = document.getElementById("story");
+    if (step === 0) { f.pause(); v.currentTime = 0; v.play().catch(() => {}); v.ontimeupdate = () => { if (v.currentTime >= 3.3) v.pause(); }; }
+    if (step === 1) { f.currentTime = 0; f.play().catch(() => {}); }
+  },
+  s5: () => setPath(step),
+  s6: () => {
+    const t = document.getElementById("agTest"), s = document.getElementById("agSafe");
+    t.classList.toggle("bad", step === 1); t.classList.toggle("good", step >= 2); s.classList.toggle("good", step >= 2);
+    document.getElementById("agTestP").textContent = step === 1 ? "Dry soil: light on and a beep. Failed." : step >= 2 ? "Every test passes." : "Runs her real circuit: wet soil, dry soil.";
+    document.getElementById("agSafeP").textContent = step >= 2 ? "Safe to build. No safety problems found." : "Low voltage, current limits, no shorts.";
+  },
+};
+const maxStep = (s) => s.id === "s5" ? PATH.length - 1 : Math.max(0, ...[...s.querySelectorAll("[data-step]")].map((e) => +e.dataset.step));
+
+function apply() {
+  const s = slides[cur];
+  s.dataset.at = step;
+  s.querySelectorAll("[data-step]").forEach((e) => e.classList.toggle("on", +e.dataset.step <= step));
+  hooks[s.id]?.();
+  document.getElementById("bar").style.width = ((cur + (maxStep(s) ? step / (maxStep(s) + 1) : 0) + 1) / slides.length) * 100 + "%";
+  document.getElementById("num").textContent = `${cur + 1} / ${slides.length}`;
+  const note = s.querySelector("aside")?.textContent.trim() ?? "";
+  document.getElementById("notes").innerHTML = `<span id="clock"></span><b>${cur + 1}. ${s.querySelector(".eyebrow")?.textContent ?? ""}</b>\n${note.replace(/</g, "&lt;")}`;
+  history.replaceState(null, "", "#" + (cur + 1));
+}
+function show(n, atEnd) {
+  slides.forEach((s, i) => s.classList.toggle("active", i === n));
+  document.querySelectorAll("video").forEach((v) => v.pause());
+  cur = n; step = atEnd ? maxStep(slides[n]) : 0; apply();
+}
+function go(n, atEnd) {
+  if (n < 0 || n >= slides.length || busy) return;
+  if (cur < 0 || print) return show(n, atEnd);
+  busy = true;
+  const w = document.getElementById("wipe"); w.classList.remove("go"); void w.offsetWidth; w.classList.add("go");
+  setTimeout(() => show(n, atEnd), 330);
+  setTimeout(() => { busy = false; }, 620);
+}
+const next = () => (step < maxStep(slides[cur]) ? (step++, apply()) : go(cur + 1));
+const prev = () => (step > 0 ? (step--, apply()) : go(cur - 1, true));
+
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (["ArrowRight", " ", "PageDown", "Enter"].includes(k)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === "f" || k === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (k === "n" || k === "N") document.getElementById("notes").classList.toggle("show");
+  else if (k === "Home") go(0); else if (k === "End") go(slides.length - 1);
+  else if (/^[0-9]$/.test(k)) go(k === "0" ? 9 : +k - 1); else if (k === "-") go(10); else if (k === "=") go(11);
+});
+stage.addEventListener("click", (e) => { const v = e.target.closest("video#story"); if (v) return v.paused ? v.play() : v.pause(); next(); });
+setInterval(() => { const c = document.getElementById("clock"); if (c) { const s = Math.floor((Date.now() - t0) / 1000); c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}  (T resets)`; } }, 500);
+addEventListener("keydown", (e) => { if (e.key === "t" || e.key === "T") t0 = Date.now(); });
+
+function fit() { if (print) return; const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener("resize", fit); fit();
+if (print) {
+  document.body.classList.add("print");
+  slides.forEach((s, i) => { cur = i; step = maxStep(s); if (s.id === "s5") step = 4; if (s.id === "s1") step = 0; if (s.id === "s12") step = 1; apply(); });
+  const end = document.createElement("section"); end.className = "slide limebg"; end.append(...document.getElementById("close").childNodes); stage.insertBefore(end, document.getElementById("wipe"));
+  const film = document.createElement("section"); film.className = "slide paper"; film.append(...document.getElementById("storyov").childNodes); slides[0].after(film);
+  const still = new Image(); still.src = "assets/img/story-poster.jpg"; still.style.cssText = "width:100%;height:100%;display:block;object-fit:cover"; document.getElementById("story").replaceWith(still);
+  document.getElementById("logo").currentTime = 3.2;
+} else show(Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1)));
+</script>
+</body>
+</html>
