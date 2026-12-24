@@ -191,6 +191,9 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 - 2026-12-24 · Approvals are simple, not one per agent step. When the AI needs the student to choose, it
   explains the choice in a few plain words and marks one option as recommended. Any change in the lab can
   be undone. A teacher still approves before a real build.
+- 2026-12-24 · The AI and the student look after each other. The AI guides the student and catches their
+  mistakes; the student checks the AI's work and can correct it. They build together, in turns. The AI
+  talks like a friendly buddy, never a boss.
 
 ## Who is on what
 
