@@ -63,6 +63,14 @@ const SAMPLES = 48;
  * the circuit stays sharp and only the far and near desk go soft.
  */
 const APERTURE = 0.0045;
+/**
+ * A real lens does not shrink when it goes close, so a close-up has a thinner sharp zone than a
+ * picture of the whole desk. Closer than MACRO_FROM (canvas units, about 26 cm) the lens here
+ * grows with the square root of how much closer, up to MACRO_MAX times: enough to look like a
+ * close-up photograph, not so much that the print on the part itself goes soft.
+ */
+const MACRO_FROM = 1000;
+const MACRO_MAX = 2.2;
 /** Ambient occlusion reaches this far, in canvas units (about 7 mm). */
 const AO_RADIUS = 26;
 /** A moving picture slower than this (milliseconds) drops the costliest step, twice at most. */
@@ -300,7 +308,8 @@ export class Pipeline {
     this.home.copy(camera.position);
     const distance = camera.position.distanceTo(focus);
     // A point on the lens, spread evenly over its disc.
-    const r = Math.sqrt(halton(i, 2)) * distance * APERTURE;
+    const macro = Math.min(MACRO_MAX, Math.max(1, Math.sqrt(MACRO_FROM / distance)));
+    const r = Math.sqrt(halton(i, 2)) * distance * APERTURE * macro;
     const angle = halton(i, 3) * Math.PI * 2;
     const lx = Math.cos(angle) * r;
     const ly = Math.sin(angle) * r;

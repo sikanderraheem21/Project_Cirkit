@@ -110,8 +110,14 @@ every shape is three.js geometry and every print is drawn on a canvas.
   field. Then glow, a little darkening at the corners and tone mapping. While something moves the
   student sees one sharp picture, and it refines when they stop. If moving frames take over 30 ms,
   the costliest step is dropped, twice at most.
+- **Going close looks like a close-up photograph.** F (or a double tap) brings the camera as
+  close as the part needs to fill most of the picture, down to about 4 cm however big the
+  circuit is. Closer than about 26 cm the lens stops shrinking with the distance, so the part is
+  sharp and the desk around it goes soft.
 - **Glow is only for things that give off light.** It starts above the brightest thing a shiny
-  surface can mirror from the room, so bare metal stays metal and a lit LED flares.
+  surface can mirror from the room, so bare metal stays metal and a lit LED flares. The LED's
+  epoxy itself stays under the glow, because anything much brighter washes out to pink on the
+  screen: the hot spot inside is what flares.
 - **Parts are built from shared pieces** (`models/common.ts`): a board with solder mask, copper,
   pads and silkscreen, pin and socket headers, chips, chip resistors, capacitors, crystals, screw
   terminals. A model that only uses shared pieces owns nothing and has nothing to free.

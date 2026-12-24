@@ -107,6 +107,8 @@ const FOV = 32;
 const HOME = { theta: -0.5, phi: Math.PI / 2 - 0.8 };
 /** Straight down, with the top of the 2D canvas at the top of the screen. */
 const ABOVE = { theta: 0, phi: 0.02 };
+/** The camera may always come this close (canvas units, about 4 cm), however big the circuit. */
+const CLOSEST = 150;
 const INTRO_MS = 900;
 const FLY_MS = 550;
 const DROP_MS = 480;
@@ -397,7 +399,11 @@ export class LabScene {
     if (!box) return;
     this.auto = false;
     const { s } = this.view();
-    s.radius = Math.min(s.radius, this.homeRadius * 0.45);
+    // Close enough that the part fills most of the picture: a ball around it, seen through the
+    // camera's half angle, with a little room to spare. Never further out than before.
+    const fits = (box.getSize(new Vector3()).length() / 2 / Math.sin((FOV * Math.PI) / 360)) * 1.1;
+    const close = clamp(fits, this.controls.minDistance, this.homeRadius * 0.45);
+    s.radius = Math.min(s.radius, close);
     s.phi = clamp(s.phi, 0.6, 1.15);
     this.fly({ target: box.getCenter(new Vector3()), s }, FLY_MS);
   }
@@ -533,7 +539,8 @@ export class LabScene {
 
     const home = this.framed(HOME.theta, HOME.phi);
     this.homeRadius = home.s.radius;
-    this.controls.minDistance = home.s.radius * 0.2;
+    // A big circuit still lets the camera go as close as a hand's width, to read a small part.
+    this.controls.minDistance = Math.min(home.s.radius * 0.2, CLOSEST);
     this.controls.maxDistance = home.s.radius * 2.5;
     if (first) {
       this.built = true;

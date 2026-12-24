@@ -11,11 +11,13 @@
 // on the flange and the big anvil are on the cathode side.
 //
 // Lit. The epoxy glows from inside (hotter towards the top of the dome, where the lens gathers
-// the light), a hot spot sits above the cup and the die burns white. On a good device that is
-// bright enough for the picture's glow pass (it ramps in between luminance 1.3 and 2.5, and
-// luminance is mostly green: a red LED needs a far higher number than a green one, so each
-// colour has its own, tuned by picture). A cheap phone has no glow pass: there a soft halo and
-// a pool of light on the desk are added on top. All of it follows the brightness from 0 to 1.
+// the light), a hot spot sits above the cup and the die burns white. On a good device the hot
+// spot is bright enough for the picture's glow pass (pipeline.ts: it starts at 3.6), and the
+// epoxy stays under it: fitted to the screen at the scene's exposure of 1.4, anything much
+// brighter than 2 washes out towards pink (NeutralToneMapping; a red body at 3.4 came out
+// coral, at 1.6 red, in pictures on 2026-12-25). A cheap phone has no glow pass: there a soft
+// halo and a pool of light on the desk are added on top. All of it follows the brightness
+// from 0 to 1.
 //
 // The epoxy's colours are those of real parts; the light's colour is the interface's `ledOn`.
 //
@@ -119,8 +121,8 @@ type Tint = {
 
 /** A real green LED's light and its epoxy. */
 const GREEN = { on: "#5fe07a", body: "#2fe35c", epoxy: "#167a33", glow: 2.2, core: 9, plain: 0.7 };
-/** A red LED's epoxy; its light is the interface's `ledOn`. Red needs more to bloom (see top). */
-const RED = { body: "#ff2a12", epoxy: "#a31219", glow: 3.4, core: 24, plain: 0.8 };
+/** A red LED's epoxy; its light is the interface's `ledOn`. */
+const RED = { body: "#ff2a12", epoxy: "#a31219", glow: 1.6, core: 24, plain: 0.8 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
