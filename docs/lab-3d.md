@@ -3,6 +3,10 @@
 On `main` since 2026-12-25 (FR-3.5). The brief lists a 3D breadboard view under "Later": optional,
 with 2D staying the default. It was built early as an experiment and kept.
 
+**This branch (`experiment/lab-3d-real`, not on `main`)** makes the same view look like a
+photograph of real parts on a workbench. What it does for a student is unchanged; "How it looks
+real" below says what is different.
+
 ## What it does
 
 A **2D / 3D** switch above the canvas. 2D is the default. 3D shows the same circuit from the same
@@ -28,6 +32,9 @@ opens it straight in 3D.
   same rule that keeps a miswired LED dark.
 - A lit LED throws its colour on the desk and on the parts next to it. A buzzer shows rings and
   its pitch.
+- The soil and water sensors show water on the board as their slider moves, and the light sensor
+  shows light on its face.
+- With a part chosen, F goes close to it.
 - A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
   a change made by the AI is easy to follow.
 
@@ -39,13 +46,20 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
 
 ## How it is built
 
-| File                                 | What it holds                                                     |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `lib/canvas3d/scene.ts`              | `LabScene`: builds and draws the scene with three.js. No React.   |
-| `lib/canvas3d/flow.ts`               | Which wires carry current, and which way. Pure, with a unit test. |
-| `lib/canvas3d/textures.ts`           | Turns a part's SVG drawing into a bitmap, once per part.          |
-| `components/workspace/lab-3d.tsx`    | The React side: canvas, buttons, keyboard, token colours, store.  |
-| `components/workspace/workspace.tsx` | The switch, and the lazy import.                                  |
+| File                              | What it holds                                                          |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `lib/canvas3d/scene.ts`           | `LabScene`: the director. Camera, pointer, keyboard, sync. No React.   |
+| `lib/canvas3d/kit.ts`             | Shared geometry, materials and textures, and the device tier.          |
+| `lib/canvas3d/models/types.ts`    | The contract every part model meets (`PartModel`, `Socket`).           |
+| `lib/canvas3d/models/<part>.ts`   | One file per part. `index.ts` picks the builder by part slug.          |
+| `lib/canvas3d/models/common.ts`   | Pieces every board is built from: boards, headers, chips, small parts. |
+| `lib/canvas3d/materials.ts`       | Named materials: solder mask, tin, gold, moulded plastic, epoxy.       |
+| `lib/canvas3d/wires.ts`           | Jumper wires: the plug on a pin, the path, the tube.                   |
+| `lib/canvas3d/stage.ts`           | The desk, the mat, the lamps and what shiny things reflect.            |
+| `lib/canvas3d/pipeline.ts`        | How a picture reaches the screen, and which devices get the full one.  |
+| `lib/canvas3d/flow.ts`            | Which wires carry current, and which way. Pure, with a unit test.      |
+| `lib/canvas3d/textures.ts`        | Turns a part's SVG drawing into a bitmap, once per part.               |
+| `components/workspace/lab-3d.tsx` | The React side: canvas, buttons, keyboard, token colours, store.       |
 
 - **Positions come from the 2D layout** (`lib/canvas/layouts.json`): canvas x → X, canvas y → Z,
   height is Y. A new part needs nothing extra to appear in 3D.
@@ -59,12 +73,13 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
   the finger lifts, and a move if it slides, so small parts can still be dragged on a phone. Pins
   and wires are hit by distance on the screen (wider for a finger than a mouse), so they are as
   easy to hit zoomed out as zoomed in.
-- **LED, resistor and buzzer have real models.** Every other part is its own drawing on a thin
-  board. The Uno is its drawing with raised blocks for the headers, USB socket, power jack and chip
-  (`UNO_BLOCKS`, measured from the SVG).
-- **Light** comes from a soft room on all sides (so metal and plastic look real), one sun for
-  shadows, and two small lamps that move to the brightest lit LEDs. Two is fixed, so adding an LED
-  never makes the graphics card rebuild its programs.
+- **Every part is a model in its own file**, built in code at the real part's size, with its pins
+  exactly where the 2D layout has them. A part with no model yet falls back to its drawing on a
+  thin board (`models/flat.ts`), so a new part still needs nothing extra to appear.
+- **Light** is a photographer's table: a warm key lamp that casts the shadows, a dim fill, a rim
+  lamp behind, softboxes for shiny things to reflect, and two small lamps that move to the
+  brightest lit LEDs. Two is fixed, so adding an LED never makes the graphics card rebuild its
+  programs.
 - **It draws only when something changes** (a turn, a new circuit, a simulator change), and
   non-stop only while something moves: a buzzer's rings, the current dots, a camera move. The rings
   and dots alone are drawn about 30 times a second, not 60, to leave a slow phone time for the
@@ -79,6 +94,35 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
 - Without WebGL 2 the student sees a short message and stays able to use 2D.
 - On a wide screen the view takes the height that is left, like the 2D canvas. On a phone the page
   scrolls, so the view has a height of its own.
+
+## How it looks real
+
+Only on `experiment/lab-3d-real`. No new package and no downloaded model, texture or font:
+every shape is three.js geometry and every print is drawn on a canvas.
+
+- **Two tiers** (`pickTier` in `pipeline.ts`). A touch device, or one with four processor cores
+  or fewer, gets the plain picture ("low"): simpler shapes, no extra texture maps, one draw. The
+  rest get the full picture ("high"). `?gfx=high` or `?gfx=low` on the link forces one.
+- **The full picture is developed like a photograph.** The scene is drawn in high dynamic range,
+  soft darkness is added where surfaces meet, and while nothing moves 48 pictures are averaged:
+  each is lit from a different point of the lamp and seen through a different point of the lens,
+  which gives soft shadows that sharpen where things touch, smooth edges and a gentle depth of
+  field. Then glow, a little darkening at the corners and tone mapping. While something moves the
+  student sees one sharp picture, and it refines when they stop. If moving frames take over 30 ms,
+  the costliest step is dropped, twice at most.
+- **Glow is only for things that give off light.** It starts above the brightest thing a shiny
+  surface can mirror from the room, so bare metal stays metal and a lit LED flares.
+- **Parts are built from shared pieces** (`models/common.ts`): a board with solder mask, copper,
+  pads and silkscreen, pin and socket headers, chips, chip resistors, capacitors, crystals, screw
+  terminals. A model that only uses shared pieces owns nothing and has nothing to free.
+- **Wires are real jumpers**: a black plug 14 mm long on each pin, and a wire that leaves it
+  straight, bends over under its own weight, lies on the mat and hangs over parts in its way.
+- **The relay prints "10A 30VDC" and "LOW VOLTAGE ONLY"**, as the 2D drawing does, not the mains
+  ratings of the real cube: Cirkit is low-voltage DC only.
+
+Not finished on the branch: the LCD's model (`models/lcd-16x2-i2c.ts`) is written but has not
+been looked at in a picture, and is not committed. Not decided: whether the relay's terminal
+should be blue (the real part) or green (the 2D drawing).
 
 ## What three.js's documentation says
 
@@ -99,16 +143,19 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
     `pointerdown` listener is added before the controls are made, so it can switch them off for a
     drag that starts on a part.
   - `PMREMGenerator.fromScene(scene, sigma)` returns a render target that the caller must dispose;
-    the generator's own `dispose()` does not free it (`src/extras/PMREMGenerator.js`).
-    `RoomEnvironment` has a no-argument constructor and a `dispose()`
+    the generator's own `dispose()` does not free it (`src/extras/PMREMGenerator.js`). The
+    softboxes are our own small scene, made the way `RoomEnvironment` makes its lamps
     (`examples/jsm/environments/RoomEnvironment.js`).
   - `NeutralToneMapping` exists in this release (`src/constants.js`); `Scene.environmentIntensity`
     scales the room light (`src/scenes/Scene.js`).
-  - `ExtrudeGeometry` puts its flat faces in material group 0 and its walls in group 1, and the
-    flat faces' UVs are the shape's own x and y (`src/geometries/ExtrudeGeometry.js`). The desk mat
-    uses both.
-  - `TubeGeometry` builds its index one segment after another along the tube
-    (`src/geometries/TubeGeometry.js`), so `setDrawRange()` can draw a wire part of the way.
+  - `ExtrudeGeometry` adds its lids as material group 0 and its walls as group 1, and a lid's UVs
+    are the shape's own x and y. It turns an outline the right way round itself, but its holes
+    only when it had to turn the outline, so `common.ts` hands every outline over anticlockwise
+    (`src/geometries/ExtrudeGeometry.js`). Before that fix a header's holes were see-through.
+  - `TubeGeometry` puts its rings evenly along the path (`src/geometries/TubeGeometry.js`), which
+    wastes them on the straight run of a wire, so a wire's tube is built by hand with rings only
+    where it bends. `setDrawRange()` counts indices (`src/core/BufferGeometry.js`), which lets a
+    new wire draw itself part of the way.
   - `InstancedMesh` has `setMatrixAt`, `setColorAt` and `dispose()`
     (`src/objects/InstancedMesh.js`): all the pin dots are one draw call.
   - GPU memory is freed by `dispose()` on each geometry, material and texture, then the renderer.
@@ -117,7 +164,31 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
   - `renderer.dispose()` does not give the WebGL context back; `forceContextLoss()` does, through
     `WEBGL_lose_context` (`src/renderers/WebGLRenderer.js`). A canvas whose context was lost cannot
     get a new one, so we call it only after the canvas has left the page.
+- For the full picture (branch `experiment/lab-3d-real`, read 2026-12-25):
+  - A material applies tone mapping only when drawing to the screen, not into a render target
+    (`src/renderers/WebGLRenderer.js`), so every step works on linear light and `OutputPass`
+    tone-maps once, with the renderer's tone mapping and exposure
+    (`examples/jsm/postprocessing/OutputPass.js`).
+  - A render target with `samples` above 0 is anti-aliased, and its depth texture is filled when
+    it is resolved (`src/core/RenderTarget.js`, `src/renderers/webgl/WebGLTextures.js`). Its
+    `depthTexture` option must be a texture or `null`: `undefined` throws.
+  - `GTAOPass` given a depth texture and no normal texture works out normals from depth and does
+    not draw the scene a second time. Its radius is in world units
+    (`examples/jsm/postprocessing/GTAOPass.js`). The types allow its constructor five arguments,
+    so the settings go through `updateGtaoMaterial`.
+  - `UnrealBloomPass` lets a pixel through whole once it is over the threshold, with a step 0.01
+    wide by default (`examples/jsm/postprocessing/UnrealBloomPass.js`,
+    `examples/jsm/shaders/LuminosityHighPassShader.js`). We widen the step.
+  - `PerspectiveCamera.setViewOffset` shifts the picture by parts of a pixel without moving the
+    camera (`src/cameras/PerspectiveCamera.js`): the lens and the edge smoothing use it.
+  - An additive glow whose fade is in the alpha is added in linear light in the full picture and
+    shows as a flat disc with a hard rim; a fade in the colour looks the same on both tiers
+    (`kit.ts`, `glow`). Seen in pictures, not in the docs.
+  - A new renderer on a canvas whose context still has `UNPACK_FLIP_Y_WEBGL` set fails to make
+    its empty 3D texture and warns (`src/renderers/webgl/WebGLState.js`), so a scene that leaves
+    its canvas on the page resets both upload settings.
 - The docs are silent on how big the lazy bundle is for our imports, so it was measured (above).
+  That number is for `main`; the branch's bundle has not been measured.
 
 ## How it was checked
 
@@ -136,6 +207,22 @@ no window).
   median of 17 ms, but with the simulator running a frame takes about 180 ms in 3D and 120 to
   170 ms in 2D: the simulator is the slow part there, in both views.
 - Not checked: a real phone, and browsers other than Chrome.
+
+**The branch `experiment/lab-3d-real`**, same machine and browser, development server, on
+2026-12-25:
+
+- `pnpm typecheck`, eslint and prettier on the 3D files pass. Unit tests, e2e and the production
+  build were not run on the branch.
+- Every part but the LCD was looked at in pictures by the lead. All but the servo and the LCD
+  were also looked at close up, on both tiers and with wires on, by the session that built them.
+- Frame times in the page (they show the main thread, not the graphics card): 17 ms median at
+  rest and while turning the view, on both tiers, with the starter project and with 13 parts and
+  26 wires. Moving a part 40 steps with the keyboard: 17 ms median, 50 ms at the 95th percentile
+  and 67 ms at worst with 13 parts.
+- Opening the 3D view with 13 parts, second visit: the canvas shows after 2.3 s on the full tier
+  with one task of 660 ms, and after 1.4 s on the plain tier with one of 247 ms.
+- Not checked: a real phone, a graphics card weaker than this laptop's, the size of the lazy
+  bundle, and the e2e spec against the new models.
 
 ## The packages
 
