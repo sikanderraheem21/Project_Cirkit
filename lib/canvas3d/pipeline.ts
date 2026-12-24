@@ -156,6 +156,10 @@ export class Pipeline {
     // The picture is still linear light here, so white print in the lamp is near 1.0. Only things
     // that give off light (a lit LED, a backlight) pass this threshold; lit paint must not glow.
     const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.38, 0.6, 1.3);
+    // The pass lets a pixel through whole once it is over the threshold, and by default the step
+    // is 0.01 wide (UnrealBloomPass.js, LuminosityHighPassShader.js, read 2026-12-25): the glint on
+    // a steel shaft then blooms like a lamp. A wide ramp lets glints glow only a little.
+    (bloom.highPassUniforms as Record<string, { value: unknown }>).smoothWidth!.value = 1.2;
     bloom.renderToScreen = false;
     const output = new OutputPass();
     output.renderToScreen = true;

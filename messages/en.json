@@ -340,7 +340,7 @@
       "view2d": "2D",
       "view3d": "3D",
       "hint3d": "Drag parts to move them. Tap two pins to add a wire. Drag the desk to look around.",
-      "label3d": "3D view of your circuit. Drag a part to move it. Tap a pin, then another pin, to add a wire. With a keyboard: Enter picks the next part, the arrow keys move it or turn the view, Delete removes it, plus and minus zoom.",
+      "label3d": "3D view of your circuit. Drag a part to move it. Tap a pin, then another pin, to add a wire. With a keyboard: Enter picks the next part, the arrow keys move it or turn the view, F goes close to it, Delete removes it, plus and minus zoom.",
       "viewAbove": "Look from above",
       "loading3d": "Getting the 3D view ready…",
       "unsupported3d": "This device cannot show the 3D view. Go back to 2D: your circuit is the same there."

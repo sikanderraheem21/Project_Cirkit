@@ -449,6 +449,15 @@ export class LabScene {
     // canvas has left the page. React runs effects twice in development and shows a hidden page
     // again with the same canvas, and a canvas whose context was lost cannot get a new one.
     if (!c.isConnected) this.renderer.forceContextLoss();
+    // When the canvas stays, the next scene gets the same context with our upload settings still
+    // on it, and three.js then fails to make its own empty 3D texture ("texImage3D: FLIP_Y or
+    // PREMULTIPLY_ALPHA isn't allowed", seen 2026-12-25; WebGLState.js makes them in its
+    // constructor). So hand the context back as we found it.
+    else {
+      const gl = this.renderer.getContext();
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
   }
 
   private async loadDrawing(slug: string, image: string, layout: PartLayout) {
