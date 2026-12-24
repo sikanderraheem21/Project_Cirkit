@@ -20,6 +20,7 @@ Only commit or push when the user has asked for it.
    ```
 
    Work outside a milestone uses a plain subject (`Docs: …`, `Fix: …`). No `Co-Authored-By` line.
+
 5. **Push.** `git fetch origin`, fast-forward onto `origin/main`, then `git push origin main`. The team
    pushes straight to main during the hackathon; no branch or pull request unless asked. Never force-push.
    If main moved and it is not a clean fast-forward or rebase, stop and say so.
