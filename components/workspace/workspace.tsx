@@ -7,22 +7,27 @@ import { LogoMark } from "@/components/layout/logo";
 import { Link } from "@/i18n/navigation";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
+import type { CompileDiagnostic } from "@/lib/compile/schema";
 import type { Netlist } from "@/lib/netlist/schema";
 import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { CircuitCanvas } from "./circuit-canvas";
-import { CodeView } from "./code-view";
+import { CodePanel } from "./code-panel";
 import { PartsPanel } from "./parts-panel";
 import { SelectionBar } from "./selection-bar";
 import { SerialMonitor } from "./serial-monitor";
 import { useBuzzerSound } from "./use-buzzer";
+import { useDiagnosticText } from "./use-diagnostic-text";
 import { useSimulation } from "./use-simulation";
 import { WorldInputs } from "./world-inputs";
 
 type View = "circuit" | "parts" | "code" | "help";
 const VIEWS: View[] = ["circuit", "parts", "code", "help"];
 const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
+const codeKey = (slug: string) => `cirkit:code:${slug}`;
+/** Same limit as the compiler: anything bigger saved on the device is ignored. */
+const MAX_SAVED_CODE = 64 * 1024;
 
 export function Workspace({
   project,
@@ -36,6 +41,7 @@ export function Workspace({
   const board = partMap.get("arduino-uno");
 
   const netlist = useWorkspace((s) => s.netlist);
+  const code = useWorkspace((s) => s.code);
   const status = useWorkspace((s) => s.status);
   const frame = useWorkspace((s) => s.frame);
   const problem = useWorkspace((s) => s.problem);
@@ -43,9 +49,9 @@ export function Workspace({
   const [view, setView] = useState<View>("circuit");
   const [muted, setMuted] = useState(false);
 
-  const loaded = useRef<Netlist | null>(null);
+  const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
 
-  // Start from the circuit saved on this device, else the project's circuit.
+  // Start from the circuit and code saved on this device, else the project's own.
   useEffect(() => {
     const saved = parseStoredNetlist(
       localStorage.getItem(storageKey(project.slug)),
@@ -57,19 +63,32 @@ export function Workspace({
       const slider = partMap.get(c.part)?.slider;
       if (slider) sensors[c.id] = slider.initial;
     }
-    loaded.current = start;
-    useWorkspace.getState().init(project.slug, start, sensors);
+    const savedCode = localStorage.getItem(codeKey(project.slug));
+    const startCode =
+      savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code;
+    loaded.current = { netlist: start, code: startCode };
+    useWorkspace.getState().init(project.slug, start, startCode, sensors);
   }, [project, partMap]);
 
   useEffect(() => {
     // Save only real changes, never the circuit we just loaded.
-    if (!ready || netlist === loaded.current) return;
+    if (!ready || netlist === loaded.current?.netlist) return;
     const id = setTimeout(
       () => localStorage.setItem(storageKey(project.slug), JSON.stringify(netlist)),
       300,
     );
     return () => clearTimeout(id);
   }, [netlist, ready, project.slug]);
+
+  useEffect(() => {
+    if (!ready || code === loaded.current?.code) return;
+    const id = setTimeout(() => {
+      // Back to the project's code: forget the saved copy.
+      if (code === project.code) localStorage.removeItem(codeKey(project.slug));
+      else localStorage.setItem(codeKey(project.slug), code);
+    }, 300);
+    return () => clearTimeout(id);
+  }, [code, ready, project.slug, project.code]);
 
   const lookup: PartLookup = useCallback((slug) => partMap.get(slug), [partMap]);
   const typeOf: PinTypeOf = useCallback(
@@ -91,7 +110,7 @@ export function Workspace({
   );
   useBuzzerSound(loudest, muted);
 
-  const { run, stop } = useSimulation(project.code, bindings);
+  const { run, stop } = useSimulation(code, bindings);
   const running = status === "running";
   const compiling = status === "compiling";
 
@@ -182,8 +201,7 @@ export function Workspace({
             <button
               type="button"
               onClick={run}
-              disabled={compiling || !project.code || !ready}
-              title={!project.code ? t("noCode") : undefined}
+              disabled={compiling || !code.trim() || !ready}
               className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink disabled:opacity-50"
             >
               {compiling ? (
@@ -201,11 +219,6 @@ export function Workspace({
       </header>
 
       {problem && <ProblemBanner problem={problem} />}
-      {!project.code && (
-        <p className="border-b border-ws-line bg-ws-panel-2 px-4 py-2 text-sm text-ws-muted">
-          {t("noCode")}
-        </p>
-      )}
 
       {/* Phone and tablet: one view at a time */}
       <div
@@ -231,7 +244,7 @@ export function Workspace({
         ))}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)_360px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)_360px] xl:grid-cols-[260px_minmax(0,1fr)_420px]">
         <aside
           id="ws-view-parts"
           aria-labelledby="ws-tab-parts"
@@ -272,7 +285,7 @@ export function Workspace({
           aria-labelledby="ws-tab-code"
           className={panel(
             view === "help" ? "help" : "code",
-            "min-h-0 flex-col gap-4 overflow-y-auto border-ws-line p-4 lg:border-s",
+            "min-h-0 min-w-0 flex-col gap-4 overflow-y-auto border-ws-line p-4 lg:border-s",
           )}
         >
           <div
@@ -280,7 +293,12 @@ export function Workspace({
               view === "help" ? "hidden lg:flex lg:min-h-0 lg:flex-1" : "flex min-h-0 flex-1"
             }
           >
-            <CodeView code={project.code} diagnostics={diagnostics} />
+            <CodePanel
+              projectSlug={project.slug}
+              projectCode={project.code}
+              diagnostics={diagnostics}
+              onRun={run}
+            />
           </div>
           <div id="ws-view-help" className={view === "code" ? "hidden lg:block" : "block"}>
             <HelpCards />
@@ -293,6 +311,7 @@ export function Workspace({
 
 function ProblemBanner({ problem }: { problem: SimProblem }) {
   const t = useTranslations("workspace.problems");
+  const describe = useDiagnosticText();
   const text =
     problem.kind === "compile"
       ? t("compile")
@@ -300,20 +319,47 @@ function ProblemBanner({ problem }: { problem: SimProblem }) {
         ? t("crash", { message: problem.message })
         : t(problem.kind);
   return (
-    <div role="alert" className="border-b border-ws-line bg-warn-bg px-4 py-2 text-sm text-warn-fg">
+    <div
+      role="alert"
+      data-testid="problem-banner"
+      className="border-b border-ws-line bg-warn-bg px-4 py-2 text-sm text-warn-fg"
+    >
       <p className="font-medium">{text}</p>
       {problem.kind === "compile" && problem.diagnostics.length > 0 && (
-        <ul className="mt-1 list-inside list-disc font-mono text-[13px]" dir="ltr">
-          {problem.diagnostics.slice(0, 5).map((d, i) => (
-            <li key={i}>
-              {d.line !== null && `${t("line", { line: d.line })}: `}
-              {d.message}
-            </li>
-          ))}
+        <ul className="mt-1 flex flex-col gap-1">
+          {firstPerLine(problem.diagnostics).map((d, i) => {
+            const { friendly, original } = describe(d);
+            return (
+              <li key={i}>
+                {d.line !== null && (
+                  <span className="font-semibold">{t("line", { line: d.line })}: </span>
+                )}
+                {friendly ?? (
+                  <span className="font-mono text-[13px]" dir="ltr">
+                    {original}
+                  </span>
+                )}
+                {friendly && (
+                  <span className="block font-mono text-xs opacity-80" dir="ltr">
+                    {original}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
   );
+}
+
+/** One message per line, at most 3: the first error usually explains the rest. */
+function firstPerLine(diagnostics: CompileDiagnostic[]): CompileDiagnostic[] {
+  const seen = new Set<number | null>();
+  return diagnostics
+    .filter((d) => d.severity === "error")
+    .filter((d) => (seen.has(d.line) ? false : (seen.add(d.line), true)))
+    .slice(0, 3);
 }
 
 function HelpCards() {

@@ -3,13 +3,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Workspace } from "@/components/workspace/workspace";
+import blankSketch from "@/data/sketches/blank.json";
 import { pick } from "@/lib/i18n/localized";
 import { PARTS } from "@/lib/parts";
 import { STARTER_PROJECTS, getStarterProject } from "@/lib/projects";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 
+/** An empty board and a starter sketch, for building anything. */
+const BLANK_SLUG = "blank";
+
 export function generateStaticParams() {
-  return STARTER_PROJECTS.map((p) => ({ slug: p.slug }));
+  return [...STARTER_PROJECTS.map((p) => ({ slug: p.slug })), { slug: BLANK_SLUG }];
 }
 
 export async function generateMetadata({
@@ -21,6 +25,7 @@ export async function generateMetadata({
     await getLocale(),
     await getTranslations("workspace"),
   ];
+  if (slug === BLANK_SLUG) return { title: t("metaTitle", { project: t("blankTitle") }) };
   return project ? { title: t("metaTitle", { project: pick(project.title, locale) }) } : {};
 }
 
@@ -61,16 +66,24 @@ async function WorkspaceLoader({
   params: PageProps<"/[locale]/workspace/[slug]">["params"];
 }) {
   const { slug } = await params;
-  const project = getStarterProject(slug);
-  if (!project) notFound();
   const locale = await getLocale();
+  const empty = { board: "arduino-uno" as const, components: [], wires: [] };
 
-  const data: WorkspaceProject = {
-    slug: project.slug,
-    title: pick(project.title, locale),
-    code: project.referenceCode ?? "",
-    netlist: project.referenceCircuit ?? { board: "arduino-uno", components: [], wires: [] },
-  };
+  let data: WorkspaceProject;
+  if (slug === BLANK_SLUG) {
+    const t = await getTranslations("workspace");
+    data = { slug, title: t("blankTitle"), code: blankSketch.code, netlist: empty };
+  } else {
+    const project = getStarterProject(slug);
+    if (!project) notFound();
+    data = {
+      slug: project.slug,
+      title: pick(project.title, locale),
+      // Projects without tested code yet start from the starter sketch, so students can write it.
+      code: project.referenceCode ?? blankSketch.code,
+      netlist: project.referenceCircuit ?? empty,
+    };
+  }
   return <Workspace project={data} parts={workspaceParts(locale)} />;
 }
 

@@ -153,3 +153,143 @@ test.describe("workspace", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 });
+
+const CODE_KEY = `cirkit:code:${SLUG}`;
+const projectCode = getStarterProject(SLUG)!.referenceCode!;
+
+/** Opens the workspace with some code saved on the device (or the project's own), on the code panel. */
+async function openCode(page: Page, code?: string, locale: "en" | "ur" = "en") {
+  await page.goto(`/${locale}/workspace/${SLUG}`);
+  await page.evaluate(
+    ([key, value]) => (value ? localStorage.setItem(key, value) : localStorage.removeItem(key)),
+    [CODE_KEY, code ?? null] as const,
+  );
+  await page.reload();
+  // On a phone the code is behind a tab.
+  const tab = page.getByRole("tab", { name: locale === "en" ? "Code" : "کوڈ" });
+  if (await tab.isVisible()) await tab.click();
+  await expect(page.locator("[data-testid=code-editor] .cm-content")).toBeVisible();
+}
+
+const explainCard = (page: Page) => page.getByTestId("explain-card");
+
+/** Editing code means compiling it for real: these tests need `pnpm compiler` running. */
+async function compilerUp() {
+  try {
+    return (await fetch("http://127.0.0.1:3300/health", { signal: AbortSignal.timeout(2000) })).ok;
+  } catch {
+    return false;
+  }
+}
+
+test.describe("code editor", () => {
+  test("edited code runs: with DRY at 300 the LED lights at 350", async ({ page }) => {
+    test.skip(!(await compilerUp()), "needs the compile service (pnpm compiler)");
+    await openCode(page, projectCode.replace("DRY = 520", "DRY = 300"));
+    await expect(page.getByRole("button", { name: "Back to the project code" })).toBeVisible();
+    await run(page);
+    // The slider starts at 350, which is now above DRY: dry, so the LED lights.
+    await expect(serial(page)).toContainText("350", { timeout: 20_000 });
+    await expect(ledOn(page)).toHaveCount(1, { timeout: 5000 });
+  });
+
+  test("a missing ; marks the line and explains it in plain words", async ({ page }) => {
+    test.skip(!(await compilerUp()), "needs the compile service (pnpm compiler)");
+    await openCode(page);
+    // Line 8 is "  pinMode(LED, OUTPUT);": delete the ; at its end.
+    await page.locator(".cm-line").nth(7).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await page.getByRole("button", { name: "Run simulation" }).click();
+
+    const banner = page.getByTestId("problem-banner");
+    await expect(banner).toContainText("missing a ;", { timeout: 20_000 });
+    await expect(banner).toContainText("expected ';'");
+    await expect(page.locator(".cm-lintRange-error")).not.toHaveCount(0);
+
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Back to the project code" }).click();
+    await expect(page.getByRole("button", { name: "Back to the project code" })).toHaveCount(0);
+  });
+
+  test("a blank project runs its starter sketch", async ({ page }) => {
+    await page.goto("/en/workspace/blank");
+    await page.evaluate(() => localStorage.removeItem("cirkit:code:blank"));
+    await page.reload();
+    await run(page);
+    await expect(serial(page)).toContainText("Hello from my Uno!", { timeout: 10_000 });
+  });
+
+  test("Explain this code, then show a part of it in the code", async ({ page }) => {
+    await openCode(page);
+    await page.getByRole("button", { name: "Explain this code" }).click();
+    await expect(explainCard(page).locator("ol > li")).toHaveCount(5);
+    await expect(explainCard(page)).toContainText("works without internet");
+
+    await explainCard(page).getByRole("button", { name: "Show Lines 16–21 in the code" }).click();
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+    expect(selected).toContain("if (moisture > DRY)");
+
+    await page.getByRole("button", { name: "Close the explanation" }).click();
+    await expect(explainCard(page)).toHaveCount(0);
+  });
+
+  test("Explain only the selected lines", async ({ page }) => {
+    await openCode(page);
+    await page.locator(".cm-line").nth(1).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.getByRole("button", { name: "Explain lines 2–3" }).click();
+    await expect(explainCard(page).locator("ol > li")).toHaveCount(1);
+    await expect(explainCard(page)).toContainText("Names for pins and numbers");
+  });
+
+  test("Explain works in Urdu and the panel still fits", async ({ page }) => {
+    await openCode(page, undefined, "ur");
+    await page.getByRole("button", { name: "یہ کوڈ سمجھائیں" }).click();
+    await expect(explainCard(page)).toContainText("مٹی کتنی گیلی ہے");
+    await expect(explainCard(page).locator("ol > li")).toHaveCount(5);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("a live answer carries a warning, and goes stale when the code changes", async ({
+    page,
+  }) => {
+    // The live tutor is faked here: no API key or internet in tests.
+    await page.route("**/api/tutor/explain", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          source: "live",
+          explanation: {
+            summary: "This version beeps the buzzer twice as often.",
+            sections: [
+              { fromLine: 2, toLine: 5, title: "Names", text: "These lines name the pins." },
+            ],
+          },
+        },
+      }),
+    );
+    await openCode(page, projectCode.replace("delay(1000)", "delay(500)"));
+    await page.getByRole("button", { name: "Explain this code" }).click();
+    await expect(explainCard(page)).toContainText("It can make mistakes");
+
+    await page.locator(".cm-line").nth(0).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("!");
+    await expect(explainCard(page)).toContainText("You changed the code");
+  });
+
+  test("tutor problems are explained, not hidden", async ({ page }) => {
+    await page.route("**/api/tutor/explain", (route) =>
+      route.fulfill({ status: 503, json: { ok: false, reason: "busy" } }),
+    );
+    await openCode(page);
+    await page.getByRole("button", { name: "Explain this code" }).click();
+    await expect(explainCard(page).getByRole("alert")).toContainText("The tutor is busy");
+  });
+});

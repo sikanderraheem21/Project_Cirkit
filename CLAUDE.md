@@ -51,6 +51,7 @@ shared memory, so keep it true.
 
    If two files disagree, this file wins, then `requirements.md` and `structure.md`, then the brief.
    Fix the one that is wrong in the same commit.
+
 4. **Decisions are written down once.** Before choosing a library, pattern, name, model or product
    behaviour, check "Decisions" at the end of this file. If it is there, follow it. If it is not, and it
    affects anyone else's work, ask your human, then add a dated line. Never quietly reverse a line:
@@ -140,6 +141,21 @@ shared memory, so keep it true.
   passes localised, Zod-free part data (`lib/workspace/types.ts`). Circuits save to localStorage only
   after a change. Outputs are judged through the real wiring, so a miswired LED stays dark.
 
+## Code editor and tutor (M3)
+
+- The editor (`components/editor/code-editor.tsx`, CodeMirror 6, ~156 KB gzipped) is loaded with
+  `next/dynamic` from `components/workspace/code-panel.tsx`; a read-only view shows the code meanwhile.
+  Keep CodeMirror imports out of every other client module, or it lands in first-load JS.
+- Edited code is saved per project in localStorage (`cirkit:code:<slug>`), only after a change.
+  `data/sketches/blank.json` is the starter sketch for `/workspace/blank`; `pnpm hex:fixtures` compiles it too.
+- Compile errors get a plain explanation from `lib/compile/friendly.ts` (regex rules, no AI), keyed to
+  `workspace.friendly.*` strings. Add a rule with a real gcc message in `tests/unit/compile-friendly.test.ts`.
+- Tutor: `/api/tutor/explain` → `lib/agents/tutor.ts`. Unchanged starter code gets a recorded explanation
+  from `fixtures/demo/explain/` (matched by source hash); otherwise `lib/agents/claude.ts` asks
+  `AGENT_MODEL_FAST` with structured output, unless `DEMO_MODE` is on (default). The answer is checked
+  with Zod (shape, line numbers, lengths) and Urdu gets bidi isolates before anyone sees it. If a recorded
+  sketch changes, update its fixture: a unit test checks the line numbers still point at code.
+
 ## Commands
 
 ```
@@ -167,11 +183,12 @@ working the steps out again:
 
 ## Milestones
 
-M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor · M4 agent loop ·
+M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
-**Now (2026-12-24):** M2 is done: workspace screen with circuit editor, simulator in a Web Worker, sliders,
-serial monitor, compile service. Next is M3 (code editor). Per-requirement status is in `docs/requirements.md`.
+**Now (2026-12-24):** M3 is done: CodeMirror editor in the workspace, friendly compile errors (en + ur),
+blank project, and the tutor's "Explain this code" (demo mode replays recorded answers). Next is M4 (agent
+loop). Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
 
@@ -194,6 +211,8 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 - 2026-12-24 · The AI and the student look after each other. The AI guides the student and catches their
   mistakes; the student checks the AI's work and can correct it. They build together, in turns. The AI
   talks like a friendly buddy, never a boss.
+- 2026-12-24 · The code editor is CodeMirror 6 (`@codemirror/*`, `@lezer/highlight`), loaded lazily so it stays
+  out of first-load JS (approved by a human for M3).
 
 ## Who is on what
 

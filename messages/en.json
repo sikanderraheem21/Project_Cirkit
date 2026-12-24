@@ -13,7 +13,8 @@
     "mission": "Education is a right, not a privilege. So is learning to build.",
     "seeTokens": "See the design tokens",
     "openLibrary": "Open the parts library",
-    "openWorkspace": "Try the workspace"
+    "openWorkspace": "Try the workspace",
+    "startBlank": "Start a blank project"
   },
   "tokens": {
     "title": "Design tokens",
@@ -142,7 +143,6 @@
     "running": "Running",
     "speed": "{pct}% of real time",
     "simTime": "Time {seconds} s",
-    "noCode": "This project has no code yet, so there is nothing to run.",
     "mute": "Mute buzzer",
     "unmute": "Turn buzzer sound on",
     "views": {
@@ -219,8 +219,31 @@
     },
     "code": {
       "title": "Code",
-      "readOnly": "This is the tested project code. Editing it comes in the next step.",
-      "lines": "{count} lines"
+      "editorLabel": "Arduino code",
+      "runHint": "Press Ctrl + Enter (⌘ + Enter on a Mac) to run your code.",
+      "reset": "Back to the project code",
+      "resetConfirm": "Replace your code with the project's tested code?"
+    },
+    "explain": {
+      "button": "Explain this code",
+      "buttonLines": "Explain lines {from}–{to}",
+      "buttonLine": "Explain line {line}",
+      "title": "What this code does",
+      "loading": "The tutor is reading your code…",
+      "close": "Close the explanation",
+      "line": "Line {line}",
+      "lines": "Lines {from}–{to}",
+      "show": "Show {lines} in the code",
+      "stale": "You changed the code after this explanation. Press Explain again to update it.",
+      "sourceDemo": "This explanation was written in advance for this code, so it works without internet.",
+      "sourceLive": "Written by the AI tutor. It can make mistakes, so if something seems wrong, ask your teacher or a mentor.",
+      "error": {
+        "demoOnly": "In demo mode, the tutor can only explain the project's own code. Press “Back to the project code” to try it.",
+        "offline": "The tutor can't be reached right now. Check your internet, then try again.",
+        "busy": "The tutor is busy right now. Wait a minute, then try again.",
+        "badReply": "The tutor's answer did not pass our checks, so we are not showing it. Please try again.",
+        "invalid": "The tutor can't read this code. It may be empty or too long (16 KB at most)."
+      }
     },
     "help": {
       "agentsTitle": "AI agents",
@@ -234,6 +257,22 @@
       "offline": "The code checker is not reachable right now. Tested project code still runs offline.",
       "busy": "The code checker is busy. Wait a moment and try again.",
       "crash": "The simulator stopped: {message}"
+    },
+    "blankTitle": "My project",
+    "friendly": {
+      "missingSemicolon": "A line is missing a ; at the end. Look at the end of the line just before this one. Every instruction ends with ; so the Uno knows where it stops.",
+      "notDeclared": "The Uno does not know the name {name}. Check the spelling, or create it first, for example: int {name} = 0;",
+      "notDeclaredSuggest": "The Uno does not know {name}. Did you mean {suggestion}? Names must match exactly, capital letters too.",
+      "missingBrace": "A { has no matching }. Every { that opens a block needs a } to close it, like brackets in maths.",
+      "missingParen": "A ( has no matching ). Close every ( before the ; at the end of the line.",
+      "notAType": "The Uno does not understand {name} here. Check the spelling (int, not Int), and keep instructions inside setup() or loop().",
+      "missingLibrary": "The library {name} is not in Cirkit. You can use Servo.h, DHT.h, Wire.h and LiquidCrystal_I2C.h.",
+      "redefinition": "{name} is created twice. Give each variable its own name, or remove the second one.",
+      "tooFewArgs": "{name}() needs more values inside its brackets. For example, pinMode needs a pin and a mode: pinMode(8, OUTPUT).",
+      "tooManyArgs": "{name}() has too many values inside its brackets. Remove the extra one.",
+      "strayCharacter": "There is a character the Uno cannot read, often curly quotes “ ” copied from a website or document. Type the quotes again as \" \".",
+      "outsideFunction": "There is an extra } or an instruction outside setup() and loop(). Instructions must go inside the { } of a function.",
+      "missingValue": "Something is missing a value, for example: int x = ; Put a number or a name where it is missing."
     }
   }
 }

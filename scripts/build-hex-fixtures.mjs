@@ -38,14 +38,21 @@ export function normaliseSource(source) {
 const sha256 = (s) => createHash("sha256").update(normaliseSource(s)).digest("hex");
 
 const manifest = {};
-const projectsDir = join(root, "data", "projects");
 
-for (const file of readdirSync(projectsDir)
-  .filter((f) => f.endsWith(".json"))
-  .sort()) {
-  const project = JSON.parse(readFileSync(join(projectsDir, file), "utf8"));
-  if (!project.referenceCode) continue;
+/** Reference code of starter projects, plus starter sketches (data/sketches, e.g. the blank project). */
+const sources = [];
+for (const dir of ["projects", "sketches"]) {
+  const folder = join(root, "data", dir);
+  for (const file of readdirSync(folder)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const data = JSON.parse(readFileSync(join(folder, file), "utf8"));
+    const code = dir === "projects" ? data.referenceCode : data.code;
+    if (code) sources.push({ slug: data.slug, referenceCode: code });
+  }
+}
 
+for (const project of sources) {
   // arduino-cli wants <dir>/<dir>.ino with a valid identifier name.
   const name = project.slug.replaceAll("-", "_");
   const work = mkdtempSync(join(tmpdir(), "cirkit-"));

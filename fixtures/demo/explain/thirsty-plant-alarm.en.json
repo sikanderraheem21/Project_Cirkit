@@ -1,0 +1,39 @@
+{
+  "sketch": "thirsty-plant-alarm",
+  "locale": "en",
+  "explanation": {
+    "summary": "This program checks how wet the soil is once a second. If the soil is too dry, it lights the LED and beeps the buzzer, so you know the plant needs water.",
+    "sections": [
+      {
+        "fromLine": 2,
+        "toLine": 5,
+        "title": "Names for pins and numbers",
+        "text": "These lines give names to things the program uses. SENSOR is pin A0, where the soil sensor is wired. LED is pin 8 and BUZZER is pin 9. DRY is the limit: a reading above 520 means dry soil. Names make the code easier to read, and you can change a number in one place."
+      },
+      {
+        "fromLine": 7,
+        "toLine": 11,
+        "title": "setup(): get ready",
+        "text": "setup() runs once, when the board starts. pinMode(…, OUTPUT) tells the Uno that pins 8 and 9 send power out, to the LED and the buzzer. Serial.begin(9600) starts the serial monitor, so you can see the readings."
+      },
+      {
+        "fromLine": 14,
+        "toLine": 15,
+        "title": "Read the soil",
+        "text": "analogRead(SENSOR) measures the sensor's voltage and gives a number from 0 to 1023. The number is kept in moisture. Serial.println prints it, so you can watch it change."
+      },
+      {
+        "fromLine": 16,
+        "toLine": 21,
+        "title": "Decide: dry or not?",
+        "text": "If moisture is bigger than DRY, the soil is dry. Then digitalWrite(LED, HIGH) lights the LED, and tone(BUZZER, 1000, 200) beeps for 200 ms. If not, the LED is turned off. Try changing DRY to see when the alarm starts."
+      },
+      {
+        "fromLine": 22,
+        "toLine": 22,
+        "title": "Wait, then repeat",
+        "text": "delay(1000) waits one second. Then loop() starts again from the top. Checking once a second is plenty for a plant, and it stops the buzzer beeping all the time."
+      }
+    ]
+  }
+}

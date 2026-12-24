@@ -31,6 +31,8 @@ type WorkspaceState = {
   /** Which project the state belongs to (null until the page has loaded it). */
   loadedFor: string | null;
   netlist: Netlist;
+  /** The sketch being edited. */
+  code: string;
   selection: Selection;
   /** First pin tapped while drawing a wire. */
   pending: Endpoint | null;
@@ -41,7 +43,8 @@ type WorkspaceState = {
   serial: string;
   problem: SimProblem | null;
 
-  init(slug: string, netlist: Netlist, sensorValues: Record<string, number>): void;
+  init(slug: string, netlist: Netlist, code: string, sensorValues: Record<string, number>): void;
+  setCode(code: string): void;
   replaceNetlist(netlist: Netlist): void;
   select(selection: Selection): void;
   /** Tap a pin: start a wire, finish it on a second pin, or cancel on the same pin. */
@@ -70,6 +73,7 @@ const sameEnd = (a: Endpoint, b: Endpoint) => a.c === b.c && a.pin === b.pin;
 export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   loadedFor: null,
   netlist: { board: "arduino-uno", components: [], wires: [] },
+  code: "",
   selection: null,
   pending: null,
   sensorValues: {},
@@ -78,10 +82,11 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   serial: "",
   problem: null,
 
-  init: (slug, netlist, sensorValues) =>
+  init: (slug, netlist, code, sensorValues) =>
     set({
       loadedFor: slug,
       netlist,
+      code,
       sensorValues,
       selection: null,
       pending: null,
@@ -90,6 +95,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       serial: "",
       problem: null,
     }),
+  setCode: (code) => set({ code }),
   replaceNetlist: (netlist) => set({ netlist, selection: null, pending: null }),
   select: (selection) => set({ selection, pending: null }),
 

@@ -1,0 +1,4 @@
+{
+  "slug": "blank",
+  "code": "// My project\n// setup() runs once when the board starts.\n// loop() runs again and again, forever.\n\nint count = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(\"Hello from my Uno!\");\n}\n\nvoid loop() {\n  count = count + 1;\n  Serial.println(count);\n  delay(1000);\n}\n"
+}

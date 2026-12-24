@@ -57,12 +57,15 @@ arduino-cli and the `arduino:avr` core).
 ```
 app/[locale]/       pages (en, ur); root layout sets lang + dir
 app/api/compile/    compiles a sketch (precompiled copy first, then the compiler service)
-components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch), library/
+app/api/tutor/      "Explain this code" (recorded answer for starter code, else the Claude API)
+components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch), library/,
+                    workspace/, editor/ (CodeMirror)
 i18n/               next-intl routing and request config
 messages/           en.json, ur.json
-lib/                db client, parts/, projects/, netlist/, sim/, compile/; later agents/, safety/, moderation/
-data/               parts and starter projects (JSON, source of truth)
+lib/                db client, parts/, projects/, netlist/, sim/, compile/, agents/ (tutor); later safety/, moderation/
+data/               parts, starter projects and starter sketches (JSON, source of truth)
 fixtures/hex/       precompiled reference programs (`pnpm hex:fixtures`)
+fixtures/demo/      recorded AI answers for demo mode (DEMO_MODE=true)
 services/compiler/  arduino-cli compile service (plain Node)
 scripts/            part image and hex fixture builders
 prisma/             schema, migrations, seed

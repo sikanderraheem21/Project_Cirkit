@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import blankSketch from "@/data/sketches/blank.json";
 import manifest from "@/fixtures/hex/manifest.json";
 import { compileSketch } from "@/lib/compile/compile";
 import { parseDiagnostics } from "@/lib/compile/diagnostics";
@@ -22,12 +23,14 @@ describe("source hash", () => {
     expect(sourceHash("x();")).not.toBe(sourceHash("y();"));
   });
 
-  it("every project with reference code has a precompiled fixture (run pnpm hex:fixtures)", () => {
+  it("every project and starter sketch has a precompiled fixture (run pnpm hex:fixtures)", () => {
     const withCode = STARTER_PROJECTS.filter((p) => p.referenceCode);
     for (const p of withCode) {
       expect(manifest[sourceHash(p.referenceCode!) as keyof typeof manifest]?.slug).toBe(p.slug);
     }
-    expect(Object.keys(manifest)).toHaveLength(withCode.length);
+    // Starter sketches (the blank project) are precompiled too, so they run offline.
+    expect(manifest[sourceHash(blankSketch.code) as keyof typeof manifest]?.slug).toBe("blank");
+    expect(Object.keys(manifest)).toHaveLength(withCode.length + 1);
   });
 });
 

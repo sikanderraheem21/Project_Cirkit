@@ -1,0 +1,33 @@
+{
+  "sketch": "blank",
+  "locale": "en",
+  "explanation": {
+    "summary": "This program says hello once. Then it counts up by one every second and prints each number on the serial monitor.",
+    "sections": [
+      {
+        "fromLine": 1,
+        "toLine": 3,
+        "title": "Notes for people",
+        "text": "Lines that start with // are comments. The Uno skips them. Use them to explain your code to yourself and to others."
+      },
+      {
+        "fromLine": 5,
+        "toLine": 5,
+        "title": "A variable",
+        "text": "int count = 0; makes a box called count that holds a whole number. It starts at 0. The program changes it later."
+      },
+      {
+        "fromLine": 7,
+        "toLine": 10,
+        "title": "setup(): runs once",
+        "text": "Serial.begin(9600) starts the serial monitor. Serial.println(\"Hello from my Uno!\") prints a greeting there, once, when the board starts."
+      },
+      {
+        "fromLine": 12,
+        "toLine": 16,
+        "title": "loop(): runs forever",
+        "text": "Each time round, count goes up by one and is printed. delay(1000) waits one second, so you see one new number each second."
+      }
+    ]
+  }
+}
