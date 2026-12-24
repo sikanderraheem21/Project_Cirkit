@@ -122,6 +122,5 @@ working the steps out again:
 M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor · M4 agent loop ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
-**Now (2026-12-24):** M2 steps 1 to 3 are done (netlist logic, simulator core, compile service). Still to
-do in M2: the simulator Web Worker and the workspace screen (canvas, input sliders, serial monitor).
-Per-requirement status is in `docs/requirements.md`.
+**Now (2026-12-24):** M2 is done: workspace screen with circuit editor, simulator in a Web Worker, sliders,
+serial monitor, compile service. Next is M3 (code editor). Per-requirement status is in `docs/requirements.md`.
