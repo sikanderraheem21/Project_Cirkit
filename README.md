@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cirkit
 
-## Getting Started
+> Education is a right, not a privilege. So is learning to build.
 
-First, run the development server:
+Cirkit is a free, not-for-profit platform that helps young people turn their own ideas into working
+electronics projects: **Plan → Learn the parts → Wire → Code → Simulate → Build for real**. AI agents plan
+the project, draft the wiring and code, test the design in an in-browser simulator, find and fix bugs, and
+check safety. The student approves every step, and verified volunteer mentors answer anything the AI is
+unsure about.
+
+Works in English and Urdu, on low-end phones, and (later) fully offline.
+
+## Run it
+
+Requirements: Node 24+, pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env
+pnpm db:migrate        # creates prisma/dev.db
+pnpm db:seed           # loads the parts library and starter projects
+pnpm dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Useful pages: `/en`, `/ur`, `/en/tokens` (design tokens), `/en/library` (parts library).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm test                        # unit tests
+pnpm exec playwright install chromium   # first time only
+pnpm test:e2e                    # end-to-end, at 360 px phone width and desktop
+```
 
-## Learn More
+### Docker
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker compose up --build        # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The compose file runs a one-off `migrate` service and the app, with the SQLite database in a volume. The
+arduino-cli compiler service is added in Milestone 2.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project layout
 
-## Deploy on Vercel
+```
+app/[locale]/       pages (en, ur); root layout sets lang + dir
+components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch)
+i18n/               next-intl routing and request config
+messages/           en.json, ur.json
+lib/                db client, and later agents/, safety/, sim/, moderation/
+data/               parts and starter projects (JSON, source of truth)
+prisma/             schema, migrations, seed
+tests/              unit/ (vitest), e2e/ (playwright)
+docs/brief.md       full product brief
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Licences of third-party code
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Package                        | Licence | Notes                           |
+| ------------------------------ | ------- | ------------------------------- |
+| avr8js                         | _TBC_   | Check before Milestone 2 ships  |
+| @wokwi/elements                | _TBC_   | Check before Milestone 2 ships  |
+| Fonts (Space Grotesk, Inter, JetBrains Mono, Noto Nastaliq Urdu) | SIL OFL 1.1 | Self-hosted via `next/font` |

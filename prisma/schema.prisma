@@ -1,0 +1,560 @@
+// Cirkit data model (brief §8).
+//
+// Conventions, so the offline "Cirkit in a Box" can sync with the cloud later:
+// - UUID string ids (generated on any device without collisions)
+// - createdAt / updatedAt / deletedAt? (soft delete) on every row
+// - SyncOutbox records changes made while offline
+//
+// SQLite has no list columns, so string lists and structured data are Json.
+// The same schema moves to PostgreSQL by changing the datasource provider.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  STUDENT
+  TEACHER
+  MENTOR
+  ADMIN
+}
+
+enum Language {
+  en
+  ur
+}
+
+enum AgeBand {
+  UNDER_13
+  AGE_13_15
+  AGE_16_17
+  ADULT
+}
+
+enum ProjectStage {
+  PLAN
+  LEARN
+  WIRE
+  CODE
+  SIMULATE
+  BUILD
+}
+
+enum ProjectMode {
+  GUIDE
+  BUILD_WITH_ME
+}
+
+enum ProjectStatus {
+  ACTIVE
+  STUCK
+  WAITING_APPROVAL
+  APPROVED
+  BUILT
+  ARCHIVED
+}
+
+enum Author {
+  USER
+  AGENT
+}
+
+enum AgentName {
+  PLANNER
+  PARTS
+  DESIGN
+  TEST
+  SAFETY
+  TUTOR
+  ESCALATION
+  MATCHING
+}
+
+enum AgentRunStatus {
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AgentStepStatus {
+  RUNNING
+  NEEDS_APPROVAL
+  APPROVED
+  REJECTED
+  FAILED
+  PASSED
+}
+
+enum SafetyStatus {
+  PASS
+  WARN
+  BLOCK
+}
+
+enum Verification {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum EscalationCategory {
+  SAFETY
+  LOW_CONFIDENCE
+  REAL_WORLD
+  REQUESTED
+  FAILED_FIXES
+}
+
+enum EscalationStatus {
+  OPEN
+  ASSIGNED
+  ANSWERED
+  CLOSED
+}
+
+enum RatingVerdict {
+  CORRECT
+  NEEDS_FIX
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReportTarget {
+  MESSAGE
+  USER
+  PROJECT
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTIONED
+  DISMISSED
+}
+
+enum PartCategory {
+  BOARDS
+  SENSORS
+  INPUTS
+  OUTPUTS
+  MOTORS
+  DISPLAYS
+  PASSIVES
+}
+
+enum Level {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+// ───────────────────────────── People & schools ─────────────────────────────
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String?   @unique
+  phone             String?   @unique
+  passwordHash      String?
+  role              Role      @default(STUDENT)
+  language          Language  @default(en)
+  ageBand           AgeBand?
+  guardianConsentAt DateTime?
+  schoolId          String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  school              School?          @relation(fields: [schoolId], references: [id])
+  enrollments         Enrollment[]
+  teaching            Classroom[]      @relation("ClassroomTeacher")
+  projects            Project[]
+  mentorProfile       MentorProfile?
+  approvedSteps       AgentStep[]      @relation("StepApprover")
+  escalations         Escalation[]     @relation("EscalationStudent")
+  assignedEscalations Escalation[]     @relation("EscalationMentor")
+  messages            Message[]
+  ratings             AiAnswerRating[]
+  buildApprovals      BuildApproval[]
+  reports             Report[]
+
+  @@index([schoolId])
+}
+
+model School {
+  id        String    @id @default(uuid())
+  name      String
+  city      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  users      User[]
+  classrooms Classroom[]
+  kits       Kit[]
+}
+
+model Classroom {
+  id        String    @id @default(uuid())
+  name      String
+  schoolId  String
+  teacherId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  school      School       @relation(fields: [schoolId], references: [id])
+  teacher     User         @relation("ClassroomTeacher", fields: [teacherId], references: [id])
+  enrollments Enrollment[]
+
+  @@index([schoolId])
+  @@index([teacherId])
+}
+
+model Enrollment {
+  id          String    @id @default(uuid())
+  classroomId String
+  studentId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  classroom Classroom @relation(fields: [classroomId], references: [id])
+  student   User      @relation(fields: [studentId], references: [id])
+
+  @@unique([classroomId, studentId])
+}
+
+// ───────────────────────────── Library ─────────────────────────────
+
+/// A verified part. The full record (pins, mistakes, translations ...) lives in `data`,
+/// validated by lib/parts/schema.ts; data/parts/*.json is the source of truth.
+model Part {
+  id           String       @id @default(uuid())
+  slug         String       @unique
+  name         String
+  category     PartCategory
+  level        Level        @default(BEGINNER)
+  ratedVoltage Float?
+  salvageable  Boolean      @default(false)
+  wokwiElement String?
+  data         Json
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  deletedAt    DateTime?
+
+  @@index([category])
+}
+
+model StarterProject {
+  id        String    @id @default(uuid())
+  slug      String    @unique
+  title     String
+  level     Level
+  impactTag String
+  /// Full record: problem, partSlugs, referenceCircuit, referenceCode, testScenarios, translations.
+  data      Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  projects Project[]
+}
+
+// ───────────────────────────── Projects ─────────────────────────────
+
+model Project {
+  id               String        @id @default(uuid())
+  ownerId          String
+  starterProjectId String?
+  title            String
+  idea             String
+  stage            ProjectStage  @default(PLAN)
+  mode             ProjectMode   @default(BUILD_WITH_ME)
+  status           ProjectStatus @default(ACTIVE)
+  /// Planner output: requirements, chosen parts, etc.
+  plan             Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  owner           User             @relation(fields: [ownerId], references: [id])
+  starterProject  StarterProject?  @relation(fields: [starterProjectId], references: [id])
+  circuitVersions CircuitVersion[]
+  codeVersions    CodeVersion[]
+  agentRuns       AgentRun[]
+  escalations     Escalation[]
+  buildApprovals  BuildApproval[]
+
+  @@index([ownerId])
+}
+
+model CircuitVersion {
+  id        String    @id @default(uuid())
+  projectId String
+  /// Netlist JSON (brief §8), validated with Zod.
+  netlist   Json
+  createdBy Author
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  project           Project            @relation(fields: [projectId], references: [id])
+  simulationResults SimulationResult[]
+  safetyChecks      SafetyCheck[]
+
+  @@index([projectId])
+}
+
+model CodeVersion {
+  id        String    @id @default(uuid())
+  projectId String
+  source    String
+  hexHash   String?
+  createdBy Author    @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  project           Project            @relation(fields: [projectId], references: [id])
+  simulationResults SimulationResult[]
+
+  @@index([projectId])
+}
+
+// ───────────────────────────── Agents ─────────────────────────────
+
+model AgentRun {
+  id        String         @id @default(uuid())
+  projectId String
+  status    AgentRunStatus @default(RUNNING)
+  demo      Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?
+
+  project Project     @relation(fields: [projectId], references: [id])
+  steps   AgentStep[]
+
+  @@index([projectId])
+}
+
+/// One entry in the Workspace activity log.
+model AgentStep {
+  id           String          @id @default(uuid())
+  runId        String
+  agent        AgentName
+  action       String
+  summary      String
+  input        Json?
+  output       Json?
+  status       AgentStepStatus @default(RUNNING)
+  approvedById String?
+  startedAt    DateTime        @default(now())
+  finishedAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  run        AgentRun         @relation(fields: [runId], references: [id])
+  approvedBy User?            @relation("StepApprover", fields: [approvedById], references: [id])
+  ratings    AiAnswerRating[]
+
+  @@index([runId])
+}
+
+model SimulationResult {
+  id               String    @id @default(uuid())
+  codeVersionId    String
+  circuitVersionId String
+  scenarios        Json
+  passed           Boolean
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  codeVersion    CodeVersion    @relation(fields: [codeVersionId], references: [id])
+  circuitVersion CircuitVersion @relation(fields: [circuitVersionId], references: [id])
+}
+
+model SafetyCheck {
+  id               String       @id @default(uuid())
+  circuitVersionId String
+  status           SafetyStatus
+  issues           Json
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  circuitVersion CircuitVersion @relation(fields: [circuitVersionId], references: [id])
+}
+
+// ───────────────────────────── Mentors & safeguarding ─────────────────────────────
+
+model MentorProfile {
+  id                      String       @id @default(uuid())
+  userId                  String       @unique
+  /// string[]
+  skills                  Json
+  /// string[]
+  languages               Json
+  verification            Verification @default(PENDING)
+  /// 1: written reviews · 2: answer escalations · 3: host live group sessions
+  trustLevel              Int          @default(1)
+  safeguardingCompletedAt DateTime?
+  hoursLogged             Float        @default(0)
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+  deletedAt               DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Escalation {
+  id               String             @id @default(uuid())
+  projectId        String
+  studentId        String
+  reason           String
+  category         EscalationCategory
+  /// Circuit, code, agent steps and question. Never student personal data.
+  context          Json
+  assignedMentorId String?
+  status           EscalationStatus   @default(OPEN)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  project        Project   @relation(fields: [projectId], references: [id])
+  student        User      @relation("EscalationStudent", fields: [studentId], references: [id])
+  assignedMentor User?     @relation("EscalationMentor", fields: [assignedMentorId], references: [id])
+  messages       Message[]
+
+  @@index([status])
+}
+
+/// Messages are threaded on an escalation. `body` is the original (moderators only);
+/// everyone else sees `redactedBody`, with contact details removed.
+model Message {
+  id           String    @id @default(uuid())
+  threadId     String
+  senderId     String
+  body         String
+  redactedBody String
+  flagged      Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  thread Escalation @relation(fields: [threadId], references: [id])
+  sender User       @relation(fields: [senderId], references: [id])
+
+  @@index([threadId])
+}
+
+model AiAnswerRating {
+  id        String        @id @default(uuid())
+  stepId    String
+  mentorId  String
+  verdict   RatingVerdict
+  note      String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  step   AgentStep @relation(fields: [stepId], references: [id])
+  mentor User      @relation(fields: [mentorId], references: [id])
+}
+
+// ───────────────────────────── Classroom ─────────────────────────────
+
+model BuildApproval {
+  id        String         @id @default(uuid())
+  projectId String
+  teacherId String
+  status    ApprovalStatus @default(PENDING)
+  kitId     String?
+  note      String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?
+
+  project Project @relation(fields: [projectId], references: [id])
+  teacher User    @relation(fields: [teacherId], references: [id])
+  kit     Kit?    @relation(fields: [kitId], references: [id])
+}
+
+model Kit {
+  id        String    @id @default(uuid())
+  name      String
+  schoolId  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  school         School?         @relation(fields: [schoolId], references: [id])
+  items          KitItem[]
+  buildApprovals BuildApproval[]
+}
+
+model KitItem {
+  id        String    @id @default(uuid())
+  kitId     String
+  partSlug  String
+  quantity  Int       @default(1)
+  available Int       @default(1)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  kit Kit @relation(fields: [kitId], references: [id])
+
+  @@index([kitId])
+}
+
+model Report {
+  id         String       @id @default(uuid())
+  reporterId String
+  targetType ReportTarget
+  targetId   String
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  deletedAt  DateTime?
+
+  reporter User @relation(fields: [reporterId], references: [id])
+
+  @@index([status])
+}
+
+// ───────────────────────────── Offline sync (later) ─────────────────────────────
+
+/// Changes made on an offline box, waiting to be uploaded. Hub, Donation and
+/// InventoryItem (Parts Bank) will be added when that feature is built.
+model SyncOutbox {
+  id        String    @id @default(uuid())
+  entity    String
+  entityId  String
+  operation String
+  payload   Json
+  syncedAt  DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([syncedAt])
+}

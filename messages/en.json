@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "title": "Cirkit",
+    "description": "Free electronics learning for every student. Plan, wire, code and simulate your own project."
+  },
+  "common": {
+    "language": "Language",
+    "skipToContent": "Skip to content"
+  },
+  "landing": {
+    "eyebrow": "Free forever · Works offline · English & اردو",
+    "title": "No lab? No problem. Every student can build.",
+    "mission": "Education is a right, not a privilege. So is learning to build.",
+    "seeTokens": "See the design tokens",
+    "openLibrary": "Open the parts library"
+  },
+  "tokens": {
+    "title": "Design tokens",
+    "eyebrow": "Milestone 0",
+    "intro": "Colours, type and components for Cirkit. Switch to اردو to check right-to-left layout.",
+    "lightColours": "Light UI colours",
+    "workspaceColours": "Dark workspace colours",
+    "wireColours": "Wires and LED",
+    "typography": "Typography",
+    "h1Sample": "Build the thing you imagine",
+    "h2Sample": "Plan, wire, code, simulate",
+    "bodySample": "Your circuit is tested in the simulator before you spend any money on parts. Short sentences, simple words, and we always explain why.",
+    "eyebrowSample": "Step 3 · Wire",
+    "monoSample": "D8 → LED (A) · analogRead(A0) = 612",
+    "buttons": "Buttons",
+    "primary": "Plan my project",
+    "accent": "Run simulation",
+    "secondary": "Learn it",
+    "chips": "Status chips",
+    "chipInfo": "Beginner",
+    "chipWarn": "Needs a resistor",
+    "chipSuccess": "Safety check passed: 5 V only",
+    "chipNeutral": "No soldering",
+    "signature": "Signature card",
+    "signatureTitle": "What do you want to build?",
+    "signatureBody": "Only one card per screen gets the lime shadow: the most important one.",
+    "logo": "Logo"
+  }
+}

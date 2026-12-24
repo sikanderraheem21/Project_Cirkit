@@ -1,0 +1,36 @@
+# Cirkit stack. The same file runs in the cloud and, later, on a Raspberry Pi box.
+#   docker compose up --build      → http://localhost:3000
+services:
+  # One-off: create or upgrade the SQLite database, then exit.
+  migrate:
+    build: { context: ., target: build }
+    command: ["pnpm", "exec", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: file:/data/cirkit.db
+    volumes:
+      - cirkit-data:/data
+
+  app:
+    build: { context: ., target: run }
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: file:/data/cirkit.db
+      COMPILER_URL: http://compiler:8080
+    volumes:
+      - cirkit-data:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Milestone 2: arduino-cli compile service (services/compiler). Needs no network at runtime.
+  # compiler:
+  #   build: ./services/compiler
+  #   restart: unless-stopped
+
+volumes:
+  cirkit-data:
