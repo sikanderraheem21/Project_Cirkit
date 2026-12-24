@@ -218,4 +218,5 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 
 Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
 
-- (nothing claimed yet)
+- sikanderraheem21 · M4 agent loop (FR-4.1 to FR-4.4, FR-4.6, FR-4.7, FR-4.9 to FR-4.11, FR-8.1, FR-8.7;
+  `lib/agents/`, `app/api/agents/`, `app/api/simulate/`, `components/agents/`, `fixtures/demo/`) · since 2026-12-24
