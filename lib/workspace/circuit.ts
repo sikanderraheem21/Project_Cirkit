@@ -1,0 +1,89 @@
+// What the workspace derives from the circuit: checks to show, the values sensors feed into
+// analog pins, and what each output part is doing in the current simulator frame.
+// Zod-free and pure: used by client components and unit-tested.
+import { primarySignal, type Binding } from "@/lib/netlist/bindings";
+import { Circuit } from "@/lib/netlist/graph";
+import type { Netlist } from "@/lib/netlist/schema";
+import type { Frame } from "@/lib/sim/protocol";
+
+export type CheckItem =
+  | { kind: "short" }
+  | { kind: "notPowered"; component: string }
+  | { kind: "notGrounded"; component: string }
+  | { kind: "loosePin"; component: string; pin: string }
+  | { kind: "pinConflict"; component: string; pin: string }
+  | { kind: "allGood" };
+
+/** Parts that only pass connections along: nothing to check on their own. */
+const PASSIVE_MODELS = new Set(["board", "none", "resistor"]);
+export const SENSOR_MODELS = new Set(["analog-sensor", "potentiometer"]);
+
+/**
+ * Live wiring checks for the left panel. This is about whether parts can work at all;
+ * electrical safety (missing resistor, too much current, mains) is lib/safety in M5.
+ */
+export function circuitChecks(netlist: Netlist, bindings: Binding[]): CheckItem[] {
+  const items: CheckItem[] = [];
+  if (new Circuit(netlist).hasDirectShort()) items.push({ kind: "short" });
+  for (const b of bindings) {
+    if (PASSIVE_MODELS.has(b.simModel)) continue;
+    if (!b.powered) items.push({ kind: "notPowered", component: b.componentId });
+    if (!b.grounded) items.push({ kind: "notGrounded", component: b.componentId });
+    for (const [pin, s] of Object.entries(b.signals)) {
+      if (s.conflict) items.push({ kind: "pinConflict", component: b.componentId, pin });
+      else if (!s.boardPin) items.push({ kind: "loosePin", component: b.componentId, pin });
+    }
+  }
+  return items.length ? items : [{ kind: "allGood" }];
+}
+
+/** A sensor works only with power, ground and its signal on an analog pin. */
+export function workingSensorPin(b: Binding): string | null {
+  if (!SENSOR_MODELS.has(b.simModel) || !b.powered || !b.grounded) return null;
+  const pin = primarySignal(b)?.boardPin;
+  return pin && /^A[0-5]$/.test(pin) ? pin : null;
+}
+
+/**
+ * The analogRead() value for each analog pin. A pin with no working sensor reads 0
+ * (a real floating pin reads noise; 0 makes the mistake easy to see in the serial monitor).
+ */
+export function analogInputs(
+  bindings: Binding[],
+  values: Record<string, number>,
+): Record<string, number> {
+  const out: Record<string, number> = { A0: 0, A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 };
+  const taken = new Set<string>();
+  for (const b of bindings) {
+    const pin = workingSensorPin(b);
+    if (!pin || taken.has(pin)) continue;
+    taken.add(pin);
+    out[pin] = values[b.componentId] ?? 0;
+  }
+  return out;
+}
+
+export type OutputState =
+  { kind: "led"; brightness: number } | { kind: "buzzer"; hz: number } | { kind: "idle" };
+
+/** What each LED and buzzer shows for a simulator frame, judged through the real wiring. */
+export function outputStates(
+  bindings: Binding[],
+  frame: Frame | null,
+): Record<string, OutputState> {
+  const out: Record<string, OutputState> = {};
+  for (const b of bindings) {
+    if (b.simModel !== "led" && b.simModel !== "buzzer") continue;
+    const pin = primarySignal(b)?.boardPin;
+    const snap = pin ? frame?.pins[pin] : undefined;
+    // Current only flows if the other leg reaches ground.
+    if (!snap || !b.grounded) {
+      out[b.componentId] = { kind: "idle" };
+    } else if (b.simModel === "led") {
+      out[b.componentId] = { kind: "led", brightness: snap.duty };
+    } else {
+      out[b.componentId] = snap.toneHz > 0 ? { kind: "buzzer", hz: snap.toneHz } : { kind: "idle" };
+    }
+  }
+  return out;
+}
