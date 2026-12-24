@@ -177,6 +177,17 @@ shared memory, so keep it true.
 - If you change the recorded run, keep its parts, wires and code matching the project's reference: a
   unit test checks them.
 
+## Sign-in (M6)
+
+- Students and volunteer mentors only. `/sign-in` → `/api/auth/sign-up` and `/api/auth/sign-in`
+  (Zod in `lib/auth/schema.ts`, accounts in `lib/auth/accounts.ts`). Students use a made-up username
+  (`User.username`); volunteers use email and become a `MENTOR` with a `MentorProfile` (unverified).
+- The session is a signed, httpOnly cookie (`lib/auth/session.ts`, HMAC with `AUTH_SECRET`, 14 days, no
+  server-side list). Passwords use Node's scrypt. Sign-in allows 10 tries per address and name per 15
+  minutes, kept in memory (per server instance).
+- Read the session with `currentSession()` from `lib/auth/current.ts`, only inside `<Suspense>`, so the
+  rest of the page stays prerendered (the header's `AccountMenu` does this).
+
 ## Commands
 
 ```
@@ -205,11 +216,12 @@ working the steps out again:
 ## Milestones
 
 M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ✅ ·
-M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
+M5 safety · M6 roles/teacher (sign-in done) · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
 **Now (2026-12-24):** M4 is done: Home's idea box, the lab's AI helper tab (plan card, live changes with
 reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with its D7 → D8 fix. Live mode
-is built but untested against the real API. Next is being decided: M7 (mentor flow) needs sign-in (M6).
+is built but untested against the real API. M6 sign-in for students and volunteers is done (teacher view,
+guardian consent, saved projects and "Build for real" approval are not). M5 safety is paused.
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -245,6 +257,10 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 - 2026-12-24 · Marketplace locations are rounded to about 1 km (2 decimal places) on the phone and again
   on the server, so a map pin never marks a child's home. Photo metadata (GPS) is stripped on the phone and
   on the server. Photos live on disk in `UPLOADS_DIR`, not in the database or `public/`.
+- 2026-12-24 · Sign-in is optional: the library, the lab and the AI stay open without it. Students sign up
+  with a made-up username and password, never an email or phone; volunteers with email. No new dependency
+  (Node's scrypt and a signed cookie, not Auth.js). `AUTH_SECRET` (32+ characters) is required in
+  production. Guardian consent is deferred, so student accounts are for the pilot and demo only until it exists.
 
 ## Who is on what
 
@@ -252,8 +268,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - sikanderraheem21 · M5 safety (FR-4.5; `lib/safety/`, the Circuit check panel in `components/workspace/`,
   safety in the agent loop's test stage in `lib/agents/`) · since 2026-12-24
-- sikanderraheem21 · M6 sign-in for students and volunteers only (part of FR-7.6; `lib/auth/`, `app/api/auth/`,
-  `app/[locale]/sign-in/`, `components/auth/`, and new auth fields on `User` in `prisma/schema.prisma`,
-  not `Listing`) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24

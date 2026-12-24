@@ -20,6 +20,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `components/layout/`            | Header, logo, language switch.                                                                |
 | `components/<screen>/`          | Components used by one screen (`library/`, `workspace/`, `marketplace/` today).               |
 | `components/agents/`            | The AI helper: idea box (Home and lab), the lab's AI tab, plan card, test results.            |
+| `components/auth/`              | Sign-in form, the header's account area and sign-out button.                                  |
 | `components/editor/`            | The CodeMirror code editor (loaded lazily) and its Arduino highlighting and suggestions.      |
 | `lib/<area>/`                   | Logic with no React. `schema.ts` holds the Zod schemas; the other files hold the work.        |
 | `lib/db.ts`                     | The Prisma client. Server only.                                                               |
@@ -42,6 +43,9 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `docs/`                         | Scope, requirements, brief, brand guide and this map.                                         |
 | `.claude/skills/`               | Step-by-step routines for repeat work: `verify`, `new-screen`, `api-endpoint`, `finish-step`. |
 
+M6 added `sign-in/` and `volunteer/` (where a new volunteer lands; M7 builds verification on it) under
+`app/[locale]/`, `app/api/auth/` and `components/auth/`.
+
 Areas in `lib/` today: `parts`, `projects`, `netlist`, `sim`, `compile`, `canvas`, `workspace`, `i18n`,
 `agents` (the tutor in `tutor.ts`; the agent loop: protocol `run-schema.ts`, tools `tools.ts`, Claude
 stages `live.ts`, `orchestrator.ts`, and the lab's client store `run-store.ts`; the Claude client in
@@ -55,13 +59,13 @@ a signed session cookie, an attempt limit), `marketplace` and `moderation` (cont
 
 From Brief §11. Create a folder when its first file is written, not before.
 
-| Milestone          | Pages (`app/[locale]/`)       | API (`app/api/`)         | Components   | Logic (`lib/`)                       | Other          |
-| ------------------ | ----------------------------- | ------------------------ | ------------ | ------------------------------------ | -------------- |
-| M5 safety          |                               | `safety/`                |              | `safety/` (`rules.ts`, `checker.ts`) |                |
-| M6 roles + teacher | `sign-in/`, `classroom/[id]/` | `auth/`, `classroom/`    | `classroom/` |                                      |                |
-| M7 mentor flow     | `mentor/`, `volunteer/`       | `mentor/`, `moderation/` | `mentor/`    | `moderation/redact.ts`               |                |
-| M8 impact + polish | `impact/`                     |                          |              |                                      |                |
-| M9 offline         |                               |                          |              |                                      | service worker |
+| Milestone          | Pages (`app/[locale]/`) | API (`app/api/`)         | Components   | Logic (`lib/`)                       | Other          |
+| ------------------ | ----------------------- | ------------------------ | ------------ | ------------------------------------ | -------------- |
+| M5 safety          |                         | `safety/`                |              | `safety/` (`rules.ts`, `checker.ts`) |                |
+| M6 roles + teacher | `classroom/[id]/`       | `classroom/`             | `classroom/` |                                      |                |
+| M7 mentor flow     | `mentor/`               | `mentor/`, `moderation/` | `mentor/`    | `moderation/redact.ts`               |                |
+| M8 impact + polish | `impact/`               |                          |              |                                      |                |
+| M9 offline         |                         |                          |              |                                      | service worker |
 
 ## Rules that keep it tidy
 
