@@ -40,6 +40,15 @@ function readTheme(el: Element): LabTheme {
   };
 }
 
+/**
+ * `?gfx=high` or `?gfx=low` on the page's address forces how rich the picture is; without it the
+ * scene chooses by the device.
+ */
+function readQuality(): "high" | "low" | "auto" {
+  const asked = new URLSearchParams(window.location.search).get("gfx");
+  return asked === "high" || asked === "low" ? asked : "auto";
+}
+
 /** three.js needs WebGL 2. Old or locked-down devices may not have it. */
 function hasWebGL(): boolean {
   try {
@@ -67,6 +76,7 @@ export function Lab3D({
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
+  const sensorValues = useWorkspace((s) => s.sensorValues);
 
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -87,6 +97,7 @@ export function Lab3D({
     try {
       lab = new LabScene(canvas.current, labels.current, readTheme(canvas.current), {
         reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        quality: readQuality(),
         labelClass: `${LABEL} text-ws-muted`,
         activeLabelClass: `${LABEL} text-lime`,
         pinTagClass: PIN_TAG,
@@ -121,6 +132,9 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setOutputs(outputs);
   }, [outputs]);
+  useEffect(() => {
+    scene.current?.setValues(sensorValues);
+  }, [sensorValues]);
   useEffect(() => {
     scene.current?.setSelection(selection);
   }, [selection]);
@@ -158,6 +172,9 @@ export function Lab3D({
     } else if (e.key === "Escape") {
       cancelWire();
       select(null);
+    } else if ((e.key === "f" || e.key === "F") && chosen) {
+      // The keyboard's double tap: go close to the chosen part.
+      lab.focusOn(chosen.id);
     } else if (e.key === "+" || e.key === "=") lab.zoomBy(0.8);
     else if (e.key === "-") lab.zoomBy(1.25);
     else if (e.key === "0" || e.key === "Home") lab.resetView();

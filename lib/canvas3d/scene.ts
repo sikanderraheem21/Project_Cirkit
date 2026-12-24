@@ -3,25 +3,19 @@
 // Canvas units become world units: canvas x → X, canvas y → Z, and Y is height above the desk.
 // Browser only, and loaded only when a student opens the 3D view.
 //
+// This file is the director: the camera, the pointer, and keeping the scene in line with the
+// circuit. What things look like lives beside it: a model per part (models/), the wires
+// (wires.ts), the desk and the light (stage.ts) and how a picture is drawn (pipeline.ts).
+//
 // three.js 0.187.0 (pinned). Checked against the installed source on 2026-12-24 and 2026-12-25,
 // because the manual pages on threejs.org could not be reached:
 // - OrbitControls sets `touch-action: none` on its element, emits "start" and "change", needs
 //   update() after the camera is moved by hand, and ignores a press while `enabled` is false
 //   (examples/jsm/controls/OrbitControls.js, onPointerDown). Our own pointerdown listener is
 //   added first, so it can switch the controls off before they see a press on a part.
-// - A colour texture needs `colorSpace = SRGBColorSpace`; the default is NoColorSpace
-//   (src/textures/Texture.js). Hex colours given to Color are read as sRGB (src/math/Color.js).
-// - PCFSoftShadowMap is removed in this release (WebGLShadowMap.js warns), so the default
-//   PCFShadowMap is used; `shadow.radius` softens its edge (shadowmap_pars_fragment.glsl.js).
 // - With `shadowMap.autoUpdate = false` the shadows are drawn again only in a frame where
 //   `shadowMap.needsUpdate` is true (src/renderers/webgl/WebGLShadowMap.js).
-// - PMREMGenerator.fromScene() returns a render target the caller must dispose; the generator's
-//   own dispose() does not free it (src/extras/PMREMGenerator.js).
 // - NeutralToneMapping keeps texture colours close to the drawing (src/constants.js).
-// - ExtrudeGeometry gives its flat faces material group 0 and its walls group 1, and the flat
-//   faces' UVs are the shape's own x and y (src/geometries/ExtrudeGeometry.js).
-// - TubeGeometry's index runs segment by segment along the tube, so setDrawRange() can draw a
-//   wire part of the way (src/geometries/TubeGeometry.js).
 // - GPU memory is freed only by dispose() on each geometry, material and texture, then on the
 //   renderer (src/renderers/WebGLRenderer.js).
 import {
@@ -31,77 +25,66 @@ import {
   type BufferGeometry,
   CanvasTexture,
   Color,
-  CubicBezierCurve3,
+  type Curve,
   CylinderGeometry,
-  DirectionalLight,
   EdgesGeometry,
-  ExtrudeGeometry,
   Group,
-  HemisphereLight,
   InstancedMesh,
   LineBasicMaterial,
   LineSegments,
-  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   NeutralToneMapping,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PMREMGenerator,
-  PointLight,
   Quaternion,
   Raycaster,
-  RepeatWrapping,
-  RingGeometry,
   Scene,
-  Shape,
   SphereGeometry,
   Spherical,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
-  TubeGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
   BOARD_ID,
   BOARD_PART,
   BOARD_POS,
   layoutFor,
   originOf,
-  pinDirection,
-  pinPoint,
   type PartLayout,
   type Point,
 } from "@/lib/canvas/layout";
 import { pinKey } from "@/lib/netlist/graph";
-import type { Endpoint, Netlist, NetlistComponent, WireColor } from "@/lib/netlist/schema";
+import type { Endpoint, Netlist, NetlistComponent } from "@/lib/netlist/schema";
 import type { OutputState } from "@/lib/workspace/circuit";
 import type { Selection } from "@/lib/workspace/store";
 import { currentFlow } from "./flow";
+import { type Disposable, Kit, type LabTheme, type Tier, UP } from "./kit";
+import { buildModel } from "./models";
+import type { PartModel, Socket } from "./models/types";
+import { pickTier, Pipeline } from "./pipeline";
+import { type Lit, Stage } from "./stage";
 import { loadPartBitmap } from "./textures";
+import { growWire, plugOn, routeWire, wireGeometry, wireMaterial } from "./wires";
 
-/** Colours read from the design tokens by the component, so none are repeated here. */
-export type LabTheme = {
-  bg: string;
-  desk: string;
-  dot: string;
-  lime: string;
-  pin: string;
-  ledOn: string;
-  ledOff: string;
-  wire: Record<WireColor, string>;
+export type { LabTheme } from "./kit";
+export type LabPartInfo = {
+  simModel: string;
+  image: string;
+  /** The range of the part's "Fake the real world" slider, if it has one. */
+  slider?: { min: number; max: number };
 };
-export type LabPartInfo = { simModel: string; image: string };
 export type LabOptions = {
   reducedMotion: boolean;
+  /** How rich the picture is. "auto" chooses by the device. */
+  quality: Tier | "auto";
   labelClass: string;
   activeLabelClass: string;
   pinTagClass: string;
@@ -115,64 +98,10 @@ export type LabOptions = {
   pinLabel(end: Endpoint): string;
 };
 
-type Model = "led" | "resistor" | "buzzer" | "flat";
-type Disposable = { dispose(): void };
-
-// Heights in canvas units (the Uno drawing is about 3.8 units per millimetre).
-const UNO_T = 6;
-const FLAT_T = 4;
-const DESK_T = 6;
-const HEADER_H = 26;
-const TOP: Record<Model, number> = { led: 42, resistor: 12, buzzer: 25, flat: FLAT_T };
-/** Where a wire meets a pin: straight up out of a board, or sideways off a part's leg. */
-const ATTACH: Record<Model | "board", { y: number; out: boolean }> = {
-  board: { y: UNO_T + HEADER_H, out: false },
-  flat: { y: FLAT_T, out: false },
-  led: { y: 2, out: true },
-  resistor: { y: 6, out: true },
-  buzzer: { y: 3, out: true },
-};
-
-/**
- * The tall parts of the Uno, as [x, z, width, depth, height, side colour, metal] in the
- * drawing's own units. Each block's top shows the matching piece of the drawing. Measured from
- * public/parts/arduino-uno.svg (viewBox -4 0 72.58 53.34, in millimetres).
- */
-const UNO_BLOCKS: [number, number, number, number, number, string, boolean][] = [
-  [81.2, 4.8, 97.4, 9.6, HEADER_H, "#1f2123", false],
-  [183, 4.8, 78.2, 9.6, HEADER_H, "#1f2123", false],
-  [115.8, 187.2, 78.2, 9.6, HEADER_H, "#1f2123", false],
-  [202.2, 187.2, 59, 9.6, HEADER_H, "#1f2123", false],
-  [0, 35.4, 54.6, 44.8, 40, "#a9adb2", true], // USB socket
-  [5.4, 154.6, 53.5, 39.4, 38, "#1d1f20", false], // power jack
-  [120.3, 122.1, 141.6, 35.2, 10, "#1b1c1d", false], // the chip
-  [29.5, 5.3, 23.5, 22.8, 12, "#a9adb2", true], // reset button
-];
-
-// Real-world colours of the parts themselves (not interface colours, so not design tokens).
-const METAL = "#c9ccd1";
-const PLUG = "#232528";
-const RESISTOR_BODY = "#d9b382";
-const BUZZER_BODY = "#1b1d1f";
-const LED_GREEN = { on: "#5fe07a", off: "#1f4a2a" };
 /** The moving dots that show current: the warm white of a spark. */
 const BEAD = "#fff3bf";
-/** Resistor colour code, digits 0 to 9. */
-const BAND = [
-  "#1a1a1a",
-  "#7a4a21",
-  "#d0312d",
-  "#f08a1c",
-  "#f2d21b",
-  "#3aa655",
-  "#2f6fd6",
-  "#8e55c7",
-  "#8a8f94",
-  "#f4f4f4",
-];
-const GOLD = "#c9a227";
+const IDLE: OutputState = { kind: "idle" };
 
-const UP = new Vector3(0, 1, 0);
 const FOV = 32;
 /** The starting view: from the front, a little to the left, looking down. */
 const HOME = { theta: -0.5, phi: Math.PI / 2 - 0.8 };
@@ -190,11 +119,6 @@ const TAP_PX = 5;
 const TAP_MS = 600;
 /** How close (in screen pixels) a tap must be: fingers get more room than a mouse. */
 const REACH = { pin: { touch: 18, mouse: 10 }, wire: { touch: 14, mouse: 7 } };
-const WIRE_SEGMENTS = 40;
-const WIRE_SIDES = 8;
-/** How many lit LEDs can throw real light on what is around them (a fixed, small cost). */
-const LAMPS = 2;
-const LAMP_POWER = 5200;
 /** Canvas units per millisecond. */
 const BEAD_SPEED = 0.11;
 /** The shortest time between two pictures when only a glow or a dot is moving (about 30 a second). */
@@ -206,48 +130,21 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const snap = (n: number) => Math.round(n / GRID) * GRID;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const sameEnd = (a: Endpoint, b: Endpoint | null) => b !== null && a.c === b.c && a.pin === b.pin;
-const modelOf = (simModel: string | undefined): Model =>
-  simModel === "led" || simModel === "resistor" || simModel === "buzzer" ? simModel : "flat";
 
-/** The four colour bands of a resistor: two digits, a multiplier, and gold for 5%. */
-export function resistorBands(ohms: number): string[] {
-  if (!Number.isFinite(ohms) || ohms < 1) return [BAND[0]!, BAND[0]!, BAND[0]!, GOLD];
-  let exp = Math.floor(Math.log10(ohms)) - 1;
-  let two = Math.round(ohms / 10 ** exp);
-  if (two >= 100) {
-    two = 10;
-    exp += 1;
-  }
-  const multiplier = exp < 0 ? GOLD : BAND[Math.min(9, exp)]!;
-  return [BAND[Math.floor(two / 10)]!, BAND[two % 10]!, multiplier, GOLD];
-}
-
-type Led = {
-  body: MeshStandardMaterial;
-  halo: SpriteMaterial;
-  pool: MeshBasicMaterial;
-  on: Color;
-  off: Color;
-  /** Where the light comes from, inside the part. */
-  at: Vector3;
-};
 /** One part on the desk. Kept while the part exists, so moving it builds nothing new. */
 type PartNode = {
   key: string;
-  model: Model;
+  part: string;
   layout: PartLayout;
-  group: Group;
+  model: PartModel;
   label: HTMLElement;
   /** Where the label sits, inside the part. */
   labelAt: Vector3;
-  trash: Disposable[];
-  led?: Led;
-  rings?: Mesh[];
 };
-/** A place a wire can start or end. */
-type Spot = { end: Endpoint; at: Vector3 };
-type WireShape = { curve: CubicBezierCurve3; samples: Vector3[] };
-type Flow = { curve: CubicBezierCurve3; dir: 1 | -1; length: number; beads: Sprite[] };
+/** A place a wire can start or end: where its dot is, and the socket a plug goes on. */
+type Spot = { end: Endpoint; at: Vector3; socket: Socket };
+type WireShape = { curve: Curve<Vector3>; samples: Vector3[] };
+type Flow = { curve: Curve<Vector3>; dir: 1 | -1; length: number; beads: Sprite[] };
 type View = { target: Vector3; s: Spherical };
 type Grip = { id: string; point: Vector3 };
 type Pick =
@@ -274,29 +171,23 @@ export class LabScene {
   private camera = new PerspectiveCamera(FOV, 1, 10, 8000);
   private controls: OrbitControls;
   private raycaster = new Raycaster();
-  private sun = new DirectionalLight("#ffffff", 2.4);
-  private lamps: PointLight[] = [];
-  private room: Disposable;
+  private kit: Kit;
+  private stage: Stage;
+  private pipeline: Pipeline;
 
   private partGroup = new Group();
   private wireGroup = new Group();
   private flowGroup = new Group();
   private highlight = new Group();
   private preview: Mesh;
-  private desk: Mesh | null = null;
-  private deskKey = "";
   private dots: InstancedMesh | null = null;
-  private glow: CanvasTexture;
   private tag: HTMLElement;
-
-  /** Shapes, materials and textures made once and used by many parts. */
-  private shared = new Map<string, Disposable>();
-  private bitmaps = new Map<string, CanvasTexture>();
   private wireTrash: Disposable[] = [];
   private highlightTrash: Disposable[] = [];
 
   private netlist: Netlist | null = null;
   private parts: ReadonlyMap<string, LabPartInfo> = new Map();
+  private board: PartModel | null = null;
   private nodes = new Map<string, PartNode>();
   private spots: Spot[] = [];
   private shapes = new Map<number, WireShape>();
@@ -312,6 +203,7 @@ export class LabScene {
   private corners: Vector3[] = [];
   private homeRadius = 1000;
   private outputs: Record<string, OutputState> = {};
+  private values: Record<string, number> = {};
   private selection: Selection = null;
   private pending: Endpoint | null = null;
   private hover: Spot | null = null;
@@ -336,36 +228,26 @@ export class LabScene {
     private theme: LabTheme,
     private opts: LabOptions,
   ) {
+    const tier = opts.quality === "auto" ? pickTier() : opts.quality;
     // Throws when the device has no WebGL: the component shows a message instead.
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: tier === "high" ? "high-performance" : "low-power",
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     // Shadows change only when a part or a wire does, not when the camera or a glow moves.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = NeutralToneMapping;
-    this.scene.background = new Color(theme.bg);
 
-    // Soft light from every side, as in a bright room, so metal and plastic look real.
-    const pmrem = new PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    const lit = pmrem.fromScene(room, 0.04);
-    room.dispose();
-    pmrem.dispose();
-    this.room = lit;
-    this.scene.environment = lit.texture;
-    this.scene.environmentIntensity = 0.55;
+    this.kit = new Kit(theme, tier, this.renderer.capabilities.getMaxAnisotropy());
+    this.stage = new Stage(this.kit, this.scene, this.renderer);
+    this.pipeline = new Pipeline(this.renderer, this.scene, this.camera, tier, this.stage);
 
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.8;
-    this.sun.shadow.radius = 2.5;
-    for (let i = 0; i < LAMPS; i++) this.lamps.push(new PointLight("#ffffff", 0, 340, 2));
-
-    this.glow = radialTexture();
     this.preview = new Mesh(
-      this.share("cyl:8", () => new CylinderGeometry(1, 1, 1, 8)),
-      this.share(
+      this.kit.share("unit-cyl:8", () => new CylinderGeometry(1, 1, 1, 8)),
+      this.kit.share(
         "preview",
         () =>
           new MeshBasicMaterial({
@@ -377,17 +259,7 @@ export class LabScene {
       ),
     );
     this.preview.visible = false;
-    this.scene.add(
-      new HemisphereLight("#ffffff", "#3a403c", 0.45),
-      this.sun,
-      this.sun.target,
-      ...this.lamps,
-      this.partGroup,
-      this.wireGroup,
-      this.flowGroup,
-      this.highlight,
-      this.preview,
-    );
+    this.scene.add(this.partGroup, this.wireGroup, this.flowGroup, this.highlight, this.preview);
 
     this.tag = document.createElement("span");
     this.tag.className = opts.pinTagClass;
@@ -414,6 +286,7 @@ export class LabScene {
     if (w < 1 || h < 1) return;
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
+    this.pipeline.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // Not in the middle of a wire or a drag: the pins must stay where the student is aiming.
@@ -428,10 +301,9 @@ export class LabScene {
     await Promise.all(
       [...slugs].map((slug) => {
         const layout = layoutFor(slug);
-        const flat = slug === BOARD_PART || modelOf(parts.get(slug)?.simModel) === "flat";
         const image =
           parts.get(slug)?.image ?? (slug === BOARD_PART ? "/parts/arduino-uno.svg" : "");
-        return layout && flat && image ? this.loadTexture(slug, image, layout) : null;
+        return layout && image ? this.loadDrawing(slug, image, layout) : null;
       }),
     );
     if (this.disposed || token !== this.buildToken) return;
@@ -453,6 +325,13 @@ export class LabScene {
     if (key(outputs) === key(this.outputs)) return;
     this.outputs = outputs;
     this.applyOutputs();
+    this.requestRender();
+  }
+
+  /** Where each "Fake the real world" slider is, by component id. */
+  setValues(values: Record<string, number>) {
+    this.values = values;
+    this.applyValues();
     this.requestRender();
   }
 
@@ -551,19 +430,13 @@ export class LabScene {
     c.style.cursor = "";
     this.controls.dispose();
     for (const [id, node] of this.nodes) this.removeNode(id, node);
-    const all = [
-      ...this.wireTrash,
-      ...this.highlightTrash,
-      ...this.shared.values(),
-      ...this.bitmaps.values(),
-      ...this.lamps,
-    ];
-    for (const thing of all) thing.dispose();
-    this.desk?.geometry.dispose();
+    this.board?.dispose?.();
+    for (const thing of [...this.wireTrash, ...this.highlightTrash]) thing.dispose();
     this.dots?.dispose();
-    this.glow.dispose();
-    this.room.dispose();
     this.tag.remove();
+    this.pipeline.dispose();
+    this.stage.dispose();
+    this.kit.dispose();
     this.renderer.dispose();
     // A browser keeps only so many WebGL contexts for a page: after 24 switches between 2D and 3D,
     // Chrome warned 6 times "Too many active WebGL contexts. Oldest context will be lost" (measured
@@ -573,52 +446,16 @@ export class LabScene {
     if (!c.isConnected) this.renderer.forceContextLoss();
   }
 
-  // ---- shared pieces ----
-
-  /** Make something once and hand the same one out afterwards. Freed when the scene closes. */
-  private share<T extends Disposable>(key: string, make: () => T): T {
-    const have = this.shared.get(key);
-    if (have) return have as T;
-    const made = make();
-    this.shared.set(key, made);
-    return made;
-  }
-
-  private plain(colour: string, roughness = 0.6, metalness = 0): MeshStandardMaterial {
-    return this.share(
-      `plain:${colour}:${roughness}:${metalness}`,
-      () => new MeshStandardMaterial({ color: colour, roughness, metalness }),
-    );
-  }
-
-  private get metal() {
-    return this.plain(METAL, 0.28, 0.9);
-  }
-
-  /** A straight piece from a to b: a round rod, or a square one for plugs. */
-  private rod(a: Vector3, b: Vector3, r: number, material: Material, sides = 12): Mesh {
-    const geometry =
-      sides === 4
-        ? this.share("box", () => new BoxGeometry(2, 1, 2))
-        : this.share(`cyl:${sides}`, () => new CylinderGeometry(1, 1, 1, sides));
-    const mesh = new Mesh(geometry, material);
-    mesh.scale.set(r, a.distanceTo(b), r);
-    mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
-    mesh.castShadow = true;
-    return mesh;
-  }
-
-  private async loadTexture(slug: string, image: string, layout: PartLayout) {
-    if (this.bitmaps.has(slug)) return;
+  private async loadDrawing(slug: string, image: string, layout: PartLayout) {
+    if (this.kit.drawings.has(slug)) return;
     try {
       const texture = new CanvasTexture(await loadPartBitmap(image, layout.w, layout.h));
       texture.colorSpace = SRGBColorSpace;
-      texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      texture.anisotropy = this.kit.anisotropy;
       if (this.disposed) texture.dispose();
-      else this.bitmaps.set(slug, texture);
+      else this.kit.drawings.set(slug, texture);
     } catch {
-      // No drawing: the part is shown as a plain block.
+      // No drawing: a model that needs it shows a plain colour instead.
     }
   }
 
@@ -630,7 +467,16 @@ export class LabScene {
    */
   private sync(netlist: Netlist) {
     const first = !this.built;
-    if (first) this.buildBoard();
+    if (first) {
+      // The Uno never moves, so it is built once.
+      this.board = buildModel(this.kit, {
+        slug: BOARD_PART,
+        layout: layoutFor(BOARD_PART)!,
+        props: {},
+      });
+      this.board.group.position.set(BOARD_POS.x, 0, BOARD_POS.y);
+      this.scene.add(this.board.group);
+    }
     const animate = !first && !this.opts.reducedMotion;
     const now = performance.now();
     let fresh = 0;
@@ -650,12 +496,12 @@ export class LabScene {
       if (!node) {
         node = this.makeNode(c, key, layout);
         this.nodes.set(c.id, node);
-        this.partGroup.add(node.group);
+        this.partGroup.add(node.model.group);
         // A new part drops onto the desk, so a change made by the AI is easy to see.
         if (animate && isNew) this.dropping.set(c.id, now + fresh++ * 90);
       }
       const o = originOf(c);
-      node.group.position.set(o.x, this.dropping.has(c.id) ? DROP_FROM : 0, o.y);
+      node.model.group.position.set(o.x, this.dropping.has(c.id) ? DROP_FROM : 0, o.y);
     }
     for (const [id, node] of this.nodes) if (!here.has(id)) this.removeNode(id, node);
 
@@ -667,6 +513,7 @@ export class LabScene {
     this.shadowsStale = true;
     this.hover = null;
     this.applyOutputs();
+    this.applyValues();
     this.applySelection();
     this.paintPins();
 
@@ -685,260 +532,33 @@ export class LabScene {
     }
   }
 
-  /** The Uno never moves, so it is built once. */
-  private buildBoard() {
-    const uno = layoutFor(BOARD_PART)!;
-    const texture = this.bitmaps.get(BOARD_PART);
-    const board = this.slab(BOARD_PART, uno.w, uno.h, UNO_T);
-    board.position.set(BOARD_POS.x, 0, BOARD_POS.y);
-    for (const [x, z, w, d, h, colour, metal] of UNO_BLOCKS) {
-      const side = metal ? this.plain(colour, 0.3, 0.85) : this.plain(colour, 0.55);
-      let top: Material = side;
-      if (texture) {
-        // The block's top shows the piece of the drawing it stands on.
-        const piece = this.share(`piece:${x}:${z}`, () => {
-          const t = texture.clone();
-          t.repeat.set(w / uno.w, d / uno.h);
-          t.offset.set(x / uno.w, 1 - (z + d) / uno.h);
-          t.needsUpdate = true;
-          return t;
-        });
-        top = this.share(
-          `top:${x}:${z}`,
-          () => new MeshStandardMaterial({ map: piece, roughness: 0.7 }),
-        );
-      }
-      // BoxGeometry face order: +x, -x, +y (top), -y, +z, -z.
-      const block = new Mesh(
-        this.share(`box:${w}:${h}:${d}`, () => new BoxGeometry(w, h, d)),
-        [side, side, top, side, side, side],
-      );
-      block.position.set(x + w / 2, UNO_T + h / 2, z + d / 2);
-      block.castShadow = block.receiveShadow = true;
-      board.add(block);
-    }
-    this.scene.add(board);
-  }
-
   private makeNode(c: NetlistComponent, key: string, layout: PartLayout): PartNode {
-    const model = modelOf(this.parts.get(c.part)?.simModel);
+    const model = buildModel(this.kit, { slug: c.part, layout, props: c.props });
     const label = document.createElement("span");
     label.className = this.opts.labelClass;
     label.textContent = c.id;
     this.labelLayer.append(label);
-    // LEDs and buzzers stand where their drawing shows them, not in the middle of their box.
-    const [ax, az] =
-      model === "led" && layout.glow
-        ? layout.glow
-        : model === "buzzer"
-          ? [layout.w / 2, layout.w / 2]
-          : [layout.w / 2, layout.h / 2];
-    const node: PartNode = {
-      key,
-      model,
-      layout,
-      group: new Group(),
-      label,
-      labelAt: new Vector3(ax, TOP[model] + 9, az),
-      trash: [],
-    };
-    if (model === "led") this.led(node, String(c.props.color ?? "red"));
-    else if (model === "resistor") this.resistor(node, Number(c.props.ohms ?? 220));
-    else if (model === "buzzer") this.buzzer(node);
-    else node.group.add(this.slab(c.part, layout.w, layout.h, FLAT_T));
-    return node;
+    const labelAt =
+      model.labelAt?.clone() ?? new Vector3(layout.w / 2, model.height + 9, layout.h / 2);
+    return { key, part: c.part, layout, model, label, labelAt };
   }
 
   private removeNode(id: string, node: PartNode) {
-    this.partGroup.remove(node.group);
+    this.partGroup.remove(node.model.group);
     node.label.remove();
-    for (const thing of node.trash) thing.dispose();
+    node.model.dispose?.();
     this.nodes.delete(id);
     this.dropping.delete(id);
   }
 
-  /** A flat part: its drawing on top, with darker copies below to give it an edge. */
-  private slab(slug: string, w: number, d: number, thickness: number): Group {
-    const group = new Group();
-    const texture = this.bitmaps.get(slug);
-    const geometry = this.share(`sheet:${w}:${d}`, () =>
-      new PlaneGeometry(w, d).rotateX(-Math.PI / 2),
-    );
-    const top = this.share(
-      `slab-top:${slug}`,
-      () =>
-        new MeshStandardMaterial(
-          texture ? { map: texture, alphaTest: 0.5, roughness: 0.6 } : { color: "#56605a" },
-        ),
-    );
-    const edge = this.share(
-      `slab-edge:${slug}`,
-      () =>
-        new MeshStandardMaterial(
-          texture
-            ? { map: texture, alphaTest: 0.5, color: "#5b5e57", roughness: 0.9 }
-            : { color: "#2c312e" },
-        ),
-    );
-    const layers = Math.max(2, Math.round(thickness / 0.75));
-    for (let i = 1; i <= layers; i++) {
-      const sheet = new Mesh(geometry, i === layers ? top : edge);
-      sheet.position.set(w / 2, (thickness * i) / layers, d / 2);
-      sheet.castShadow = sheet.receiveShadow = i === layers;
-      group.add(sheet);
-    }
-    return group;
-  }
-
-  /** An LED standing where its drawing is, with its legs bent along the desk to the pins. */
-  private led(node: PartNode, colour: string) {
-    const { layout, group } = node;
-    const [cx, cz] = layout.glow ?? [layout.w / 2, layout.h / 2, 10];
-    for (const [px, pz] of Object.values(layout.pins)) {
-      group.add(this.rod(new Vector3(px, 2, pz), new Vector3(px, 2, cz), 0.9, this.metal, 8));
-      group.add(this.rod(new Vector3(px, 2, cz), new Vector3(px, 19, cz), 0.9, this.metal, 8));
-    }
-    const tint = colour === "green" ? LED_GREEN : { on: this.theme.ledOn, off: this.theme.ledOff };
-    const body = new MeshStandardMaterial({
-      color: tint.off,
-      emissive: tint.on,
-      emissiveIntensity: 0,
-      roughness: 0.12,
-      transparent: true,
-      opacity: 0.9,
-    });
-    const piece = (geometry: BufferGeometry, y: number) => {
-      const mesh = new Mesh(geometry, body);
-      mesh.position.set(cx, y, cz);
-      mesh.castShadow = true;
-      group.add(mesh);
-    };
-    piece(
-      this.share("led-rim", () => new CylinderGeometry(11.5, 11.5, 2.5, 32)),
-      19.5,
-    );
-    piece(
-      this.share("led-body", () => new CylinderGeometry(9.5, 9.5, 12, 32)),
-      26.5,
-    );
-    piece(
-      this.share("led-dome", () => new SphereGeometry(9.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)),
-      32.5,
-    );
-
-    // The glow: a soft halo around the dome and a pool of light on the desk.
-    const halo = new SpriteMaterial({
-      map: this.glow,
-      color: tint.on,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      opacity: 0,
-      toneMapped: false,
-    });
-    const sprite = new Sprite(halo);
-    sprite.position.set(cx, 31, cz);
-    sprite.scale.setScalar(96);
-    const pool = new MeshBasicMaterial({
-      map: this.glow,
-      color: tint.on,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      transparent: true,
-      opacity: 0,
-      toneMapped: false,
-    });
-    const floor = new Mesh(
-      this.share("pool", () => new PlaneGeometry(190, 190).rotateX(-Math.PI / 2)),
-      pool,
-    );
-    floor.position.set(cx, 0.4, cz);
-    group.add(sprite, floor);
-
-    node.trash.push(body, halo, pool);
-    node.led = {
-      body,
-      halo,
-      pool,
-      on: new Color(tint.on),
-      off: new Color(tint.off),
-      at: new Vector3(cx, 36, cz),
-    };
-  }
-
-  /** A resistor lying between its two pins, with its real colour bands. */
-  private resistor(node: PartNode, ohms: number) {
-    const [first, second] = Object.values(node.layout.pins);
-    if (!first || !second) return;
-    const y = ATTACH.resistor.y;
-    const a = new Vector3(first[0], y, first[1]);
-    const b = new Vector3(second[0], y, second[1]);
-    const along = (t: number) => a.clone().lerp(b, t);
-    node.group.add(this.rod(a, b, 1, this.metal, 8));
-
-    const body = this.plain(RESISTOR_BODY, 0.45);
-    node.group.add(this.rod(along(0.27), along(0.73), 5.5, body, 20));
-    const cap = this.share("resistor-cap", () => new SphereGeometry(5.5, 20, 12));
-    for (const t of [0.27, 0.73]) {
-      const end = new Mesh(cap, body);
-      end.position.copy(along(t));
-      end.castShadow = true;
-      node.group.add(end);
-    }
-    const half = 1.6 / a.distanceTo(b);
-    resistorBands(ohms).forEach((colour, i) => {
-      const t = [0.35, 0.43, 0.51, 0.65][i]!;
-      const band = this.plain(colour, 0.45, colour === GOLD ? 0.6 : 0);
-      node.group.add(this.rod(along(t - half), along(t + half), 5.75, band, 20));
-    });
-  }
-
-  /** A round buzzer where its drawing is, with its two legs reaching the pins. */
-  private buzzer(node: PartNode) {
-    const { layout, group } = node;
-    const r = layout.w / 2 - 2;
-    const cx = layout.w / 2;
-    const cz = layout.w / 2;
-    for (const [px, pz] of Object.values(layout.pins)) {
-      group.add(
-        this.rod(new Vector3(px, 3, cz + r - 6), new Vector3(px, 3, pz), 0.9, this.metal, 8),
-      );
-    }
-    const at = (y: number) => new Vector3(cx, y, cz);
-    group.add(this.rod(at(0), at(24), r, this.plain(BUZZER_BODY, 0.4), 40));
-    group.add(this.rod(at(24), at(24.8), r - 6, this.plain("#2b2e31", 0.35), 40));
-    group.add(this.rod(at(24.6), at(25.1), 4, this.plain("#050505", 1), 40));
-
-    // Rings that spread out while it sounds.
-    const geometry = this.share("ring", () => new RingGeometry(0.88, 1, 48).rotateX(-Math.PI / 2));
-    node.rings = [0, 1, 2].map((i) => {
-      const ring = new Mesh(geometry, this.ringMaterial(i));
-      ring.position.set(cx, 26, cz);
-      ring.visible = false;
-      group.add(ring);
-      return ring;
-    });
-  }
-
-  private ringMaterial(i: number): MeshBasicMaterial {
-    return this.share(
-      `ring:${i}`,
-      () =>
-        new MeshBasicMaterial({
-          color: this.theme.lime,
-          transparent: true,
-          depthWrite: false,
-          toneMapped: false,
-        }),
-    );
-  }
-
-  /** The desk mat, the area the camera frames, and the sun that follows it. */
+  /** The area the camera frames, and the desk and the light that follow it. */
   private layGround(netlist: Netlist) {
     const uno = layoutFor(BOARD_PART)!;
     let minX = BOARD_POS.x;
     let minZ = BOARD_POS.y;
     let maxX = BOARD_POS.x + uno.w;
     let maxZ = BOARD_POS.y + uno.h;
+    let tall = this.board?.height ?? 0;
     for (const c of netlist.components) {
       const l = layoutFor(c.part);
       if (!l) continue;
@@ -947,74 +567,37 @@ export class LabScene {
       minZ = Math.min(minZ, o.y);
       maxX = Math.max(maxX, o.x + l.w);
       maxZ = Math.max(maxZ, o.y + l.h);
+      tall = Math.max(tall, this.nodes.get(c.id)?.model.height ?? 0);
     }
     this.centre.set((minX + maxX) / 2, 12, (minZ + maxZ) / 2);
     this.corners = [minX, maxX].flatMap((x) =>
-      [minZ, maxZ].flatMap((z) => [new Vector3(x, 0, z), new Vector3(x, 48, z)]),
+      [minZ, maxZ].flatMap((z) => [new Vector3(x, 0, z), new Vector3(x, tall + 6, z)]),
     );
     const radius = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 140;
-
-    // The mat grows in whole steps, so it stays still while a part is dragged across it.
-    const step = 95;
-    const x0 = Math.floor((minX - 110) / step) * step;
-    const z0 = Math.floor((minZ - 110) / step) * step;
-    const x1 = Math.ceil((maxX + 110) / step) * step;
-    const z1 = Math.ceil((maxZ + 110) / step) * step;
-    const key = `${x0}:${z0}:${x1}:${z1}`;
-    if (key !== this.deskKey) {
-      this.deskKey = key;
-      if (this.desk) {
-        this.scene.remove(this.desk);
-        this.desk.geometry.dispose();
-      }
-      this.desk = new Mesh(deskGeometry(x0, z0, x1, z1), [
-        this.share("desk-top", () => {
-          // The same dot grid as the 2D canvas. The mat's UVs are in canvas units.
-          const dots = this.share("desk-dots", () => dotTexture(this.theme.desk, this.theme.dot));
-          dots.repeat.set(1 / 19, 1 / 19);
-          dots.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-          return new MeshStandardMaterial({ map: dots, roughness: 0.95 });
-        }),
-        this.plain(this.theme.dot, 0.9),
-      ]);
-      this.desk.position.y = -DESK_T;
-      this.desk.receiveShadow = true;
-      this.scene.add(this.desk);
-    }
-
-    // The sun follows the circuit so its shadow map always covers it.
-    this.sun.position
-      .copy(this.centre)
-      .add(new Vector3(-0.5, 1.15, 0.4).multiplyScalar(radius * 2));
-    this.sun.target.position.copy(this.centre);
-    const cam = this.sun.shadow.camera;
-    cam.left = cam.bottom = -radius;
-    cam.right = cam.top = radius;
-    cam.near = radius * 0.5;
-    cam.far = radius * 5;
-    cam.updateProjectionMatrix();
+    this.stage.frame({ minX, minZ, maxX, maxZ }, this.centre, radius);
   }
 
   /** Every place a wire can go, with a dot on each: the same pins as the 2D canvas. */
   private layPins(netlist: Netlist) {
     this.spots = [];
-    const add = (id: string, part: string, origin: Point, y: number) => {
-      const layout = layoutFor(part);
-      if (!layout) return;
-      for (const [pin, main] of Object.entries(layout.pins)) {
+    const add = (id: string, origin: Point, model: PartModel) => {
+      const base = new Vector3(origin.x, 0, origin.y);
+      for (const [pin, sockets] of Object.entries(model.sockets)) {
         // The Uno's GND can be reached in three places.
-        for (const [x, z] of [main, ...(layout.alts?.[pin] ?? [])]) {
+        for (const socket of sockets) {
+          const at = socket.at.clone().add(base);
           this.spots.push({
             end: { c: id, pin },
-            at: new Vector3(origin.x + x, y + 0.8, origin.y + z),
+            at: at.clone().addScaledVector(socket.dir, 0.8),
+            socket: { at, dir: socket.dir },
           });
         }
       }
     };
-    add(BOARD_ID, BOARD_PART, BOARD_POS, ATTACH.board.y);
+    if (this.board) add(BOARD_ID, BOARD_POS, this.board);
     for (const c of netlist.components) {
       const node = this.nodes.get(c.id);
-      if (node) add(c.id, c.part, originOf(c), ATTACH[node.model].y);
+      if (node) add(c.id, originOf(c), node.model);
     }
     if (this.dots?.count !== this.spots.length) {
       if (this.dots) {
@@ -1022,14 +605,55 @@ export class LabScene {
         this.dots.dispose();
       }
       this.dots = new InstancedMesh(
-        this.share("dot", () => new SphereGeometry(1, 14, 8)),
-        this.share("dot-paint", () => new MeshBasicMaterial({ toneMapped: false })),
+        this.kit.share("dot", () => new SphereGeometry(1, 14, 8)),
+        this.kit.share("dot-paint", () => new MeshBasicMaterial({ toneMapped: false })),
         this.spots.length,
       );
       // The dots move with the parts, so three.js must not cull them by their first positions.
       this.dots.frustumCulled = false;
       this.scene.add(this.dots);
     }
+  }
+
+  /** The place a wire's end plugs in: for a pin found in several places, the one nearest `to`. */
+  private spotFor(end: Endpoint, to: Endpoint): Spot | null {
+    const target = this.spots.find((spot) => sameEnd(spot.end, to));
+    let best: Spot | null = null;
+    let gap = Infinity;
+    for (const spot of this.spots) {
+      if (!sameEnd(spot.end, end)) continue;
+      const d = target ? spot.socket.at.distanceToSquared(target.socket.at) : 0;
+      if (d < gap) {
+        gap = d;
+        best = spot;
+      }
+    }
+    return best;
+  }
+
+  /** The boxes wires must find their way around: the board and every part, in world space. */
+  private obstacles(): Box3[] {
+    const boxes: Box3[] = [];
+    if (this.board) {
+      const uno = layoutFor(BOARD_PART)!;
+      boxes.push(
+        new Box3(
+          new Vector3(BOARD_POS.x, 0, BOARD_POS.y),
+          new Vector3(BOARD_POS.x + uno.w, this.board.height, BOARD_POS.y + uno.h),
+        ),
+      );
+    }
+    for (const [id, node] of this.nodes) {
+      if (this.dropping.has(id)) continue;
+      const { x, z } = node.model.group.position;
+      boxes.push(
+        new Box3(
+          new Vector3(x, 0, z),
+          new Vector3(x + node.layout.w, node.model.height, z + node.layout.h),
+        ),
+      );
+    }
+    return boxes;
   }
 
   private layWires(netlist: Netlist, animate: boolean, now: number, fresh: number) {
@@ -1039,31 +663,28 @@ export class LabScene {
     this.shapes.clear();
     this.grows = [];
     const keys = new Set<string>();
-    const plug = this.plain(PLUG, 0.5);
+    const obstacles = this.obstacles();
+    const plugged = new Map<Spot, number>();
+    const plug = (spot: Spot) => {
+      const nth = plugged.get(spot) ?? 0;
+      plugged.set(spot, nth + 1);
+      const start = plugOn(this.kit, spot.socket, nth);
+      this.wireGroup.add(start.object);
+      // The dot moves to where the wire comes out, so a pin in use can still be seen and tapped.
+      if (nth === 0) spot.at.copy(start.tip).addScaledVector(start.dir, 0.8);
+      return start;
+    };
 
     netlist.wires.forEach((w, index) => {
-      const roughA = pinPoint(netlist, w.from);
-      const roughB = pinPoint(netlist, w.to);
-      if (!roughA || !roughB) return;
       // Each end goes to the nearest place its pin can be reached (the Uno has three GNDs).
-      const a = this.wireEnd(netlist, w.from, pinPoint(netlist, w.from, roughB)!, plug);
-      const b = this.wireEnd(netlist, w.to, pinPoint(netlist, w.to, roughA)!, plug);
-      if (!a || !b) return;
-
-      const span = Math.hypot(b.start.x - a.start.x, b.start.z - a.start.z);
-      // Wires side by side get slightly different heights, so they do not hide each other.
-      const lift = clamp(span * 0.45, 40, 130) + (index % 4) * 8;
-      const reach = clamp(span * 0.25, 12, 60);
-      const control = (end: typeof a) =>
-        end.start
-          .clone()
-          .addScaledVector(end.dir, reach * (end.out ? 1.6 : 0.6))
-          .addScaledVector(UP, lift);
-      const curve = new CubicBezierCurve3(a.start, control(a), control(b), b.start);
-      const geometry = new TubeGeometry(curve, WIRE_SEGMENTS, 1.8, WIRE_SIDES, false);
+      const from = this.spotFor(w.from, w.to);
+      const to = this.spotFor(w.to, w.from);
+      if (!from || !to) return;
+      const curve = routeWire(plug(from), plug(to), obstacles, index);
+      const geometry = wireGeometry(curve);
       this.wireTrash.push(geometry);
-      const tube = new Mesh(geometry, this.plain(this.theme.wire[w.color], 0.32));
-      tube.castShadow = true;
+      const tube = new Mesh(geometry, wireMaterial(this.kit, this.theme.wire[w.color]));
+      tube.castShadow = tube.receiveShadow = true;
       this.wireGroup.add(tube);
       this.shapes.set(index, { curve, samples: curve.getPoints(28) });
 
@@ -1077,70 +698,38 @@ export class LabScene {
     this.wireKeys = keys;
   }
 
-  /** Where a wire starts at a pin, with the plug it ends in. */
-  private wireEnd(
-    netlist: Netlist,
-    end: Endpoint,
-    at: Point,
-    plug: Material,
-  ): { start: Vector3; dir: Vector3; out: boolean } | null {
-    const component = netlist.components.find((c) => c.id === end.c);
-    const onBoard = end.c === BOARD_ID;
-    if (!onBoard && !component) return null;
-    const part = onBoard ? BOARD_PART : component!.part;
-    const origin = onBoard ? BOARD_POS : originOf(component!);
-    const flat = pinDirection(part, end.pin, [at.x - origin.x, at.y - origin.y]);
-    const dir = new Vector3(flat.x, 0, flat.y);
-    const attach = ATTACH[onBoard ? "board" : modelOf(this.parts.get(part)?.simModel)];
-    const pin = new Vector3(at.x, attach.y, at.y);
-    // A jumper wire's plug: a square sleeve with a metal tip going into the pin.
-    const start = pin.clone().addScaledVector(attach.out ? dir : UP, 13);
-    const sleeve = pin.clone().addScaledVector(attach.out ? dir : UP, 2);
-    this.wireGroup.add(this.rod(sleeve, start, 2.5, plug, 4));
-    this.wireGroup.add(
-      this.rod(pin.clone().addScaledVector(attach.out ? dir : UP, -2), sleeve, 0.8, this.metal, 8),
-    );
-    return { start, dir, out: attach.out };
-  }
-
   // ---- live state ----
 
   private applyOutputs() {
-    const lit: { at: Vector3; colour: Color; brightness: number }[] = [];
+    const lit: Lit[] = [];
     const active: string[] = [];
     for (const [id, node] of this.nodes) {
-      const out = this.outputs[id];
-      if (node.led) {
-        const b = out?.kind === "led" ? clamp(out.brightness, 0, 1) : 0;
-        node.led.body.color.copy(node.led.off).lerp(node.led.on, b * 0.85);
-        node.led.body.emissiveIntensity = b * 1.15;
-        node.led.halo.opacity = b * 0.8;
-        node.led.pool.opacity = b * 0.42;
-        if (b > 0.02) {
-          active.push(id);
-          const at = node.led.at.clone().add(node.group.position).setY(node.led.at.y);
-          lit.push({ at, colour: node.led.on, brightness: b });
+      const out = this.outputs[id] ?? IDLE;
+      node.model.setOutput?.(out);
+      const hz = out.kind === "buzzer" ? out.hz : 0;
+      if (out.kind === "led" && out.brightness > 0.02) {
+        active.push(id);
+        const light = node.model.light;
+        if (light) {
+          const at = light.at.clone().add(node.model.group.position).setY(light.at.y);
+          lit.push({ at, colour: light.colour, brightness: clamp(out.brightness, 0, 1) });
         }
       }
-      if (node.rings) {
-        const hz = out?.kind === "buzzer" ? out.hz : 0;
-        if (hz > 0) active.push(id);
-        for (const ring of node.rings) ring.visible = hz > 0;
-        node.label.textContent = hz > 0 ? `${id} · ${hz} Hz` : id;
-        node.label.className = hz > 0 ? this.opts.activeLabelClass : this.opts.labelClass;
-      }
+      if (hz > 0) active.push(id);
+      node.label.textContent = hz > 0 ? `${id} · ${hz} Hz` : id;
+      node.label.className = hz > 0 ? this.opts.activeLabelClass : this.opts.labelClass;
     }
-    // The brightest LEDs light up what is around them.
-    lit.sort((a, b) => b.brightness - a.brightness);
-    this.lamps.forEach((lamp, i) => {
-      const from = lit[i];
-      lamp.intensity = from ? from.brightness * LAMP_POWER : 0;
-      if (from) {
-        lamp.position.copy(from.at);
-        lamp.color.copy(from.colour);
-      }
-    });
+    this.stage.setLamps(lit);
     this.layFlow(active);
+  }
+
+  private applyValues() {
+    for (const [id, node] of this.nodes) {
+      const slider = this.parts.get(node.part)?.slider;
+      const value = this.values[id];
+      if (!slider || value === undefined || !node.model.setValue) continue;
+      node.model.setValue(clamp((value - slider.min) / (slider.max - slider.min || 1), 0, 1));
+    }
   }
 
   /** Dots that travel along the wires feeding anything that is on, towards ground. */
@@ -1151,11 +740,11 @@ export class LabScene {
     this.flowGroup.clear();
     this.flows = [];
     if (!this.netlist || active.length === 0) return;
-    const material = this.share(
+    const material = this.kit.share(
       "bead",
       () =>
         new SpriteMaterial({
-          map: this.glow,
+          map: this.kit.glow,
           color: BEAD,
           blending: AdditiveBlending,
           depthWrite: false,
@@ -1164,7 +753,7 @@ export class LabScene {
     );
     const flow = currentFlow(
       this.netlist,
-      (part) => modelOf(this.parts.get(part)?.simModel) === "resistor",
+      (part) => this.parts.get(part)?.simModel === "resistor",
       new Set(active),
     );
     for (const [index, dir] of flow) {
@@ -1181,19 +770,14 @@ export class LabScene {
     }
   }
 
-  private get ringing(): boolean {
-    for (const node of this.nodes.values()) if (node.rings?.[0]?.visible) return true;
-    return false;
-  }
-
   /** The space a part takes up, a little bigger than the part so a finger can hit it. */
   private boxOf(id: string): Box3 | null {
     const node = this.nodes.get(id);
     if (!node) return null;
-    const { x, z } = node.group.position;
+    const { x, z } = node.model.group.position;
     return new Box3(
       new Vector3(x - 4, 0, z - 4),
-      new Vector3(x + node.layout.w + 4, TOP[node.model] + 3, z + node.layout.h + 4),
+      new Vector3(x + node.layout.w + 4, node.model.height + 3, z + node.layout.h + 4),
     );
   }
 
@@ -1208,8 +792,8 @@ export class LabScene {
       const size = box.getSize(new Vector3());
       const middle = box.getCenter(new Vector3());
       const edges = new LineSegments(
-        this.share("edges", () => new EdgesGeometry(new BoxGeometry(1, 1, 1))),
-        this.share(
+        this.kit.share("edges", () => new EdgesGeometry(new BoxGeometry(1, 1, 1))),
+        this.kit.share(
           "edge-paint",
           () => new LineBasicMaterial({ color: this.theme.lime, toneMapped: false }),
         ),
@@ -1217,8 +801,8 @@ export class LabScene {
       edges.scale.copy(size);
       edges.position.copy(middle);
       const pad = new Mesh(
-        this.share("pad", () => new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
-        this.share(
+        this.kit.share("pad", () => new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+        this.kit.share(
           "pad-paint",
           () =>
             new MeshBasicMaterial({
@@ -1236,12 +820,12 @@ export class LabScene {
     } else if (s?.kind === "wire") {
       const curve = this.shapes.get(s.index)?.curve;
       if (!curve) return;
-      const geometry = new TubeGeometry(curve, WIRE_SEGMENTS, 3.8, WIRE_SIDES, false);
+      const geometry = wireGeometry(curve, 2.1);
       this.highlightTrash.push(geometry);
       this.highlight.add(
         new Mesh(
           geometry,
-          this.share(
+          this.kit.share(
             "halo-paint",
             () =>
               new MeshBasicMaterial({
@@ -1390,6 +974,8 @@ export class LabScene {
       this.raf = requestAnimationFrame(this.render);
       return;
     }
+    // Asked for by a change, or only by the pipeline wanting to make a still picture better?
+    let changed = Boolean(busy);
     this.wanted = false;
     this.lastDraw = now;
     let again = false;
@@ -1418,7 +1004,7 @@ export class LabScene {
     for (const [id, start] of this.dropping) {
       const node = this.nodes.get(id);
       const t = clamp((now - start) / DROP_MS, 0, 1);
-      if (node) node.group.position.y = DROP_FROM * (1 - easeOut(t));
+      if (node) node.model.group.position.y = DROP_FROM * (1 - easeOut(t));
       this.shadowsStale = true;
       if (!node || t >= 1) this.dropping.delete(id);
       else again = true;
@@ -1427,21 +1013,14 @@ export class LabScene {
       const start = this.growing.get(key);
       if (start === undefined) continue;
       const t = clamp((now - start) / GROW_MS, 0, 1);
-      const rings = t >= 1 ? WIRE_SEGMENTS : Math.ceil(easeOut(t) * WIRE_SEGMENTS);
-      geometry.setDrawRange(0, rings * WIRE_SIDES * 6);
+      growWire(geometry, t >= 1 ? 1 : easeOut(t));
       this.shadowsStale = true;
       if (t >= 1) this.growing.delete(key);
       else again = true;
     }
 
-    if (this.ringing) {
-      for (let i = 0; i < 3; i++) {
-        const phase = moving ? (now / 900 + i / 3) % 1 : (i + 1) / 4;
-        this.ringMaterial(i).opacity = 0.9 * (1 - phase);
-        for (const node of this.nodes.values()) node.rings?.[i]?.scale.setScalar(12 + phase * 34);
-      }
-      again ||= moving;
-    }
+    // Parts that move by themselves: a buzzer's rings, say.
+    for (const node of this.nodes.values()) if (node.model.tick?.(now, moving)) again = true;
 
     for (const { curve, dir, length, beads } of this.flows) {
       beads.forEach((bead, i) => {
@@ -1456,13 +1035,14 @@ export class LabScene {
       again ||= moving;
     }
 
+    changed ||= again;
     if (this.shadowsStale) {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowsStale = false;
     }
-    this.renderer.render(this.scene, this.camera);
+    const better = this.pipeline.render(changed);
     this.placeLabels();
-    if (again && !this.raf) this.raf = requestAnimationFrame(this.render);
+    if ((again || better) && !this.raf) this.raf = requestAnimationFrame(this.render);
   };
 
   private placeLabels() {
@@ -1476,7 +1056,7 @@ export class LabScene {
     };
     const world = new Vector3();
     for (const node of this.nodes.values()) {
-      put(node.label, world.copy(node.labelAt).add(node.group.position));
+      put(node.label, world.copy(node.labelAt).add(node.model.group.position));
     }
     const named = this.hover ?? this.pendingSpot;
     if (named) put(this.tag, world.copy(named.at).setY(named.at.y + 7));
@@ -1681,65 +1261,4 @@ export class LabScene {
     if (pick.kind === "part") this.focusOn(pick.id);
     else if (pick.kind === "desk") this.resetView();
   };
-}
-
-/** The desk mat: a thick sheet with rounded corners, its top at height 0 before it is lowered. */
-function deskGeometry(x0: number, z0: number, x1: number, z1: number): ExtrudeGeometry {
-  // Drawn in the shape's own x and y, then laid flat: the shape's y becomes -Z.
-  const r = 30;
-  const [left, right, bottom, top] = [x0, x1, -z1, -z0];
-  const shape = new Shape();
-  shape.moveTo(left + r, bottom);
-  shape.lineTo(right - r, bottom);
-  shape.absarc(right - r, bottom + r, r, -Math.PI / 2, 0, false);
-  shape.lineTo(right, top - r);
-  shape.absarc(right - r, top - r, r, 0, Math.PI / 2, false);
-  shape.lineTo(left + r, top);
-  shape.absarc(left + r, top - r, r, Math.PI / 2, Math.PI, false);
-  shape.lineTo(left, bottom + r);
-  shape.absarc(left + r, bottom + r, r, Math.PI, Math.PI * 1.5, false);
-  return new ExtrudeGeometry(shape, {
-    depth: DESK_T,
-    bevelEnabled: false,
-    curveSegments: 8,
-  }).rotateX(-Math.PI / 2);
-}
-
-/** White in the middle fading to nothing: tinted and added on top for glows. */
-function radialTexture(): CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.25, "rgba(255,255,255,0.55)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
-/** One cell of the desk's dot grid (19 canvas units, as in the 2D canvas). */
-function dotTexture(desk: string, dot: string): CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = desk;
-    ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = dot;
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, (1.3 / 19) * size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  return texture;
 }
