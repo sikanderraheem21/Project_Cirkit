@@ -14,7 +14,7 @@ export function PartCard({ part, inProject }: { part: PartCardData; inProject: b
         inProject ? "border-ink" : "border-line"
       }`}
     >
-      <div className="flex aspect-[4/3] items-center justify-center rounded-[10px] bg-paper">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] bg-paper">
         {/* Plain <img>: static SVGs need no optimiser, and work offline once cached. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -24,7 +24,7 @@ export function PartCard({ part, inProject }: { part: PartCardData; inProject: b
           height={120}
           loading="lazy"
           decoding="async"
-          className="h-auto w-4/5 max-w-[160px]"
+          className="absolute inset-0 m-auto size-[82%] object-contain"
         />
       </div>
 

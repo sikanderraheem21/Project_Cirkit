@@ -54,8 +54,10 @@ volunteer mentors for anything unsure or safety-related.
   validated by Zod when `lib/parts` / `lib/projects` load (an invalid file fails the build). Pages read
   them directly (static, offline-friendly); `pnpm db:seed` mirrors them into SQLite for the agents.
   A new part needs: the JSON file, an import in `lib/parts/index.ts`, and an image in `public/parts/`.
-- Part images are a path in `image` (`/parts/<slug>.svg|png|jpg|webp`), so swapping an SVG for a photo
-  or a Wokwi drawing is a one-line change.
+- Part images are a path in `image` (`/parts/<slug>.svg|png|jpg|webp`). 12 are realistic drawings from
+  @wokwi/elements, pre-rendered to static SVG by `node scripts/render-part-images.mjs` (no runtime JS);
+  breadboard, jumper wires, soil and water sensors and relay module are hand-drawn in the same style.
+  Do not use the Wokwi web components on library pages: they add JavaScript.
 - **Keep Zod out of client components.** Client code imports only Zod-free modules:
   `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
   and `import type` from schema files. Importing a value from a `*schema.ts` file adds ~30 KB gzipped.

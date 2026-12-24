@@ -204,9 +204,15 @@ async function PartDetails({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
       <header className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-center">
-        <div className="flex aspect-[4/3] w-full max-w-[220px] shrink-0 items-center justify-center rounded-card border border-line bg-surface">
+        <div className="relative aspect-[4/3] w-full max-w-[220px] shrink-0 overflow-hidden rounded-card border border-line bg-surface">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={part.image} alt="" width={160} height={120} className="h-auto w-4/5" />
+          <img
+            src={part.image}
+            alt=""
+            width={160}
+            height={120}
+            className="absolute inset-0 m-auto size-[82%] object-contain"
+          />
         </div>
         <div>
           <p className="eyebrow">{tl(`categories.${part.category}`)}</p>

@@ -1,6 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none" stroke="#15181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-<rect x="40" y="52" width="80" height="34" rx="4"/>
-<circle cx="80" cy="46" r="22" fill="white"/>
-<circle cx="80" cy="46" r="14" fill="#C8F04A"/>
-<line x1="80" y1="46" x2="80" y2="32"/>
-<line x1="56" y1="86" x2="56" y2="106"/><line x1="80" y1="86" x2="80" y2="106"/><line x1="104" y1="86" x2="104" y2="106"/></svg>
+<!-- Drawing from @wokwi/elements (MIT licence). Regenerate: node scripts/render-part-images.mjs -->
+<svg version="1.1" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><style>#rotating { transform-origin: 10px 8px; transform: rotate(var(--knob-angle, 0deg)); }
+svg text { font-size: 1px; line-height: 1.25; letter-spacing: 0px; word-spacing: 0px; fill: rgb(255, 255, 255); }
+.hide-input { position: absolute; clip: rect(0px, 0px, 0px, 0px); width: 1px; height: 1px; margin: -1px; }
+input:focus + svg #knob { stroke: rgb(204, 218, 227); filter: url("#outline"); }</style>
+      <defs>
+        <filter id="outline">
+          <feDropShadow id="glow" dx="0" dy="0" stdDeviation="0.5" flood-color="cyan"/>
+        </filter>
+      </defs>
+      <rect x=".15" y=".15" width="19.5" height="19.5" ry="1.23" fill="#045881" stroke="#045881" stroke-width=".30"/>
+      <rect x="5.4" y=".70" width="9.1" height="1.9" fill="#ccdae3" stroke-width=".15"/>
+      <ellipse id="knob" rx="7.27" ry="7.43" fill="#e4e8eb" stroke-width=".15" cx="9.91" cy="8.18"/>
+      <rect x="6" y="17" width="8" height="2" fill-opacity="0" stroke="#fff" stroke-width=".30"/>
+      <g stroke-width=".15">
+        <text x="6.21" y="16.6">GND</text>
+        <text x="9.2" y="16.63">SIG</text>
+        <text x="11.5" y="16.59">VCC</text>
+      </g>
+      <g fill="#fff" stroke-width=".15">
+        <ellipse cx="1.68" cy="1.81" rx=".99" ry=".96"/>
+        <ellipse cx="1.48" cy="18.37" rx=".99" ry=".96"/>
+        <ellipse cx="17.97" cy="18.47" rx=".99" ry=".96"/>
+        <ellipse cx="18.07" cy="1.91" rx=".99" ry=".96"/>
+      </g>
+      <g fill="#b3b1b0" stroke-width=".15">
+        <ellipse cx="7.68" cy="18" rx=".61" ry=".63"/>
+        <ellipse cx="10.22" cy="18" rx=".61" ry=".63"/>
+        <ellipse cx="12.76" cy="18" rx=".61" ry=".63"/>
+      </g>
+      <ellipse cx="9.95" cy="8.06" rx="6.60" ry="6.58" fill="#c3c2c3" stroke-width=".15"/>
+      <rect id="rotating" x="10" y="2" width=".42" height="3.1" stroke-width=".15"/>
+      <rect x="0" y="9.5" width="1" height="1" fill="none" id="firefox-workaround"/>
+    </svg>

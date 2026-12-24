@@ -25,6 +25,7 @@
     "@radix-ui/react-slider": "^1.7.1",
     "@radix-ui/react-tabs": "^1.2.6",
     "@radix-ui/react-toggle-group": "^1.2.6",
+    "@wokwi/elements": "1.9.2",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "next-intl": "4.17.5",

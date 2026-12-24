@@ -57,8 +57,8 @@ docs/brief.md       full product brief
 
 ## Licences of third-party code
 
-| Package                                                          | Licence     | Notes                          |
-| ---------------------------------------------------------------- | ----------- | ------------------------------ |
-| avr8js                                                           | _TBC_       | Check before Milestone 2 ships |
-| @wokwi/elements                                                  | _TBC_       | Check before Milestone 2 ships |
-| Fonts (Space Grotesk, Inter, JetBrains Mono, Noto Nastaliq Urdu) | SIL OFL 1.1 | Self-hosted via `next/font`    |
+| Package                                                          | Licence     | Notes                                                                     |
+| ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| avr8js                                                           | MIT         | Simulator (Milestone 2)                                                   |
+| @wokwi/elements                                                  | MIT         | 12 part drawings in `public/parts/` (pre-rendered), simulator parts in M2 |
+| Fonts (Space Grotesk, Inter, JetBrains Mono, Noto Nastaliq Urdu) | SIL OFL 1.1 | Self-hosted via `next/font`                                               |

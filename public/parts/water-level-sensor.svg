@@ -1,6 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none" stroke="#15181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-<rect x="56" y="12" width="48" height="96" rx="4"/>
-<rect x="64" y="18" width="32" height="18" rx="2"/>
-<line x1="64" y1="44" x2="64" y2="100" stroke-width="2"/><line x1="72" y1="44" x2="72" y2="100" stroke-width="2"/><line x1="80" y1="44" x2="80" y2="100" stroke-width="2"/><line x1="88" y1="44" x2="88" y2="100" stroke-width="2"/><line x1="96" y1="44" x2="96" y2="100" stroke-width="2"/>
-<path d="M30 78 q12 -6 24 0 q12 6 24 0 q12 -6 24 0 q12 6 24 0 q12 -6 24 0" stroke="#50565C"/>
-<rect x="57" y="80" width="46" height="27" fill="#C8F04A" opacity="0.55" stroke="none"/></svg>
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: water level sensor (red PCB) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72">
+  <!-- header pins -->
+  <g fill="#b9bcbf">
+    <rect x="0" y="23" width="14" height="2.4" rx="1"/>
+    <rect x="0" y="34.8" width="14" height="2.4" rx="1"/>
+    <rect x="0" y="46.6" width="14" height="2.4" rx="1"/>
+  </g>
+  <rect x="10" y="19" width="6" height="34" rx="1" fill="#1e1e1e"/>
+  <!-- red PCB -->
+  <rect x="14" y="6" width="202" height="60" rx="5" fill="#c4262e"/>
+  <circle cx="200" cy="18" r="5" fill="#f3f1ec"/>
+  <!-- power LED and resistors -->
+  <rect x="28" y="12" width="6" height="4" rx=".8" fill="#ff5a4f" stroke="#fff" stroke-width=".6"/>
+  <rect x="40" y="12" width="7" height="4" rx=".6" fill="#2b2b2b"/>
+  <rect x="40" y="56" width="7" height="4" rx=".6" fill="#2b2b2b"/>
+  <!-- labels -->
+  <g fill="#ffffff" font-family="Arial, sans-serif" font-size="6.5" font-weight="700">
+    <text x="20" y="27">S</text>
+    <text x="20" y="39">+</text>
+    <text x="20" y="51">−</text>
+  </g>
+  <!-- interleaved sensing traces -->
+  <g fill="#e2b25c">
+    <rect x="60" y="11" width="150" height="3"/>
+    <rect x="60" y="58" width="150" height="3"/>
+  </g>
+  <g stroke="#e2b25c" stroke-width="3">
+    <line x1="72" y1="14" x2="72" y2="52"/><line x1="84" y1="20" x2="84" y2="58"/>
+    <line x1="96" y1="14" x2="96" y2="52"/><line x1="108" y1="20" x2="108" y2="58"/>
+    <line x1="120" y1="14" x2="120" y2="52"/><line x1="132" y1="20" x2="132" y2="58"/>
+    <line x1="144" y1="14" x2="144" y2="52"/><line x1="156" y1="20" x2="156" y2="58"/>
+    <line x1="168" y1="14" x2="168" y2="52"/><line x1="180" y1="20" x2="180" y2="58"/>
+    <line x1="192" y1="14" x2="192" y2="52"/>
+  </g>
+  <text x="52" y="40" font-family="Arial, sans-serif" font-size="5" fill="#ffd9d6" transform="rotate(-90 52 40)">WATER</text>
+</svg>
