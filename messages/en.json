@@ -559,10 +559,27 @@
       "stepsTitle": "Your steps",
       "steps": {
         "account": "Create your account",
-        "verify": "Verify who you are",
-        "course": "Safeguarding course",
-        "review": "Your first review"
+        "verify": "Show us your ID",
+        "answer": "Answer students' questions"
       },
+      "pending": "Checking",
+      "idTitle": "Show us your ID",
+      "idWhy": "Children use Cirkit, so a Cirkit admin checks every volunteer's ID before they can talk to students.",
+      "idPrivacy": "Only Cirkit admins see the photo, and we delete it as soon as we have checked it. You may cover your ID number; we need to see your name and photo.",
+      "idPick": "Choose a photo of your ID",
+      "idChange": "Choose a different photo",
+      "idSend": "Send for checking",
+      "idSending": "Sending…",
+      "idSent": "Thank you! An admin will check it soon. Come back here to see the result.",
+      "idChecking": "We have your ID photo and an admin will check it soon.",
+      "idRejected": "We could not verify you from that photo. Please send a clearer one.",
+      "idError": {
+        "badPhoto": "That photo could not be read. Try a JPEG or PNG photo.",
+        "offline": "Cirkit can't be reached. Check the internet and try again.",
+        "notAllowed": "You can't send an ID photo now."
+      },
+      "verified": "You are verified. Students' questions are waiting for you.",
+      "openQueue": "Open the mentor page",
       "done": "Done",
       "soon": "Coming soon",
       "signInPrompt": "Sign in as a volunteer to see your steps.",
@@ -614,5 +631,30 @@
       "notFound": "This question is not available.",
       "signIn": "Sign in again to see this."
     }
+  },
+  "admin": {
+    "metaTitle": "Admin",
+    "title": "Admin",
+    "intro": "Check volunteers before they can talk to students, and look at reported messages.",
+    "signIn": "This page is for Cirkit admins. Sign in with an admin account.",
+    "signInLink": "Sign in",
+    "volunteers": "Volunteers waiting",
+    "noVolunteers": "Nobody is waiting.",
+    "joined": "Joined {date}",
+    "noPhoto": "No ID photo yet.",
+    "photoAlt": "ID photo of {name}",
+    "verify": "Verify",
+    "reject": "Reject",
+    "decided": "Done. The ID photo is deleted.",
+    "reports": "Reports",
+    "noReports": "No open reports.",
+    "reportedBy": "Reported by {name}",
+    "wrote": "{name} wrote:",
+    "original": "Original text (only admins see this)",
+    "reason": "Reason: {reason}",
+    "hide": "Hide the message",
+    "dismiss": "Nothing wrong",
+    "closed": "Closed.",
+    "failed": "That did not work. Reload the page and try again."
   }
 }
