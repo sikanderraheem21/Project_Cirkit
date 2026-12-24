@@ -12,7 +12,8 @@
     "title": "No lab? No problem. Every student can build.",
     "mission": "Education is a right, not a privilege. So is learning to build.",
     "seeTokens": "See the design tokens",
-    "openLibrary": "Open the parts library"
+    "openLibrary": "Open the parts library",
+    "openWorkspace": "Try the workspace"
   },
   "tokens": {
     "title": "Design tokens",
@@ -123,6 +124,116 @@
         "block": "Danger: over 40 mA can burn the pin"
       },
       "simNote": "A simple preview. The full simulator runs your real code in the workspace."
+    }
+  },
+  "workspace": {
+    "metaTitle": "Workspace: {project}",
+    "back": "Home",
+    "stepsLabel": "Project steps",
+    "steps": {
+      "plan": "Plan",
+      "learn": "Learn",
+      "make": "Wire · Code · Simulate",
+      "build": "Build for real"
+    },
+    "run": "Run simulation",
+    "stop": "Stop",
+    "compiling": "Getting your code ready…",
+    "running": "Running",
+    "speed": "{pct}% of real time",
+    "simTime": "Time {seconds} s",
+    "noCode": "This project has no code yet, so there is nothing to run.",
+    "mute": "Mute buzzer",
+    "unmute": "Turn buzzer sound on",
+    "views": {
+      "label": "Workspace view",
+      "circuit": "Circuit",
+      "parts": "Parts",
+      "code": "Code",
+      "help": "Help"
+    },
+    "parts": {
+      "title": "Parts on the board",
+      "board": "Arduino Uno (always on the board)",
+      "add": "Add a part",
+      "closeAdd": "Close the parts list",
+      "addHint": "Only verified, low-voltage parts. Tap one to put it on the board.",
+      "empty": "No parts yet. Add one to start."
+    },
+    "checks": {
+      "title": "Circuit check",
+      "allGood": "Every part has power, ground and a signal wire.",
+      "short": "5V is wired straight to GND. This is a short circuit: it can damage the board. Remove that wire.",
+      "notPowered": "{part} has no power. Wire its power pin to 5V, or it cannot work.",
+      "notGrounded": "{part} is not connected to GND. Current needs a way back, or it cannot work.",
+      "loosePin": "{part} pin {pin} is not connected to the Uno, so the code cannot use it.",
+      "pinConflict": "{part} pin {pin} reaches two Uno pins. Keep one wire, so the signal goes to one place.",
+      "safetyNote": "Full safety checks (resistors, current, voltage) come in a later step."
+    },
+    "canvas": {
+      "label": "Circuit board. Drag parts to move them. Tap a pin, then another pin, to add a wire.",
+      "hint": "Drag parts to move them. Tap a pin, then another pin, to add a wire.",
+      "keyboardHint": "With a keyboard: select a part, move it with the arrow keys, and use Connect pins to add wires.",
+      "wiringFrom": "Wiring from {pin}. Now tap the pin to connect it to.",
+      "cancel": "Cancel",
+      "partLabel": "{id}: {name}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit to screen",
+      "resetCircuit": "Start the circuit again",
+      "resetConfirm": "Remove your changes and go back to the project's circuit?",
+      "saved": "Saved on this device"
+    },
+    "selection": {
+      "connect": "Connect pins",
+      "deletePart": "Remove part",
+      "deleteWire": "Remove wire",
+      "wireColor": "Wire colour",
+      "wire": "Wire {from} to {to}",
+      "colors": {
+        "signal": "Signal (lime)",
+        "power": "Power (orange)",
+        "data": "Data (blue)",
+        "analog": "Analog (purple)",
+        "ground": "Ground (grey)"
+      }
+    },
+    "connect": {
+      "title": "Connect two pins",
+      "from": "From",
+      "to": "To",
+      "choose": "Choose a pin",
+      "add": "Add wire",
+      "close": "Close"
+    },
+    "world": {
+      "title": "Fake the real world",
+      "empty": "Add a sensor and wire it to an analog pin (A0 to A5) to get a slider here.",
+      "notWired": "{part} is not fully wired, so the Uno reads 0.",
+      "reads": "Uno reads {value} on {pin}"
+    },
+    "serial": {
+      "title": "Serial monitor",
+      "empty": "Messages from Serial.println() show up here when the code runs.",
+      "clear": "Clear"
+    },
+    "code": {
+      "title": "Code",
+      "readOnly": "This is the tested project code. Editing it comes in the next step.",
+      "lines": "{count} lines"
+    },
+    "help": {
+      "agentsTitle": "AI agents",
+      "agentsSoon": "Soon, AI helpers will test this circuit, find mistakes and explain the fix. They only use verified parts and log everything they do.",
+      "mentorTitle": "Ask a mentor",
+      "mentorSoon": "Soon you can ask a real, verified engineer. Contact details are always hidden."
+    },
+    "problems": {
+      "compile": "The code has a mistake, so it cannot run yet.",
+      "line": "Line {line}",
+      "offline": "The code checker is not reachable right now. Tested project code still runs offline.",
+      "busy": "The code checker is busy. Wait a moment and try again.",
+      "crash": "The simulator stopped: {message}"
     }
   }
 }

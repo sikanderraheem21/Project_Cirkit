@@ -19,6 +19,9 @@ export default async function LandingPage() {
             {t("openLibrary")}
             <ButtonArrow />
           </Link>
+          <Link href="/workspace/thirsty-plant-alarm" className={buttonClasses("accent")}>
+            {t("openWorkspace")}
+          </Link>
           <Link href="/tokens" className={buttonClasses("secondary")}>
             {t("seeTokens")}
           </Link>

@@ -62,7 +62,8 @@ volunteer mentors for anything unsure or safety-related.
 - **Parts and starter projects**: `data/parts/*.json` and `data/projects/*.json` are the source of truth,
   validated by Zod when `lib/parts` / `lib/projects` load (an invalid file fails the build). Pages read
   them directly (static, offline-friendly); `pnpm db:seed` mirrors them into SQLite for the agents.
-  A new part needs: the JSON file, an import in `lib/parts/index.ts`, and an image in `public/parts/`.
+  A new part needs: the JSON file, an import in `lib/parts/index.ts`, an image in `public/parts/`, and
+  (if it can be placed on the canvas) a layout: add it to `scripts/build-part-layouts.mjs` and run it.
 - Part images are a path in `image` (`/parts/<slug>.svg|png|jpg|webp`). 12 are realistic drawings from
   @wokwi/elements, pre-rendered to static SVG by `node scripts/render-part-images.mjs` (no runtime JS);
   breadboard, jumper wires, soil and water sensors and relay module are hand-drawn in the same style.
@@ -84,6 +85,12 @@ volunteer mentors for anything unsure or safety-related.
   A unit test fails if a project's `referenceCode` changes without `pnpm hex:fixtures`.
 - `lib/sim` is environment-free (no DOM, no Node APIs) so it runs in the Web Worker and in Node tests.
   `runScenario` judges test scenarios on the chip's pins, or against the wired circuit (bindings).
+- Workspace (`/[locale]/workspace/[slug]`): the canvas draws the static part SVGs at the positions in
+  `lib/canvas/layouts.json` (generated from Wokwi `pinInfo` by `node scripts/build-part-layouts.mjs`),
+  with LED glow and buzzer overlays: no Wokwi runtime. State is a zustand store (`lib/workspace/store.ts`);
+  derived logic (checks, sensor inputs, output states) is pure in `lib/workspace/circuit.ts`. The page
+  passes localised, Zod-free part data (`lib/workspace/types.ts`). Circuits save to localStorage only
+  after a change. Outputs are judged through the real wiring, so a miswired LED stays dark.
 
 ## Commands
 
@@ -112,7 +119,7 @@ working the steps out again:
 
 ## Milestones
 
-M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator · M3 code editor · M4 agent loop ·
+M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor · M4 agent loop ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
 **Now (2026-12-24):** M2 steps 1 to 3 are done (netlist logic, simulator core, compile service). Still to

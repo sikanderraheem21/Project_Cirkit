@@ -1,0 +1,333 @@
+"use client";
+
+import { ArrowLeft, Loader2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LogoMark } from "@/components/layout/logo";
+import { Link } from "@/i18n/navigation";
+import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
+import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
+import type { Netlist } from "@/lib/netlist/schema";
+import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
+import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
+import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
+import { CircuitCanvas } from "./circuit-canvas";
+import { CodeView } from "./code-view";
+import { PartsPanel } from "./parts-panel";
+import { SelectionBar } from "./selection-bar";
+import { SerialMonitor } from "./serial-monitor";
+import { useBuzzerSound } from "./use-buzzer";
+import { useSimulation } from "./use-simulation";
+import { WorldInputs } from "./world-inputs";
+
+type View = "circuit" | "parts" | "code" | "help";
+const VIEWS: View[] = ["circuit", "parts", "code", "help"];
+const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
+
+export function Workspace({
+  project,
+  parts,
+}: {
+  project: WorkspaceProject;
+  parts: WorkspacePart[];
+}) {
+  const t = useTranslations("workspace");
+  const partMap = useMemo(() => new Map(parts.map((p) => [p.slug, p])), [parts]);
+  const board = partMap.get("arduino-uno");
+
+  const netlist = useWorkspace((s) => s.netlist);
+  const status = useWorkspace((s) => s.status);
+  const frame = useWorkspace((s) => s.frame);
+  const problem = useWorkspace((s) => s.problem);
+  const ready = useWorkspace((s) => s.loadedFor === project.slug);
+  const [view, setView] = useState<View>("circuit");
+  const [muted, setMuted] = useState(false);
+
+  const loaded = useRef<Netlist | null>(null);
+
+  // Start from the circuit saved on this device, else the project's circuit.
+  useEffect(() => {
+    const saved = parseStoredNetlist(
+      localStorage.getItem(storageKey(project.slug)),
+      new Set(partMap.keys()),
+    );
+    const start = saved ?? project.netlist;
+    const sensors: Record<string, number> = {};
+    for (const c of start.components) {
+      const slider = partMap.get(c.part)?.slider;
+      if (slider) sensors[c.id] = slider.initial;
+    }
+    loaded.current = start;
+    useWorkspace.getState().init(project.slug, start, sensors);
+  }, [project, partMap]);
+
+  useEffect(() => {
+    // Save only real changes, never the circuit we just loaded.
+    if (!ready || netlist === loaded.current) return;
+    const id = setTimeout(
+      () => localStorage.setItem(storageKey(project.slug), JSON.stringify(netlist)),
+      300,
+    );
+    return () => clearTimeout(id);
+  }, [netlist, ready, project.slug]);
+
+  const lookup: PartLookup = useCallback((slug) => partMap.get(slug), [partMap]);
+  const typeOf: PinTypeOf = useCallback(
+    (end) => {
+      const c = netlist.components.find((k) => k.id === end.c);
+      return c ? partMap.get(c.part)?.pins.find((p) => p.id === end.pin)?.type : undefined;
+    },
+    [netlist, partMap],
+  );
+  const bindings = useMemo(() => computeBindings(netlist, lookup), [netlist, lookup]);
+  const checks = useMemo(() => circuitChecks(netlist, bindings), [netlist, bindings]);
+  const outputs = useMemo(
+    () => outputStates(bindings, status === "running" ? frame : null),
+    [bindings, frame, status],
+  );
+  const loudest = Object.values(outputs).reduce(
+    (hz, o) => (o.kind === "buzzer" ? Math.max(hz, o.hz) : hz),
+    0,
+  );
+  useBuzzerSound(loudest, muted);
+
+  const { run, stop } = useSimulation(project.code, bindings);
+  const running = status === "running";
+  const compiling = status === "compiling";
+
+  const resetCircuit = () => {
+    if (!window.confirm(t("canvas.resetConfirm"))) return;
+    localStorage.removeItem(storageKey(project.slug));
+    useWorkspace.getState().replaceNetlist(project.netlist);
+  };
+
+  // Escape cancels a wire being drawn or clears the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const s = useWorkspace.getState();
+      if (s.pending) s.cancelWire();
+      else s.select(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const panel = (v: View, extra = "") => `${view === v ? "flex" : "hidden"} lg:flex ${extra}`;
+  const diagnostics = problem?.kind === "compile" ? problem.diagnostics : [];
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-ws-bg text-ws-text lg:h-dvh">
+      {/* Top bar */}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ws-line bg-ws-panel px-3 py-2 sm:px-4">
+        <Link
+          href="/"
+          aria-label={t("back")}
+          className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text"
+        >
+          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+        </Link>
+        <LogoMark onDark />
+        <h1 className="order-last min-w-0 basis-full truncate font-display text-lg sm:order-none sm:flex-1 sm:basis-auto">
+          {project.title}
+        </h1>
+        <nav aria-label={t("stepsLabel")} className="hidden xl:block">
+          <ol className="flex items-center gap-1 text-sm">
+            {(["plan", "learn", "make", "build"] as const).map((step) => (
+              <li
+                key={step}
+                aria-current={step === "make" ? "step" : undefined}
+                className={`rounded-full px-3 py-1 ${step === "make" ? "bg-lime font-semibold text-ink" : "text-ws-muted"}`}
+              >
+                {t(`steps.${step}`)}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="ms-auto flex items-center gap-2">
+          {(running || status === "paused") && frame && (
+            <span
+              className="hidden font-mono text-xs text-ws-muted sm:inline"
+              dir="ltr"
+              data-testid="sim-speed"
+            >
+              {t("simTime", { seconds: (frame.timeMs / 1000).toFixed(1) })} ·{" "}
+              {t("speed", { pct: frame.speedPct })}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? t("unmute") : t("mute")}
+            title={muted ? t("unmute") : t("mute")}
+            aria-pressed={muted}
+            className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text"
+          >
+            {muted ? (
+              <VolumeX className="size-5" aria-hidden="true" />
+            ) : (
+              <Volume2 className="size-5" aria-hidden="true" />
+            )}
+          </button>
+          {running ? (
+            <button
+              type="button"
+              onClick={stop}
+              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-text px-4 text-sm font-semibold"
+            >
+              <Square className="size-4" aria-hidden="true" />
+              {t("stop")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={run}
+              disabled={compiling || !project.code || !ready}
+              title={!project.code ? t("noCode") : undefined}
+              className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink disabled:opacity-50"
+            >
+              {compiling ? (
+                <Loader2
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Play className="size-4" aria-hidden="true" />
+              )}
+              {compiling ? t("compiling") : t("run")}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {problem && <ProblemBanner problem={problem} />}
+      {!project.code && (
+        <p className="border-b border-ws-line bg-ws-panel-2 px-4 py-2 text-sm text-ws-muted">
+          {t("noCode")}
+        </p>
+      )}
+
+      {/* Phone and tablet: one view at a time */}
+      <div
+        role="tablist"
+        aria-label={t("views.label")}
+        className="flex gap-1 border-b border-ws-line bg-ws-panel p-1 lg:hidden"
+      >
+        {VIEWS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            id={`ws-tab-${v}`}
+            aria-selected={view === v}
+            aria-controls={`ws-view-${v}`}
+            onClick={() => setView(v)}
+            className={`min-h-11 flex-1 rounded-full text-sm font-medium ${
+              view === v ? "bg-ws-text text-ws-bg" : "text-ws-muted"
+            }`}
+          >
+            {t(`views.${v}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)_360px]">
+        <aside
+          id="ws-view-parts"
+          aria-labelledby="ws-tab-parts"
+          className={panel("parts", "flex-col overflow-y-auto border-ws-line p-4 lg:border-e")}
+        >
+          <PartsPanel parts={partMap} checks={checks} />
+        </aside>
+
+        <main
+          id="ws-view-circuit"
+          aria-labelledby="ws-tab-circuit"
+          className={panel("circuit", "min-h-0 min-w-0 flex-col gap-3 p-3")}
+        >
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <SelectionBar
+              parts={partMap}
+              boardPins={board?.pins.map((p) => p.id) ?? []}
+              typeOf={typeOf}
+            />
+            <button
+              type="button"
+              onClick={resetCircuit}
+              className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              {t("canvas.resetCircuit")}
+            </button>
+          </div>
+          {ready && <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
+            <WorldInputs parts={partMap} bindings={bindings} />
+            <SerialMonitor />
+          </div>
+        </main>
+
+        <aside
+          id="ws-view-code"
+          aria-labelledby="ws-tab-code"
+          className={panel(
+            view === "help" ? "help" : "code",
+            "min-h-0 flex-col gap-4 overflow-y-auto border-ws-line p-4 lg:border-s",
+          )}
+        >
+          <div
+            className={
+              view === "help" ? "hidden lg:flex lg:min-h-0 lg:flex-1" : "flex min-h-0 flex-1"
+            }
+          >
+            <CodeView code={project.code} diagnostics={diagnostics} />
+          </div>
+          <div id="ws-view-help" className={view === "code" ? "hidden lg:block" : "block"}>
+            <HelpCards />
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function ProblemBanner({ problem }: { problem: SimProblem }) {
+  const t = useTranslations("workspace.problems");
+  const text =
+    problem.kind === "compile"
+      ? t("compile")
+      : problem.kind === "crash"
+        ? t("crash", { message: problem.message })
+        : t(problem.kind);
+  return (
+    <div role="alert" className="border-b border-ws-line bg-warn-bg px-4 py-2 text-sm text-warn-fg">
+      <p className="font-medium">{text}</p>
+      {problem.kind === "compile" && problem.diagnostics.length > 0 && (
+        <ul className="mt-1 list-inside list-disc font-mono text-[13px]" dir="ltr">
+          {problem.diagnostics.slice(0, 5).map((d, i) => (
+            <li key={i}>
+              {d.line !== null && `${t("line", { line: d.line })}: `}
+              {d.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function HelpCards() {
+  const t = useTranslations("workspace.help");
+  return (
+    <div className="flex flex-col gap-3">
+      <section className="rounded-input border border-ws-line bg-ws-panel p-3">
+        <h2 className="eyebrow !text-ws-muted">{t("agentsTitle")}</h2>
+        <p className="mt-1 text-sm text-ws-text">{t("agentsSoon")}</p>
+      </section>
+      <section className="rounded-input border border-ws-line bg-ws-panel p-3">
+        <h2 className="eyebrow !text-ws-muted">{t("mentorTitle")}</h2>
+        <p className="mt-1 text-sm text-ws-text">{t("mentorSoon")}</p>
+      </section>
+    </div>
+  );
+}
