@@ -166,6 +166,8 @@ enum Level {
 model User {
   id                String    @id @default(uuid())
   name              String
+  /// Students sign in with a made-up username (no email or phone needed). Lowercase, unique.
+  username          String?   @unique
   email             String?   @unique
   phone             String?   @unique
   passwordHash      String?
