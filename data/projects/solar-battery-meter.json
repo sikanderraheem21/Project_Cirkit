@@ -1,0 +1,37 @@
+{
+  "slug": "solar-battery-meter",
+  "title": { "en": "Solar Battery Meter", "ur": "سولر بیٹری میٹر" },
+  "problem": {
+    "en": "Our small solar light battery dies at night and we never know how much charge is left.",
+    "ur": "ہماری چھوٹی سولر لائٹ کی بیٹری رات کو ختم ہو جاتی ہے اور ہمیں پتا نہیں چلتا کتنا چارج باقی ہے۔"
+  },
+  "impactTag": "reuses-e-waste",
+  "level": "intermediate",
+  "timeMinutes": 90,
+  "partSlugs": [
+    "arduino-uno",
+    "resistor",
+    "led-green",
+    "led-red",
+    "lcd-16x2-i2c",
+    "breadboard",
+    "jumper-wires"
+  ],
+  "howItWorks": {
+    "sense": {
+      "en": "Two resistors scale the battery voltage (6 V max) down so the Uno can read it safely.",
+      "ur": "دو ریزسٹر بیٹری کا وولٹیج (زیادہ سے زیادہ 6 وولٹ) کم کرتے ہیں تاکہ Uno محفوظ طریقے سے پڑھ سکے۔"
+    },
+    "decide": {
+      "en": "The Uno turns the reading into a percentage.",
+      "ur": "Uno ریڈنگ کو فیصد میں بدلتا ہے۔"
+    },
+    "alert": {
+      "en": "The screen shows the charge; a red light means charge it soon.",
+      "ur": "اسکرین چارج دکھاتی ہے؛ سرخ روشنی کا مطلب ہے جلد چارج کریں۔"
+    }
+  },
+  "referenceCircuit": null,
+  "referenceCode": null,
+  "testScenarios": []
+}

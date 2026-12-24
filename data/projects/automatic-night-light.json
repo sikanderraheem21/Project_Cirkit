@@ -1,0 +1,29 @@
+{
+  "slug": "automatic-night-light",
+  "title": { "en": "Automatic Night Light", "ur": "خودکار نائٹ لائٹ" },
+  "problem": {
+    "en": "When the power goes at night, my little brother is scared to walk to the bathroom in the dark.",
+    "ur": "رات کو بجلی جائے تو میرا چھوٹا بھائی اندھیرے میں باتھ روم جانے سے ڈرتا ہے۔"
+  },
+  "impactTag": "saves-energy",
+  "level": "beginner",
+  "timeMinutes": 45,
+  "partSlugs": ["arduino-uno", "ldr", "resistor", "led-green", "breadboard", "jumper-wires"],
+  "howItWorks": {
+    "sense": {
+      "en": "A light sensor (LDR) measures how dark it is.",
+      "ur": "روشنی کا سینسر اندھیرا ناپتا ہے۔"
+    },
+    "decide": {
+      "en": "The Uno checks: is it darker than our set level?",
+      "ur": "Uno دیکھتا ہے: کیا اندھیرا طے شدہ حد سے زیادہ ہے؟"
+    },
+    "alert": {
+      "en": "The light turns on by itself, and off again in the morning.",
+      "ur": "روشنی خود جلتی ہے، اور صبح خود بند ہو جاتی ہے۔"
+    }
+  },
+  "referenceCircuit": null,
+  "referenceCode": null,
+  "testScenarios": []
+}

@@ -1,0 +1,110 @@
+{
+  "slug": "dht11",
+  "name": {
+    "en": "Temperature & humidity sensor (DHT11)",
+    "ur": "درجہ حرارت اور نمی کا سینسر (DHT11)"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Measures air temperature and humidity.",
+    "ur": "ہوا کا درجہ حرارت اور نمی ناپتا ہے۔"
+  },
+  "description": {
+    "en": "A blue sensor that measures temperature (0–50 °C) and humidity (20–90 %). It sends its readings as digital data on one pin, so you use a library (DHT sensor library) to read it. It is slow: read it at most once a second."
+  },
+  "image": "/parts/dht11.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "DATA",
+      "label": "DATA",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin, e.g. D2."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3.3,
+    "max": 5.5
+  },
+  "wokwiElement": null,
+  "simModel": "dht",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Reading it too often. Wait at least 1 second between readings, or you get errors."
+    },
+    {
+      "en": "Expecting high accuracy. It is ±2 °C, fine for 'is the room hot?' but not for medicine."
+    }
+  ],
+  "codeExample": "#include <DHT.h>\n\nDHT dht(2, DHT11);  // data pin D2\n\nvoid setup() {\n  Serial.begin(9600);\n  dht.begin();\n}\n\nvoid loop() {\n  float t = dht.readTemperature();\n  float h = dht.readHumidity();\n  Serial.print(t);\n  Serial.print(\" C, \");\n  Serial.print(h);\n  Serial.println(\" %\");\n  delay(2000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 250,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Room temperature",
+      "ur": "کمرے کا درجہ حرارت"
+    },
+    "readingLabel": "dht.readTemperature()",
+    "min": 0,
+    "max": 50,
+    "step": 1,
+    "initial": 26,
+    "unit": "°C",
+    "minLabel": {
+      "en": "Cold",
+      "ur": "ٹھنڈا"
+    },
+    "maxLabel": {
+      "en": "Hot",
+      "ur": "گرم"
+    },
+    "ranges": [
+      {
+        "max": 17,
+        "label": {
+          "en": "Cool",
+          "ur": "ٹھنڈا"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 32,
+        "label": {
+          "en": "Comfortable",
+          "ur": "آرام دہ"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 50,
+        "label": {
+          "en": "Hot: drink water",
+          "ur": "گرم: پانی پئیں"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

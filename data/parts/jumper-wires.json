@@ -1,0 +1,55 @@
+{
+  "slug": "jumper-wires",
+  "name": {
+    "en": "Jumper wires",
+    "ur": "جمپر تاریں"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Carry power and signals between the Uno, the breadboard and parts.",
+    "ur": "پرزوں کے درمیان بجلی اور سگنل لے جاتی ہیں۔"
+  },
+  "description": {
+    "en": "Short wires with pins on the ends. Use colours to stay organised: red for 5V, black for GND, and other colours for signals. Old phone-charger or network cables can be stripped and reused."
+  },
+  "image": "/parts/jumper-wires.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "Either end."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "Either end."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Using random colours. When something breaks, matching colours make it much faster to find the problem."
+    },
+    {
+      "en": "A wire that looks pushed in but isn't touching the metal inside. Wiggle it gently if a reading jumps around."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old network (LAN) cables and broken chargers"
+  },
+  "typicalCostPkr": 150,
+  "flagged": false,
+  "tryIt": null
+}

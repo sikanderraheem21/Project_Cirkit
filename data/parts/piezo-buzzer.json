@@ -1,0 +1,77 @@
+{
+  "slug": "piezo-buzzer",
+  "name": {
+    "en": "Piezo buzzer",
+    "ur": "بزر"
+  },
+  "category": "outputs",
+  "level": "beginner",
+  "job": {
+    "en": "Makes beeps and simple tunes.",
+    "ur": "بیپ اور سادہ دھنیں بجاتا ہے۔"
+  },
+  "description": {
+    "en": "A small disc that clicks very fast to make a sound. Use tone(pin, frequency) to play a note. Passive buzzers can play different notes; active buzzers only beep at one pitch when powered."
+  },
+  "image": "/parts/piezo-buzzer.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin."
+      },
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3,
+    "max": 5
+  },
+  "wokwiElement": "wokwi-buzzer",
+  "simModel": "buzzer",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Beeping non-stop. Use short beeps with pauses; a constant beep is annoying and gets switched off."
+    },
+    {
+      "en": "Using tone() on pins 3 or 11 together with other timer code. Pin 9 is a safe choice."
+    }
+  ],
+  "codeExample": "const int BUZZER = 9;\n\nvoid setup() {}\n\nvoid loop() {\n  tone(BUZZER, 1000, 200);  // 1000 Hz for 200 ms\n  delay(1000);\n}",
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old alarm clocks, toys and greeting cards"
+  },
+  "typicalCostPkr": 40,
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "control": {
+      "en": "Pin 9",
+      "ur": "پن 9"
+    },
+    "readingLabel": "tone(9, 1000)",
+    "onValue": "tone",
+    "offValue": "silent",
+    "onLabel": {
+      "en": "Beeping",
+      "ur": "بیپ بج رہی ہے"
+    },
+    "offLabel": {
+      "en": "Silent",
+      "ur": "خاموش"
+    },
+    "visual": "buzzer"
+  }
+}

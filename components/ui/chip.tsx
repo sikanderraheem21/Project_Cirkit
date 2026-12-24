@@ -10,23 +10,31 @@ const tones: Record<ChipTone, string> = {
   lime: "bg-lime text-ink",
 };
 
-/** Small status pill using the info / warn / success colour pairs. */
+/**
+ * Small status pill using the info / warn / success colour pairs.
+ * Stays on one line by default; `wrap` lets a long label break onto two lines in narrow spaces.
+ */
 export function Chip({
   tone = "neutral",
   icon,
+  wrap = false,
   children,
   className = "",
 }: {
   tone?: ChipTone;
   icon?: ReactNode;
+  wrap?: boolean;
   children: ReactNode;
   className?: string;
 }) {
+  const shape = wrap
+    ? "max-w-full rounded-xl leading-tight"
+    : "rounded-full leading-none whitespace-nowrap";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-medium ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-medium ${shape} ${tones[tone]} ${className}`}
     >
-      {icon}
+      {icon && <span className="shrink-0">{icon}</span>}
       {children}
     </span>
   );

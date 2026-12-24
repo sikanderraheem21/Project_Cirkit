@@ -1,0 +1,80 @@
+{
+  "slug": "thirsty-plant-alarm",
+  "title": { "en": "Thirsty Plant Alarm", "ur": "پیاسے پودے کا الارم" },
+  "problem": {
+    "en": "Our school garden plants die in the summer because nobody notices when the soil is dry.",
+    "ur": "گرمیوں میں ہمارے اسکول کے باغ کے پودے مر جاتے ہیں کیونکہ کسی کو پتا نہیں چلتا کہ مٹی خشک ہے۔"
+  },
+  "impactTag": "grows-food",
+  "level": "beginner",
+  "timeMinutes": 60,
+  "partSlugs": [
+    "arduino-uno",
+    "soil-moisture-capacitive",
+    "led-red",
+    "resistor",
+    "piezo-buzzer",
+    "breadboard",
+    "jumper-wires"
+  ],
+  "howItWorks": {
+    "sense": {
+      "en": "The soil sensor measures how wet the soil is.",
+      "ur": "سینسر مٹی کی نمی ناپتا ہے۔"
+    },
+    "decide": {
+      "en": "The Uno checks: is the reading above 520 (dry)?",
+      "ur": "Uno دیکھتا ہے: کیا ریڈنگ 520 سے زیادہ (خشک) ہے؟"
+    },
+    "alert": {
+      "en": "A red light turns on and the buzzer beeps.",
+      "ur": "سرخ روشنی جلتی ہے اور بزر بجتا ہے۔"
+    }
+  },
+  "referenceCircuit": {
+    "board": "arduino-uno",
+    "components": [
+      { "id": "soil1", "part": "soil-moisture-capacitive", "x": 120, "y": 60, "props": {} },
+      { "id": "led1", "part": "led-red", "x": 451, "y": 140, "props": {} },
+      { "id": "r1", "part": "resistor", "x": 451, "y": 200, "props": { "ohms": 220 } },
+      { "id": "bz1", "part": "piezo-buzzer", "x": 540, "y": 140, "props": {} }
+    ],
+    "wires": [
+      {
+        "from": { "c": "uno", "pin": "5V" },
+        "to": { "c": "soil1", "pin": "VCC" },
+        "color": "power"
+      },
+      {
+        "from": { "c": "uno", "pin": "GND" },
+        "to": { "c": "soil1", "pin": "GND" },
+        "color": "ground"
+      },
+      {
+        "from": { "c": "soil1", "pin": "AOUT" },
+        "to": { "c": "uno", "pin": "A0" },
+        "color": "analog"
+      },
+      { "from": { "c": "uno", "pin": "D8" }, "to": { "c": "led1", "pin": "A" }, "color": "signal" },
+      { "from": { "c": "led1", "pin": "C" }, "to": { "c": "r1", "pin": "1" }, "color": "ground" },
+      { "from": { "c": "r1", "pin": "2" }, "to": { "c": "uno", "pin": "GND" }, "color": "ground" },
+      { "from": { "c": "uno", "pin": "D9" }, "to": { "c": "bz1", "pin": "+" }, "color": "signal" },
+      { "from": { "c": "bz1", "pin": "-" }, "to": { "c": "uno", "pin": "GND" }, "color": "ground" }
+    ]
+  },
+  "referenceCode": "// Thirsty Plant Alarm\nconst int SENSOR = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1000, 200);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(1000);\n}\n",
+  "testScenarios": [
+    {
+      "name": "Wet soil",
+      "inputs": { "A0": 350 },
+      "runMs": 3000,
+      "expect": { "D8": "LOW", "D9": "silent" }
+    },
+    {
+      "name": "Dry soil",
+      "inputs": { "A0": 600 },
+      "runMs": 3000,
+      "expect": { "D8": "HIGH", "D9": "tone" }
+    }
+  ]
+}

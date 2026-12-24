@@ -1,0 +1,108 @@
+{
+  "slug": "relay-module",
+  "name": {
+    "en": "Relay module (low-voltage side only)",
+    "ur": "ریلے ماڈیول (صرف کم وولٹیج)"
+  },
+  "category": "outputs",
+  "level": "intermediate",
+  "job": {
+    "en": "A switch the Uno can flip, for a separate low-voltage circuit like a 6 V pump.",
+    "ur": "Uno کے ذریعے الگ کم وولٹیج سرکٹ کو آن/آف کرتا ہے۔"
+  },
+  "description": {
+    "en": "A module with an electrically controlled switch and a driver on board, so it can connect to a pin directly. In Cirkit, relays may only switch low-voltage DC (12 V or less, like a small battery pump). Never connect mains (220 V). Real builds with a relay need teacher approval."
+  },
+  "image": "/parts/relay-module.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "IN",
+      "label": "IN",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin. HIGH or LOW flips the switch (check your module)."
+      }
+    },
+    {
+      "id": "COM",
+      "label": "COM",
+      "type": "passive",
+      "description": {
+        "en": "Switch common. Low-voltage DC only (12 V or less)."
+      }
+    },
+    {
+      "id": "NO",
+      "label": "NO",
+      "type": "passive",
+      "description": {
+        "en": "Normally open: connected to COM when the relay is on."
+      }
+    },
+    {
+      "id": "NC",
+      "label": "NC",
+      "type": "passive",
+      "description": {
+        "en": "Normally closed: connected to COM when the relay is off."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "relay",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Connecting it to mains (220 V). This is dangerous and blocked in Cirkit. Ask a teacher or mentor."
+    },
+    {
+      "en": "Some modules switch on with LOW, not HIGH. If it works backwards, flip your code."
+    },
+    {
+      "en": "Powering a pump from the Uno's 5V. The pump needs its own battery."
+    }
+  ],
+  "codeExample": "const int RELAY = 7;\n\nvoid setup() {\n  pinMode(RELAY, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(RELAY, HIGH);  // pump on (6 V battery circuit)\n  delay(3000);\n  digitalWrite(RELAY, LOW);   // pump off\n  delay(10000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 250,
+  "flagged": true,
+  "tryIt": {
+    "kind": "digital",
+    "control": {
+      "en": "Pin 7",
+      "ur": "پن 7"
+    },
+    "readingLabel": "digitalWrite(7, …)",
+    "onValue": "HIGH",
+    "offValue": "LOW",
+    "onLabel": {
+      "en": "Switch closed: pump on",
+      "ur": "سوئچ بند: پمپ آن"
+    },
+    "offLabel": {
+      "en": "Switch open: pump off",
+      "ur": "سوئچ کھلا: پمپ بند"
+    },
+    "visual": "relay"
+  }
+}

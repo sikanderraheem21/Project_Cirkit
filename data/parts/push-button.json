@@ -1,0 +1,79 @@
+{
+  "slug": "push-button",
+  "name": {
+    "en": "Push button",
+    "ur": "پُش بٹن"
+  },
+  "category": "inputs",
+  "level": "beginner",
+  "job": {
+    "en": "Lets a person tell the project to do something.",
+    "ur": "انسان کو پروجیکٹ کو حکم دینے دیتا ہے۔"
+  },
+  "description": {
+    "en": "A switch that connects while you press it. Use the Uno's built-in pull-up resistor (INPUT_PULLUP): the pin reads HIGH normally and LOW while the button is pressed."
+  },
+  "image": "/parts/push-button.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "Leg 1",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin."
+      }
+    },
+    {
+      "id": "2",
+      "label": "Leg 2",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 0,
+    "max": 12
+  },
+  "wokwiElement": "wokwi-pushbutton",
+  "simModel": "button",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Forgetting INPUT_PULLUP. Without it, the pin 'floats' and reads random values."
+    },
+    {
+      "en": "Expecting HIGH when pressed. With INPUT_PULLUP, pressed means LOW."
+    },
+    {
+      "en": "Putting the button across the wrong legs. The 4 legs are joined in pairs; use legs on opposite corners."
+    }
+  ],
+  "codeExample": "const int BUTTON = 2;\nconst int LED = 8;\n\nvoid setup() {\n  pinMode(BUTTON, INPUT_PULLUP);\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON) == LOW) {  // pressed\n    digitalWrite(LED, HIGH);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n}",
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old keyboards, toys and appliances"
+  },
+  "typicalCostPkr": 15,
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "control": {
+      "en": "Press the button",
+      "ur": "بٹن دبائیں"
+    },
+    "readingLabel": "digitalRead(2)",
+    "onValue": "LOW",
+    "offValue": "HIGH",
+    "onLabel": {
+      "en": "Pressed",
+      "ur": "دبا ہوا"
+    },
+    "offLabel": {
+      "en": "Not pressed",
+      "ur": "نہیں دبا"
+    },
+    "visual": "button"
+  }
+}

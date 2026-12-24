@@ -1,0 +1,109 @@
+{
+  "slug": "servo-sg90",
+  "name": {
+    "en": "Servo motor (SG90)",
+    "ur": "سروو موٹر (SG90)"
+  },
+  "category": "motors",
+  "level": "beginner",
+  "job": {
+    "en": "Turns an arm to an exact angle, 0° to 180°.",
+    "ur": "بازو کو بالکل صحیح زاویے پر گھماتا ہے۔"
+  },
+  "description": {
+    "en": "A small motor with a gearbox and a built-in controller. Tell it an angle with the Servo library and it moves there and holds. Good for flags, pointers, small gates and locks. It has its own driver inside, so the signal wire can go straight to a pin."
+  },
+  "image": "/parts/servo-sg90.svg",
+  "pins": [
+    {
+      "id": "GND",
+      "label": "Brown (GND)",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "V+",
+      "label": "Red (5V)",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      },
+      "voltage": 5
+    },
+    {
+      "id": "SIG",
+      "label": "Orange (signal)",
+      "type": "pwm",
+      "description": {
+        "en": "Connect to a PWM pin (~), e.g. D9."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 4.8,
+    "max": 6
+  },
+  "wokwiElement": "wokwi-servo",
+  "simModel": "servo",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Running more than one servo from the Uno's 5V. Use a separate 4×AA battery pack (with grounds joined)."
+    },
+    {
+      "en": "Forcing the arm by hand. That strips the plastic gears."
+    }
+  ],
+  "codeExample": "#include <Servo.h>\n\nServo arm;\n\nvoid setup() {\n  arm.attach(9);\n}\n\nvoid loop() {\n  arm.write(0);    // degrees\n  delay(1000);\n  arm.write(90);\n  delay(1000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 400,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Angle",
+      "ur": "زاویہ"
+    },
+    "readingLabel": "arm.write()",
+    "min": 0,
+    "max": 180,
+    "step": 1,
+    "initial": 90,
+    "unit": "°",
+    "minLabel": {
+      "en": "0°"
+    },
+    "maxLabel": {
+      "en": "180°"
+    },
+    "ranges": [
+      {
+        "max": 60,
+        "label": {
+          "en": "Left",
+          "ur": "بائیں"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 120,
+        "label": {
+          "en": "Middle",
+          "ur": "درمیان"
+        },
+        "tone": "neutral"
+      },
+      {
+        "max": 180,
+        "label": {
+          "en": "Right",
+          "ur": "دائیں"
+        },
+        "tone": "success"
+      }
+    ],
+    "visual": "servo"
+  }
+}

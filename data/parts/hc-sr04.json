@@ -1,0 +1,118 @@
+{
+  "slug": "hc-sr04",
+  "name": {
+    "en": "Ultrasonic distance sensor (HC-SR04)",
+    "ur": "الٹراسونک فاصلہ سینسر (HC-SR04)"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Measures distance with sound, like a bat.",
+    "ur": "آواز سے فاصلہ ناپتا ہے، چمگادڑ کی طرح۔"
+  },
+  "description": {
+    "en": "Sends out a sound too high for people to hear and times how long the echo takes to come back. Measures 2 cm to about 4 m. Use it for tank water levels from above, parking helpers, or counting people at a door."
+  },
+  "image": "/parts/hc-sr04.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "TRIG",
+      "label": "TRIG",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin. A short pulse starts a measurement."
+      }
+    },
+    {
+      "id": "ECHO",
+      "label": "ECHO",
+      "type": "digital",
+      "description": {
+        "en": "Connect to a digital pin. Stays HIGH for as long as the echo took."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 4.5,
+    "max": 5.5
+  },
+  "wokwiElement": "wokwi-hc-sr04",
+  "simModel": "ultrasonic",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Mixing up TRIG and ECHO. TRIG is an output from the Uno, ECHO is an input."
+    },
+    {
+      "en": "Pointing it at soft or angled surfaces. Cloth and slopes absorb or bounce the sound away."
+    }
+  ],
+  "codeExample": "const int TRIG = 9;\nconst int ECHO = 10;\n\nvoid setup() {\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n\n  long time = pulseIn(ECHO, HIGH);\n  int cm = time / 58;  // sound speed\n  Serial.println(cm);\n  delay(500);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 300,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Distance to object",
+      "ur": "چیز تک فاصلہ"
+    },
+    "readingLabel": "cm",
+    "min": 2,
+    "max": 200,
+    "step": 1,
+    "initial": 80,
+    "unit": "cm",
+    "minLabel": {
+      "en": "Near",
+      "ur": "قریب"
+    },
+    "maxLabel": {
+      "en": "Far",
+      "ur": "دور"
+    },
+    "ranges": [
+      {
+        "max": 20,
+        "label": {
+          "en": "Very close!",
+          "ur": "بہت قریب!"
+        },
+        "tone": "warn"
+      },
+      {
+        "max": 100,
+        "label": {
+          "en": "Nearby",
+          "ur": "قریب"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 200,
+        "label": {
+          "en": "Far away",
+          "ur": "دور"
+        },
+        "tone": "success"
+      }
+    ],
+    "visual": "none"
+  }
+}

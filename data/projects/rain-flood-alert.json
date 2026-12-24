@@ -1,0 +1,38 @@
+{
+  "slug": "rain-flood-alert",
+  "title": { "en": "Rain and Street Flood Alert", "ur": "بارش اور گلی میں سیلاب کا الرٹ" },
+  "problem": {
+    "en": "In the monsoon our street floods quickly, and families don't get time to move things up.",
+    "ur": "مون سون میں ہماری گلی جلدی پانی سے بھر جاتی ہے اور گھر والوں کو سامان اوپر رکھنے کا وقت نہیں ملتا۔"
+  },
+  "impactTag": "safety",
+  "level": "beginner",
+  "timeMinutes": 75,
+  "partSlugs": [
+    "arduino-uno",
+    "water-level-sensor",
+    "led-green",
+    "led-red",
+    "resistor",
+    "piezo-buzzer",
+    "breadboard",
+    "jumper-wires"
+  ],
+  "howItWorks": {
+    "sense": {
+      "en": "A water sensor at the doorstep feels rising water.",
+      "ur": "دروازے پر لگا سینسر بڑھتا پانی محسوس کرتا ہے۔"
+    },
+    "decide": {
+      "en": "The Uno sorts the level into safe, rising or danger.",
+      "ur": "Uno سطح کو محفوظ، بڑھتا یا خطرہ میں بانٹتا ہے۔"
+    },
+    "alert": {
+      "en": "Green, then red light, and a loud beep for danger.",
+      "ur": "سبز، پھر سرخ روشنی، اور خطرے پر تیز بیپ۔"
+    }
+  },
+  "referenceCircuit": null,
+  "referenceCode": null,
+  "testScenarios": []
+}

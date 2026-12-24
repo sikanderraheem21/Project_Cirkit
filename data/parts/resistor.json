@@ -1,0 +1,61 @@
+{
+  "slug": "resistor",
+  "name": {
+    "en": "Resistor",
+    "ur": "ریزسٹر"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Limits current so LEDs and pins stay safe.",
+    "ur": "کرنٹ کو محدود کرتا ہے تاکہ LED اور پن محفوظ رہیں۔"
+  },
+  "description": {
+    "en": "A resistor slows down the flow of current. Its value is in ohms (Ω) and shown by coloured bands. In Cirkit's kits: 220 Ω (red-red-brown) for LEDs, and 10 kΩ (brown-black-orange) for buttons and light sensors. It works either way round."
+  },
+  "image": "/parts/resistor.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "Leg 1",
+      "type": "passive",
+      "description": {
+        "en": "Either leg."
+      }
+    },
+    {
+      "id": "2",
+      "label": "Leg 2",
+      "type": "passive",
+      "description": {
+        "en": "Either leg."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": "wokwi-resistor",
+  "simModel": "resistor",
+  "defaultProps": {
+    "ohms": 220
+  },
+  "beginnerMistakes": [
+    {
+      "en": "Mixing up 220 Ω and 10 kΩ. With 10 kΩ an LED is so dim it looks off."
+    },
+    {
+      "en": "Placing it in the same breadboard row as the LED's other leg, so it is skipped."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Almost any broken electronic board"
+  },
+  "typicalCostPkr": 2,
+  "flagged": false,
+  "tryIt": {
+    "kind": "ohms",
+    "values": [47, 100, 220, 330, 1000, 10000],
+    "initial": 220
+  }
+}

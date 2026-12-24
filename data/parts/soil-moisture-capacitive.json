@@ -1,0 +1,105 @@
+{
+  "slug": "soil-moisture-capacitive",
+  "name": {
+    "en": "Soil moisture sensor",
+    "ur": "مٹی کی نمی کا سینسر"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Tells you if the soil is wet or dry.",
+    "ur": "بتاتا ہے کہ مٹی گیلی ہے یا خشک۔"
+  },
+  "description": {
+    "en": "A capacitive probe you push into the soil. It gives a lower number when the soil is wet and a higher number when it is dry. Capacitive sensors don't rust like the cheaper two-prong ones, so they last much longer."
+  },
+  "image": "/parts/soil-moisture-capacitive.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      },
+      "voltage": 5
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "AOUT",
+      "label": "AOUT",
+      "type": "analog",
+      "description": {
+        "en": "Analog output. Connect to A0–A5."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3.3,
+    "max": 5.5
+  },
+  "wokwiElement": null,
+  "simModel": "analog-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Pushing it in past the white line. The electronics at the top must stay dry."
+    },
+    {
+      "en": "Using someone else's threshold. Test your own soil wet and dry, then pick a number in between."
+    },
+    {
+      "en": "Connecting AOUT to a digital pin. It needs an analog pin (A0–A5)."
+    }
+  ],
+  "codeExample": "const int SENSOR = A0;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    Serial.println(\"Water me!\");\n  }\n  delay(1000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 350,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Soil wetness",
+      "ur": "مٹی کی نمی"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 250,
+    "max": 750,
+    "step": 1,
+    "initial": 350,
+    "minLabel": {
+      "en": "Wet",
+      "ur": "گیلی"
+    },
+    "maxLabel": {
+      "en": "Dry",
+      "ur": "خشک"
+    },
+    "ranges": [
+      {
+        "max": 520,
+        "label": {
+          "en": "Wet: plant is happy",
+          "ur": "گیلی: پودا خوش ہے"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 750,
+        "label": {
+          "en": "Dry: water me!",
+          "ur": "خشک: پانی دو!"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

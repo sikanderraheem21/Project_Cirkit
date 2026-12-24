@@ -1,0 +1,96 @@
+{
+  "slug": "ldr",
+  "name": {
+    "en": "Light sensor (LDR)",
+    "ur": "روشنی کا سینسر (LDR)"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Senses how bright or dark it is.",
+    "ur": "روشنی یا اندھیرے کو محسوس کرتا ہے۔"
+  },
+  "description": {
+    "en": "A light-dependent resistor: its resistance drops in bright light. Pair it with a 10 kΩ resistor to make a voltage divider, and the Uno reads a number that goes up as it gets brighter. Used in automatic night lights."
+  },
+  "image": "/parts/ldr.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "Leg 1",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "2",
+      "label": "Leg 2",
+      "type": "analog",
+      "description": {
+        "en": "Connect to an analog pin, and to GND through a 10 kΩ resistor."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 0,
+    "max": 5
+  },
+  "wokwiElement": "wokwi-photoresistor-sensor",
+  "simModel": "analog-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Leaving out the 10 kΩ resistor. Without it the reading barely changes."
+    },
+    {
+      "en": "Testing with your hand too far away. Cover it completely to see 'dark'."
+    }
+  ],
+  "codeExample": "const int LIGHT = A0;\nconst int LED = 8;\nconst int DARK = 300;  // lower = darker\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  int light = analogRead(LIGHT);\n  digitalWrite(LED, light < DARK ? HIGH : LOW);\n  delay(200);\n}",
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Broken solar garden lights and street-light switches"
+  },
+  "typicalCostPkr": 20,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Brightness",
+      "ur": "روشنی"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 0,
+    "max": 1023,
+    "step": 1,
+    "initial": 650,
+    "minLabel": {
+      "en": "Dark",
+      "ur": "اندھیرا"
+    },
+    "maxLabel": {
+      "en": "Bright",
+      "ur": "روشن"
+    },
+    "ranges": [
+      {
+        "max": 299,
+        "label": {
+          "en": "Dark: night light on",
+          "ur": "اندھیرا: لائٹ آن"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 1023,
+        "label": {
+          "en": "Bright: night light off",
+          "ur": "روشن: لائٹ بند"
+        },
+        "tone": "success"
+      }
+    ],
+    "visual": "none"
+  }
+}

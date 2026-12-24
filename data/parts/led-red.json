@@ -1,0 +1,79 @@
+{
+  "slug": "led-red",
+  "name": {
+    "en": "Red LED",
+    "ur": "سرخ ایل ای ڈی"
+  },
+  "category": "outputs",
+  "level": "beginner",
+  "job": {
+    "en": "A small light. Great for alarms and warnings.",
+    "ur": "چھوٹی سی روشنی۔ الارم اور خبردار کرنے کے لیے۔"
+  },
+  "description": {
+    "en": "A light-emitting diode. Current only flows one way: in through the long leg (anode, +) and out through the short leg (cathode, −). It needs a resistor in series, or too much current flows and it burns out (and can damage the Uno pin)."
+  },
+  "image": "/parts/led-red.svg",
+  "pins": [
+    {
+      "id": "A",
+      "label": "Anode (+)",
+      "type": "digital",
+      "description": {
+        "en": "The long leg. Connect to the Uno pin, through a resistor."
+      },
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "C",
+      "label": "Cathode (−)",
+      "type": "ground",
+      "description": {
+        "en": "The short leg, next to the flat edge. Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 1.8,
+    "max": 2.4
+  },
+  "wokwiElement": "wokwi-led",
+  "simModel": "led",
+  "defaultProps": {
+    "color": "red"
+  },
+  "beginnerMistakes": [
+    {
+      "en": "No resistor. Always put a 220 Ω resistor in series with an LED."
+    },
+    {
+      "en": "Putting it in backwards. If it doesn't light, turn it around: long leg to the pin, short leg to GND."
+    }
+  ],
+  "codeExample": "const int LED = 8;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED, HIGH);  // light on\n  delay(1000);\n  digitalWrite(LED, LOW);   // light off\n  delay(1000);\n}",
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Broken toys, chargers and TV remotes (indicator lights)"
+  },
+  "typicalCostPkr": 10,
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "control": {
+      "en": "Pin 8",
+      "ur": "پن 8"
+    },
+    "readingLabel": "digitalWrite(8, …)",
+    "onValue": "HIGH",
+    "offValue": "LOW",
+    "onLabel": {
+      "en": "Light on",
+      "ur": "روشنی جل رہی ہے"
+    },
+    "offLabel": {
+      "en": "Light off",
+      "ur": "روشنی بند ہے"
+    },
+    "visual": "led-red"
+  }
+}

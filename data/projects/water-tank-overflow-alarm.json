@@ -1,0 +1,37 @@
+{
+  "slug": "water-tank-overflow-alarm",
+  "title": { "en": "Water Tank Overflow Alarm", "ur": "ٹینکی بھرنے کا الارم" },
+  "problem": {
+    "en": "The roof tank overflows every day when the motor is left on, and we waste a lot of water.",
+    "ur": "موٹر چلتی رہ جائے تو چھت کی ٹینکی روز بھر کر بہتی ہے اور بہت پانی ضائع ہوتا ہے۔"
+  },
+  "impactTag": "saves-water",
+  "level": "beginner",
+  "timeMinutes": 60,
+  "partSlugs": [
+    "arduino-uno",
+    "water-level-sensor",
+    "piezo-buzzer",
+    "led-red",
+    "resistor",
+    "breadboard",
+    "jumper-wires"
+  ],
+  "howItWorks": {
+    "sense": {
+      "en": "A water level sensor near the top of the tank feels the water.",
+      "ur": "ٹینکی کے اوپر لگا سینسر پانی محسوس کرتا ہے۔"
+    },
+    "decide": {
+      "en": "The Uno checks: has the water reached the sensor?",
+      "ur": "Uno دیکھتا ہے: کیا پانی سینسر تک پہنچ گیا؟"
+    },
+    "alert": {
+      "en": "The buzzer beeps and a light flashes: switch off the motor!",
+      "ur": "بزر بجتا ہے اور روشنی جلتی ہے: موٹر بند کریں!"
+    }
+  },
+  "referenceCircuit": null,
+  "referenceCode": null,
+  "testScenarios": []
+}

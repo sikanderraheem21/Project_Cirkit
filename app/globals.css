@@ -85,6 +85,12 @@
     line-height: 2.1;
   }
 
+  /* English shown inside an Urdu page (content not translated yet) keeps the Latin font. */
+  :lang(ur) [lang="en"] {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
   /* Code, pin labels and the serial monitor stay Latin even inside Urdu pages. */
   :lang(ur) :is(code, pre, kbd, .font-mono) {
     font-family: var(--font-mono);

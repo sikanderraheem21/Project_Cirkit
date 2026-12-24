@@ -43,6 +43,27 @@ volunteer mentors for anything unsure or safety-related.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
+- **Instant navigation** (Next 16.3+, `partialPrefetching`): never `await params` at the top of a page.
+  Render the shared frame, and read params in a child inside `<Suspense>` (see
+  `app/[locale]/library/[slug]/page.tsx`). Consequence: `notFound()` streams a not-found page with
+  `noindex` but HTTP 200 (documented behaviour).
+
+## Data and bundle rules
+
+- **Parts and starter projects**: `data/parts/*.json` and `data/projects/*.json` are the source of truth,
+  validated by Zod when `lib/parts` / `lib/projects` load (an invalid file fails the build). Pages read
+  them directly (static, offline-friendly); `pnpm db:seed` mirrors them into SQLite for the agents.
+  A new part needs: the JSON file, an import in `lib/parts/index.ts`, and an image in `public/parts/`.
+- Part images are a path in `image` (`/parts/<slug>.svg|png|jpg|webp`), so swapping an SVG for a photo
+  or a Wokwi drawing is a one-line change.
+- **Keep Zod out of client components.** Client code imports only Zod-free modules:
+  `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
+  and `import type` from schema files. Importing a value from a `*schema.ts` file adds ~30 KB gzipped.
+- First-load JS is ~200 KB gzipped, almost all framework baseline (React + Next + next-intl). Check
+  any new client dependency against the 200 KB budget.
+- Mixed Urdu + Latin runs (e.g. "20 mA") in `ur.json` are wrapped in Unicode isolates (U+2066 … U+2069)
+  so they keep their order in right-to-left text. English fallback text gets `lang="en" dir="ltr"`
+  via `components/ui/local-text.tsx`.
 
 ## Commands
 
@@ -59,5 +80,5 @@ pnpm format
 
 ## Milestones
 
-M0 setup ✅ · M1 parts library · M2 circuit editor + simulator · M3 code editor · M4 agent loop ·
+M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator · M3 code editor · M4 agent loop ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.

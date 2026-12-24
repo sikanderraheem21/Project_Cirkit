@@ -40,5 +40,89 @@
     "signatureTitle": "What do you want to build?",
     "signatureBody": "Only one card per screen gets the lime shadow: the most important one.",
     "logo": "Logo"
+  },
+  "library": {
+    "title": "Parts library",
+    "eyebrow": "Learn the parts",
+    "intro": "Every part here is checked by our team and safe for students. Tap one to see how it works and try it live.",
+    "searchLabel": "Search parts",
+    "searchPlaceholder": "Search: light, water, button…",
+    "filterLabel": "Filter by type",
+    "categories": {
+      "all": "All",
+      "boards": "Boards",
+      "sensors": "Sensors",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "motors": "Motors",
+      "displays": "Displays",
+      "passives": "Passives"
+    },
+    "count": "{count, plural, =0 {No parts} one {# part} other {# parts}}",
+    "noResults": "No parts match. Try a shorter word, or pick All.",
+    "clear": "Show all parts",
+    "clearSearch": "Clear search",
+    "inYourProject": "In your project",
+    "salvageable": "From e-waste",
+    "needsAdult": "Teacher approval",
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    }
+  },
+  "part": {
+    "backToLibrary": "All parts",
+    "tabs": {
+      "overview": "Overview",
+      "pinout": "Pinout",
+      "code": "Code example"
+    },
+    "tabsLabel": "About this part",
+    "whatItDoes": "What it does",
+    "voltage": "Works at",
+    "voltageValue": "{min} to {max} V",
+    "cost": "About",
+    "costValue": "Rs {amount}",
+    "salvageFrom": "Find it in",
+    "pin": "Pin",
+    "type": "Type",
+    "connect": "What to connect",
+    "pinTypes": {
+      "power": "Power",
+      "ground": "Ground",
+      "digital": "Digital",
+      "analog": "Analog",
+      "pwm": "PWM",
+      "i2c": "I²C",
+      "passive": "Leg"
+    },
+    "maxCurrent": "max {ma} mA",
+    "noCode": "This part has no code of its own. It just carries or holds connections.",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "mistakes": "Beginner mistakes",
+    "nextPart": "Got it, next part",
+    "adultNote": "This part needs a teacher's approval before a real build.",
+    "englishOnly": "Shown in English for now.",
+    "tryIt": {
+      "title": "Try it live",
+      "intro": "Move the slider to fake the real world and watch what the Uno would read.",
+      "introDigital": "Flip the pin and see what happens.",
+      "reading": "Reading",
+      "on": "On",
+      "off": "Off",
+      "resistorIntro": "Pick a resistor for a red LED on a 5 V pin. Which one keeps the pin safe?",
+      "resistance": "Resistor",
+      "current": "Current",
+      "currentValue": "{ma} mA",
+      "verdict": {
+        "too-dim": "Too dim: the LED will look off",
+        "safe": "Safe: 20 mA or less",
+        "warn": "Too much: over 20 mA strains the pin",
+        "block": "Danger: over 40 mA can burn the pin"
+      },
+      "simNote": "A simple preview. The full simulator runs your real code in the workspace."
+    }
   }
 }

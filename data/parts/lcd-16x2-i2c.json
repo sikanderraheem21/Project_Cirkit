@@ -1,0 +1,73 @@
+{
+  "slug": "lcd-16x2-i2c",
+  "name": {
+    "en": "16×2 LCD screen (I²C)",
+    "ur": "ایل سی ڈی اسکرین 16×2"
+  },
+  "category": "displays",
+  "level": "beginner",
+  "job": {
+    "en": "Shows words and numbers: 2 lines of 16 letters.",
+    "ur": "الفاظ اور نمبر دکھاتی ہے۔"
+  },
+  "description": {
+    "en": "A text screen with an I²C 'backpack', so it needs only 4 wires. Show sensor readings, messages and menus. Use the LiquidCrystal_I2C library. The small blue knob on the back sets the contrast."
+  },
+  "image": "/parts/lcd-16x2-i2c.svg",
+  "pins": [
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "SDA",
+      "label": "SDA",
+      "type": "i2c",
+      "description": {
+        "en": "Data. Connect to A4."
+      }
+    },
+    {
+      "id": "SCL",
+      "label": "SCL",
+      "type": "i2c",
+      "description": {
+        "en": "Clock. Connect to A5."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 4.5,
+    "max": 5.5
+  },
+  "wokwiElement": "wokwi-lcd1602",
+  "simModel": "lcd-i2c",
+  "defaultProps": {
+    "i2cAddress": "0x27"
+  },
+  "beginnerMistakes": [
+    {
+      "en": "Screen lights up but shows nothing. Turn the contrast knob on the back slowly."
+    },
+    {
+      "en": "Wrong address. Most are 0x27, some are 0x3F. Try the other one."
+    }
+  ],
+  "codeExample": "#include <LiquidCrystal_I2C.h>\n\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n\nvoid setup() {\n  lcd.init();\n  lcd.backlight();\n  lcd.print(\"Hello, Cirkit!\");\n}\n\nvoid loop() {\n  lcd.setCursor(0, 1);\n  lcd.print(millis() / 1000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 650,
+  "flagged": false,
+  "tryIt": null
+}

@@ -12,9 +12,10 @@ Cirkit helps young people turn their own ideas into working electronics projects
 
 A team of AI agents plans the project, picks parts, drafts the wiring and code, **tests the design in a simulator, finds and fixes bugs**, and checks safety. The student approves every step. When the AI is unsure, or the question is about safety, it hands the question to a verified **volunteer mentor**.
 
-Mission line: *"Education is a right, not a privilege. So is learning to build."*
+Mission line: _"Education is a right, not a privilege. So is learning to build."_
 
 ### Who it is for
+
 - **Primary users:** secondary school students in government and low-fee schools, in rural and low-income communities, with a focus on girls. Many share a phone or have no device or internet.
 - **Supporting users:**
   - **Teachers and local facilitators:** run group sessions, track progress, approve real-world builds. Not electronics experts.
@@ -23,15 +24,17 @@ Mission line: *"Education is a right, not a privilege. So is learning to build."
   - **Admins:** moderate content, verify mentors, manage the parts library.
 
 ### Barriers we remove (drives every product decision)
-| Barrier | Cirkit answer |
-|---|---|
-| No lab | Free virtual lab with an in-browser simulator |
-| No components | Shared class kits + Parts Bank of donated parts |
-| No specialist teacher | AI agents + volunteer mentors + teacher dashboard |
-| English-only material | English and Urdu (RTL), simple words |
+
+| Barrier                 | Cirkit answer                                                       |
+| ----------------------- | ------------------------------------------------------------------- |
+| No lab                  | Free virtual lab with an in-browser simulator                       |
+| No components           | Shared class kits + Parts Bank of donated parts                     |
+| No specialist teacher   | AI agents + volunteer mentors + teacher dashboard                   |
+| English-only material   | English and Urdu (RTL), simple words                                |
 | No device / no internet | Works on low-end phones, offline-first PWA, later "Cirkit in a Box" |
 
 ### How we'll be judged (keep these in mind)
+
 1. **Human-centred:** addresses a clear societal need
 2. **Innovative:** uses **agentic AI** in a novel way (our hook: agents that test and fix their own circuit in a simulator before a student spends money)
 3. **Actionable:** credible path to implementation
@@ -44,6 +47,7 @@ Mission line: *"Education is a right, not a privilege. So is learning to build."
 ## 2. Scope
 
 ### Hackathon MVP (build this first)
+
 - One board: **Arduino Uno**
 - About **15 components** in a verified parts library
 - **5 starter projects** based on local problems
@@ -53,6 +57,7 @@ Mission line: *"Education is a right, not a privilege. So is learning to build."
 - A **demo mode** that works without internet (see section 9)
 
 ### Later (design the data model and code so these fit, but don't build yet)
+
 - Parts Bank (donate, browse, request kits, matching agent)
 - "Cirkit in a Box" offline deployment on a Raspberry Pi with sync
 - Live group mentor sessions
@@ -65,24 +70,24 @@ Mission line: *"Education is a right, not a privilege. So is learning to build."
 
 Prefer lightweight choices: the app must run on low-end Android phones and on a Raspberry Pi.
 
-| Area | Choice | Notes |
-|---|---|---|
-| Framework | **Next.js (App Router) + TypeScript (strict)** | One codebase for the cloud and the box |
-| Styling | **Tailwind CSS** with design tokens from section 6 | Define tokens in `tailwind.config.ts` and CSS variables |
-| UI primitives | Radix UI (or shadcn/ui built on Radix) | Accessible tabs, dialogs, toggles |
-| Icons | **lucide-react** | Never emoji as icons |
-| State | Zustand | Circuit editor and simulator state |
-| Validation | Zod | Every API input and every LLM output |
-| Database | **Prisma + SQLite** for MVP and the box; PostgreSQL for the cloud later | Same Prisma schema |
-| Auth | Auth.js (NextAuth): email/phone + password, Google | Role-based access |
-| i18n | next-intl | `en` and `ur`; Urdu is RTL, font Noto Nastaliq Urdu |
-| Code editor | **CodeMirror 6** | Lighter than Monaco on low-end phones |
-| Simulator | **avr8js** (runs the compiled Arduino program) + **@wokwi/elements** (visual parts) | Run avr8js in a **Web Worker** in the browser; also runnable headless in Node for the Test Agent |
-| Compiler | **arduino-cli** in a Docker container behind `/api/compile` | `arduino-cli compile --fqbn arduino:avr:uno`; returns `.hex`; cache by code hash |
-| AI | **Anthropic Claude API with tool use** | Model IDs in env vars (e.g. `claude-sonnet-5-5` for planning/design, `claude-haiku-5-5` for tutor hints) |
-| Offline | PWA with Serwist (or next-pwa) | Cache app shell, parts library, lessons, starter projects |
-| Testing | Vitest (unit), Playwright (e2e) | |
-| Deployment | Docker Compose (app + compiler); Vercel/Fly/Render for the cloud demo | |
+| Area          | Choice                                                                              | Notes                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Framework     | **Next.js (App Router) + TypeScript (strict)**                                      | One codebase for the cloud and the box                                                                   |
+| Styling       | **Tailwind CSS** with design tokens from section 6                                  | Define tokens in `tailwind.config.ts` and CSS variables                                                  |
+| UI primitives | Radix UI (or shadcn/ui built on Radix)                                              | Accessible tabs, dialogs, toggles                                                                        |
+| Icons         | **lucide-react**                                                                    | Never emoji as icons                                                                                     |
+| State         | Zustand                                                                             | Circuit editor and simulator state                                                                       |
+| Validation    | Zod                                                                                 | Every API input and every LLM output                                                                     |
+| Database      | **Prisma + SQLite** for MVP and the box; PostgreSQL for the cloud later             | Same Prisma schema                                                                                       |
+| Auth          | Auth.js (NextAuth): email/phone + password, Google                                  | Role-based access                                                                                        |
+| i18n          | next-intl                                                                           | `en` and `ur`; Urdu is RTL, font Noto Nastaliq Urdu                                                      |
+| Code editor   | **CodeMirror 6**                                                                    | Lighter than Monaco on low-end phones                                                                    |
+| Simulator     | **avr8js** (runs the compiled Arduino program) + **@wokwi/elements** (visual parts) | Run avr8js in a **Web Worker** in the browser; also runnable headless in Node for the Test Agent         |
+| Compiler      | **arduino-cli** in a Docker container behind `/api/compile`                         | `arduino-cli compile --fqbn arduino:avr:uno`; returns `.hex`; cache by code hash                         |
+| AI            | **Anthropic Claude API with tool use**                                              | Model IDs in env vars (e.g. `claude-sonnet-5-5` for planning/design, `claude-haiku-5-5` for tutor hints) |
+| Offline       | PWA with Serwist (or next-pwa)                                                      | Cache app shell, parts library, lessons, starter projects                                                |
+| Testing       | Vitest (unit), Playwright (e2e)                                                     |                                                                                                          |
+| Deployment    | Docker Compose (app + compiler); Vercel/Fly/Render for the cloud demo               |                                                                                                          |
 
 Check licences of avr8js and @wokwi/elements before shipping and note them in the README.
 
@@ -119,9 +124,11 @@ Check licences of avr8js and @wokwi/elements before shipping and note them in th
 ```
 
 ### Cirkit in a Box (later, but keep it possible)
+
 Same Docker Compose stack on a Raspberry Pi: app + compiler + SQLite, served over the box's own Wi-Fi hotspot. Without internet, the simulator, lessons, parts library and **pre-generated, pre-tested project plans** all work. When online, a sync worker uploads projects, questions and metrics, and downloads mentor answers, new projects and agent-generated plans. So: use UUIDs for all IDs, `createdAt`/`updatedAt` on every row, soft deletes, and an outbox table for changes made offline.
 
 ### Key rules
+
 - **The Claude API key never reaches the browser.** All LLM calls go through the server.
 - **Deterministic code does safety checks.** The LLM can explain safety but is never the only check.
 - **LLM outputs are validated with Zod** against strict schemas; invalid output means retry, then fail gracefully.
@@ -132,18 +139,20 @@ Same Docker Compose stack on a Raspberry Pi: app + compiler + SQLite, served ove
 ## 5. The AI agent system (the core feature)
 
 ### Agents
-| Agent | Job | Tools it can call |
-|---|---|---|
-| **Planner** | Turn the idea into 2–4 clear requirements, at the student's level; reject unsafe ideas politely | `search_starter_projects` |
-| **Parts** | Choose parts **only from the verified library**; prefer cheap, local, donated or salvageable parts | `search_parts`, `get_part` |
-| **Design** | Draft the circuit netlist and the Arduino code | `get_part` (pin data), `create_circuit`, `write_code` |
-| **Test** | Compile, run test scenarios in the simulator, read results, diagnose failures, propose a fix, re-test (max 3 fix attempts) | `compile_code`, `run_simulation`, `diff_circuit` |
-| **Safety** | Run the deterministic checker, explain results in simple words, block unsafe designs | `check_circuit_safety` |
-| **Tutor** | Explain steps in simple English or Urdu; in **Guide me** mode give hints only, never the full answer | `get_part`, `get_project_state` |
-| **Escalation** | Decide when to hand over to a human mentor and package context | `create_escalation` |
-| **Matching** (later) | Match Parts Bank donations to hub needs; suggest substitutes and trigger a re-test | `search_inventory`, `suggest_substitute` |
+
+| Agent                | Job                                                                                                                        | Tools it can call                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **Planner**          | Turn the idea into 2–4 clear requirements, at the student's level; reject unsafe ideas politely                            | `search_starter_projects`                             |
+| **Parts**            | Choose parts **only from the verified library**; prefer cheap, local, donated or salvageable parts                         | `search_parts`, `get_part`                            |
+| **Design**           | Draft the circuit netlist and the Arduino code                                                                             | `get_part` (pin data), `create_circuit`, `write_code` |
+| **Test**             | Compile, run test scenarios in the simulator, read results, diagnose failures, propose a fix, re-test (max 3 fix attempts) | `compile_code`, `run_simulation`, `diff_circuit`      |
+| **Safety**           | Run the deterministic checker, explain results in simple words, block unsafe designs                                       | `check_circuit_safety`                                |
+| **Tutor**            | Explain steps in simple English or Urdu; in **Guide me** mode give hints only, never the full answer                       | `get_part`, `get_project_state`                       |
+| **Escalation**       | Decide when to hand over to a human mentor and package context                                                             | `create_escalation`                                   |
+| **Matching** (later) | Match Parts Bank donations to hub needs; suggest substitutes and trigger a re-test                                         | `search_inventory`, `suggest_substitute`              |
 
 ### Orchestration loop (Build with me mode)
+
 ```
 idea → Planner → [student approves] → Parts → [approve] → Design → [approve]
      → Test: compile → run scenarios → pass? ──no──► diagnose → fix → re-test (≤3)
@@ -152,6 +161,7 @@ idea → Planner → [student approves] → Parts → [approve] → Design → [
      → Safety check (deterministic) → [student approves fix/result]
      → Teacher approval before "Build for real"
 ```
+
 - Every agent action is stored as an `AgentStep` (agent, action, input summary, output, status, timestamps, who approved). The Workspace shows this as an **activity log**.
 - **Approval gates:** the run pauses at each gate until the student clicks Approve. Real-world builds also need teacher approval.
 - **Guide me mode:** the student places parts and wires; the Design agent does not auto-wire. Test and Safety agents still run on the student's circuit and the Tutor gives hints.
@@ -160,25 +170,40 @@ idea → Planner → [student approves] → Parts → [approve] → Design → [
 - Agents **never** buy anything, message anyone outside the platform, or use unverified parts.
 
 ### Test scenarios (example for Thirsty Plant Alarm)
+
 ```json
 [
-  { "name": "Wet soil",  "inputs": { "A0": 350 }, "runMs": 3000, "expect": { "D8": "LOW",  "D9": "silent" } },
-  { "name": "Dry soil",  "inputs": { "A0": 600 }, "runMs": 3000, "expect": { "D8": "HIGH", "D9": "tone"   } }
+  {
+    "name": "Wet soil",
+    "inputs": { "A0": 350 },
+    "runMs": 3000,
+    "expect": { "D8": "LOW", "D9": "silent" }
+  },
+  {
+    "name": "Dry soil",
+    "inputs": { "A0": 600 },
+    "runMs": 3000,
+    "expect": { "D8": "HIGH", "D9": "tone" }
+  }
 ]
 ```
+
 The headless runner loads the `.hex` into avr8js, injects ADC values, records pin states and serial output, and returns a structured result the Test agent can reason about.
 
 ### Deterministic safety checker (`/lib/safety`)
+
 Rules for the MVP (all from part data in the library, not from the LLM):
+
 - Supply must be **low voltage DC** (USB 5 V or batteries ≤ 9 V). Anything mains (220 V AC) → **block**.
 - Every LED has a series resistor; estimated current per pin ≤ **20 mA** (warn above, block above 40 mA).
 - No direct short between 5V/VIN and GND.
 - Analog sensors on analog pins (A0–A5).
 - Parts used outside their rated voltage → block.
 - Motors and relays need a driver/module, not a direct pin.
-Return `{ status: "pass" | "warn" | "block", issues: [{ rule, message, componentIds }] }`.
+  Return `{ status: "pass" | "warn" | "block", issues: [{ rule, message, componentIds }] }`.
 
 ### Demo bug (scripted, for the pitch)
+
 In demo mode, the Design agent's first draft puts the LED wire on **D7** while the code uses **D8**. The Test agent's "Dry soil" scenario fails, it diagnoses the mismatch, moves the wire to D8, re-tests and both scenarios pass. The UI then shows **"Approve the fix?"**
 
 ---
@@ -188,44 +213,49 @@ In demo mode, the Design agent's first draft puts the LED wire on **D7** while t
 Look and feel: a clean "lab bench" style. Warm off-white paper, near-black ink, **one electric-lime accent**. The workspace is dark for focus. No gradients, no emoji, no glossy "AI" effects. It must look good and stay fast on a cheap phone.
 
 ### Colours
+
 **Light UI**
-| Token | Hex | Use |
-|---|---|---|
-| `ink` | `#15181B` | Primary text, primary buttons, dark cards |
-| `paper` | `#F3F4F1` | Page background |
-| `surface` | `#FFFFFF` | Cards, inputs |
-| `line` | `#DADDD8` | Borders |
-| `line-soft` | `#E6E8E4` | Table rows, dividers |
-| `border-input` | `#C9CDC7` | Input and chip borders |
-| `muted` | `#50565C` | Secondary text (passes AA on white) |
-| `lime` | `#C8F04A` | Accent **fills only** (buttons, badges, progress, hard shadow). Never as text on white. |
-| `lime-tint` | `#EEF8D4` | Selected states, success backgrounds |
-| `copper` | `#B8430A` | Accent text: eyebrows, "Learn it" links |
-| `info-fg / info-bg` | `#1D4F91 / #E3F0FF` | Info chips |
-| `warn-fg / warn-bg` | `#8A3208 / #FDE7D9` | Warnings, safety |
-| `success-fg / success-bg` | `#3E5A06 / #EEF8D4` | Passed, approved |
-| `focus` | `#2563EB` | Focus ring (2px, 2px offset) |
+
+| Token                     | Hex                 | Use                                                                                     |
+| ------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| `ink`                     | `#15181B`           | Primary text, primary buttons, dark cards                                               |
+| `paper`                   | `#F3F4F1`           | Page background                                                                         |
+| `surface`                 | `#FFFFFF`           | Cards, inputs                                                                           |
+| `line`                    | `#DADDD8`           | Borders                                                                                 |
+| `line-soft`               | `#E6E8E4`           | Table rows, dividers                                                                    |
+| `border-input`            | `#C9CDC7`           | Input and chip borders                                                                  |
+| `muted`                   | `#50565C`           | Secondary text (passes AA on white)                                                     |
+| `lime`                    | `#C8F04A`           | Accent **fills only** (buttons, badges, progress, hard shadow). Never as text on white. |
+| `lime-tint`               | `#EEF8D4`           | Selected states, success backgrounds                                                    |
+| `copper`                  | `#B8430A`           | Accent text: eyebrows, "Learn it" links                                                 |
+| `info-fg / info-bg`       | `#1D4F91 / #E3F0FF` | Info chips                                                                              |
+| `warn-fg / warn-bg`       | `#8A3208 / #FDE7D9` | Warnings, safety                                                                        |
+| `success-fg / success-bg` | `#3E5A06 / #EEF8D4` | Passed, approved                                                                        |
+| `focus`                   | `#2563EB`           | Focus ring (2px, 2px offset)                                                            |
 
 **Dark workspace**
-| Token | Hex |
-|---|---|
-| `ws-bg` | `#0C0F0D` |
-| `ws-panel` | `#111412` |
-| `ws-panel-2` | `#1A1F1C` |
-| `ws-line` | `#2C332F` |
-| `ws-text` | `#E8ECE9` |
-| `ws-muted` | `#9AA49E` |
-| Code: keyword / function / number / comment | `#5AA9FF` / `#C8F04A` / `#F08A4B` / `#8A958F` |
+
+| Token                                          | Hex                                                       |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `ws-bg`                                        | `#0C0F0D`                                                 |
+| `ws-panel`                                     | `#111412`                                                 |
+| `ws-panel-2`                                   | `#1A1F1C`                                                 |
+| `ws-line`                                      | `#2C332F`                                                 |
+| `ws-text`                                      | `#E8ECE9`                                                 |
+| `ws-muted`                                     | `#9AA49E`                                                 |
+| Code: keyword / function / number / comment    | `#5AA9FF` / `#C8F04A` / `#F08A4B` / `#8A958F`             |
 | Wires: signal / power / data / analog / ground | `#C8F04A` / `#F08A4B` / `#5AA9FF` / `#B794F6` / `#7E8A83` |
-| LED on / off | `#FF6B57` / `#5A2A24` |
+| LED on / off                                   | `#FF6B57` / `#5A2A24`                                     |
 
 ### Typography (Google Fonts)
+
 - **Space Grotesk** 600: headings (H1 44–56 px, tracking -0.02em; H2 22–30 px)
 - **Inter** 400/500/600: body (15–18 px, line-height 1.5)
 - **JetBrains Mono** 400/500: eyebrows (12–13 px, UPPERCASE, letter-spacing 0.06em), pin labels, code, serial monitor
 - **Noto Nastaliq Urdu**: all Urdu text; add `dir="rtl"` and extra line-height
 
 ### Components and patterns
+
 - Radius: 8 px (inputs, small buttons), 10 px (buttons), 14–16 px (cards); pills 999 px.
 - **Signature card:** 2 px `ink` border + hard shadow `6px 6px 0 #C8F04A`. Use only for the one most important card on a screen (idea prompt, "Try it live", "Ready to build" approval).
 - **Primary button:** `ink` background, white text, lime arrow icon. **Accent button:** `lime` background, `ink` text. **Secondary:** 1 px `ink` outline.
@@ -283,6 +313,7 @@ Use UUID string IDs, `createdAt`, `updatedAt`, `deletedAt?` on everything.
 - Later: `Hub`, `Donation`, `InventoryItem`, `SyncOutbox`
 
 ### Netlist format
+
 ```json
 {
   "board": "arduino-uno",
@@ -314,6 +345,7 @@ Use UUID string IDs, `createdAt`, `updatedAt`, `deletedAt?` on everything.
 - **Honest limits:** show "Simulation isn't reality. Test real builds with an adult" before Build for real.
 
 ### Demo mode
+
 `DEMO_MODE=true` replays recorded agent outputs (fixtures in `/fixtures/demo/`) for the Thirsty Plant Alarm, including the D7 → D8 bug fix, so the pitch works with no internet and no API cost. The simulator and compiler still run for real.
 
 ---
@@ -327,6 +359,7 @@ Use UUID string IDs, `createdAt`, `updatedAt`, `deletedAt?` on everything.
 5. **Automatic Night Light** (Beginner, LDR + LED)
 
 Reference code for the Thirsty Plant Alarm:
+
 ```cpp
 // Thirsty Plant Alarm
 const int SENSOR = A0;
@@ -391,15 +424,15 @@ cirkit/
 
 ## 12. Build order (milestones with acceptance criteria)
 
-**M0. Setup:** Next.js + TS strict + Tailwind tokens + ESLint/Prettier + Prisma/SQLite + next-intl (en/ur with RTL) + Vitest/Playwright + Docker Compose. *Done when:* app runs, a token demo page shows colours/typography, Urdu toggle flips direction.
+**M0. Setup:** Next.js + TS strict + Tailwind tokens + ESLint/Prettier + Prisma/SQLite + next-intl (en/ur with RTL) + Vitest/Playwright + Docker Compose. _Done when:_ app runs, a token demo page shows colours/typography, Urdu toggle flips direction.
 
-**M1. Parts library and component pages:** seed ~15 parts, library grid with filters and search, component page with tabs and a working "Try it live" slider. *Done when:* all parts render on a 360 px screen.
+**M1. Parts library and component pages:** seed ~15 parts, library grid with filters and search, component page with tabs and a working "Try it live" slider. _Done when:_ all parts render on a 360 px screen.
 
-**M2. Circuit editor and simulator:** place parts, draw wires, save netlist; compile service; run avr8js in a Web Worker; LED/buzzer react; input sliders inject ADC values; serial monitor. *Done when:* the reference Thirsty Plant Alarm runs and the LED lights only when the slider is set to dry.
+**M2. Circuit editor and simulator:** place parts, draw wires, save netlist; compile service; run avr8js in a Web Worker; LED/buzzer react; input sliders inject ADC values; serial monitor. _Done when:_ the reference Thirsty Plant Alarm runs and the LED lights only when the slider is set to dry.
 
 **M3. Code editor:** CodeMirror with Arduino syntax highlighting, compile errors shown inline, "Explain this code" via Tutor.
 
-**M4. Agent loop (most important):** orchestrator, tools, Zod schemas, SSE streaming, activity log UI, approval gates, headless test runner, D7→D8 demo fix. *Done when:* from an idea string, the agents produce a passing, approved project, live and in demo mode.
+**M4. Agent loop (most important):** orchestrator, tools, Zod schemas, SSE streaming, activity log UI, approval gates, headless test runner, D7→D8 demo fix. _Done when:_ from an idea string, the agents produce a passing, approved project, live and in demo mode.
 
 **M5. Safety:** deterministic checker wired into the Test/Safety step and the circuit check panel; mains and missing-resistor cases blocked or warned with unit tests.
 
@@ -423,5 +456,5 @@ Later: Parts Bank, box sync, 3D view.
 - Write unit tests for the safety checker, redaction, netlist utilities and agent tool handlers.
 - Keep secrets in `.env` (`ANTHROPIC_API_KEY`, `AGENT_MODEL_MAIN`, `AGENT_MODEL_FAST`, `DATABASE_URL`, `COMPILER_URL`, `DEMO_MODE`, `AUTH_SECRET`). Provide `.env.example`.
 - Commit in small steps with clear messages.
-- Keep the student experience simple: short sentences, no jargon, friendly tone, and always explain *why*.
+- Keep the student experience simple: short sentences, no jargon, friendly tone, and always explain _why_.
 - When unsure about a product decision, ask us instead of guessing.

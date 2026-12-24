@@ -1,0 +1,112 @@
+{
+  "slug": "potentiometer",
+  "name": {
+    "en": "Potentiometer",
+    "ur": "پوٹینشیومیٹر"
+  },
+  "category": "inputs",
+  "level": "beginner",
+  "job": {
+    "en": "A knob. Turn it to set a level, like volume or a threshold.",
+    "ur": "ایک نوب۔ گھما کر سطح طے کریں۔"
+  },
+  "description": {
+    "en": "A knob that gives a voltage between 0 V and 5 V depending on how far you turn it. The Uno reads it as a number from 0 to 1023. Perfect for letting users adjust a setting, like how dry the soil must be before an alarm."
+  },
+  "image": "/parts/potentiometer.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "Left",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "SIG",
+      "label": "Middle (wiper)",
+      "type": "analog",
+      "description": {
+        "en": "Connect to an analog pin (A0–A5)."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "Right",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 0,
+    "max": 5
+  },
+  "wokwiElement": "wokwi-potentiometer",
+  "simModel": "potentiometer",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Connecting the middle leg to a digital pin. It needs an analog pin (A0–A5)."
+    },
+    {
+      "en": "Swapping the outer legs only reverses the direction. That's fine, not a fault."
+    }
+  ],
+  "codeExample": "const int KNOB = A0;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int level = analogRead(KNOB);  // 0 to 1023\n  Serial.println(level);\n  delay(200);\n}",
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old radios and speakers (volume knobs)"
+  },
+  "typicalCostPkr": 40,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Turn the knob",
+      "ur": "نوب گھمائیں"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 0,
+    "max": 1023,
+    "step": 1,
+    "initial": 512,
+    "minLabel": {
+      "en": "Left",
+      "ur": "بائیں"
+    },
+    "maxLabel": {
+      "en": "Right",
+      "ur": "دائیں"
+    },
+    "ranges": [
+      {
+        "max": 340,
+        "label": {
+          "en": "Low",
+          "ur": "کم"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 680,
+        "label": {
+          "en": "Middle",
+          "ur": "درمیان"
+        },
+        "tone": "neutral"
+      },
+      {
+        "max": 1023,
+        "label": {
+          "en": "High",
+          "ur": "زیادہ"
+        },
+        "tone": "success"
+      }
+    ],
+    "visual": "none"
+  }
+}

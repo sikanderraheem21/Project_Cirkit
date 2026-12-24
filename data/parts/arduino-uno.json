@@ -1,0 +1,276 @@
+{
+  "slug": "arduino-uno",
+  "name": {
+    "en": "Arduino Uno",
+    "ur": "آرڈوینو اونو"
+  },
+  "category": "boards",
+  "level": "beginner",
+  "job": {
+    "en": "The brain. Runs your code and reads and controls the other parts.",
+    "ur": "دماغ۔ آپ کا کوڈ چلاتا ہے اور باقی پرزوں کو کنٹرول کرتا ہے۔"
+  },
+  "description": {
+    "en": "A small computer board. You write a program on your laptop or phone, send it to the Uno, and it runs that program forever: reading sensors, deciding what to do, and switching things on and off. It runs on 5 V from a USB cable or a 9 V battery."
+  },
+  "image": "/parts/arduino-uno.svg",
+  "pins": [
+    {
+      "id": "5V",
+      "label": "5V",
+      "type": "power",
+      "description": {
+        "en": "5 volt output from USB or the regulator. Powers sensors and modules."
+      },
+      "voltage": 5
+    },
+    {
+      "id": "3V3",
+      "label": "3.3V",
+      "type": "power",
+      "description": {
+        "en": "3.3 volt output, max 50 mA."
+      },
+      "voltage": 3.3,
+      "maxCurrentMa": 50
+    },
+    {
+      "id": "VIN",
+      "label": "VIN",
+      "type": "power",
+      "description": {
+        "en": "Battery input, 7–12 V. Leave empty when using USB."
+      },
+      "voltage": 9
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Ground (0 V). Every circuit must connect back to GND."
+      }
+    },
+    {
+      "id": "D0",
+      "label": "D0 / RX",
+      "type": "digital",
+      "description": {
+        "en": "Used by USB serial. Avoid in projects."
+      },
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "D1",
+      "label": "D1 / TX",
+      "type": "digital",
+      "description": {
+        "en": "Used by USB serial. Avoid in projects."
+      },
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "D2",
+      "label": "D2",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin: on (HIGH) or off (LOW)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D3",
+      "label": "D3 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D4",
+      "label": "D4",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin: on (HIGH) or off (LOW)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D5",
+      "label": "D5 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D6",
+      "label": "D6 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D7",
+      "label": "D7",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin: on (HIGH) or off (LOW)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D8",
+      "label": "D8",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin: on (HIGH) or off (LOW)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D9",
+      "label": "D9 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D10",
+      "label": "D10 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D11",
+      "label": "D11 ~",
+      "type": "pwm",
+      "description": {
+        "en": "Digital pin that can also fade (PWM, marked ~)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D12",
+      "label": "D12",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin: on (HIGH) or off (LOW)."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "D13",
+      "label": "D13",
+      "type": "digital",
+      "description": {
+        "en": "Digital pin. Also drives the small on-board LED."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A0",
+      "label": "A0",
+      "type": "analog",
+      "description": {
+        "en": "Analog input: reads 0 to 1023."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A1",
+      "label": "A1",
+      "type": "analog",
+      "description": {
+        "en": "Analog input: reads 0 to 1023."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A2",
+      "label": "A2",
+      "type": "analog",
+      "description": {
+        "en": "Analog input: reads 0 to 1023."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A3",
+      "label": "A3",
+      "type": "analog",
+      "description": {
+        "en": "Analog input: reads 0 to 1023."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A4",
+      "label": "A4",
+      "type": "analog",
+      "description": {
+        "en": "Analog input (0–1023). Also I²C SDA."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    },
+    {
+      "id": "A5",
+      "label": "A5",
+      "type": "analog",
+      "description": {
+        "en": "Analog input (0–1023). Also I²C SCL."
+      },
+      "maxCurrentMa": 20,
+      "voltage": 5
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 12
+  },
+  "wokwiElement": "wokwi-arduino-uno",
+  "simModel": "board",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Pulling more than 20 mA from one pin. Always use a resistor with an LED, and a driver for motors."
+    },
+    {
+      "en": "Using pins D0 and D1 in a project. They are busy talking to your computer over USB."
+    },
+    {
+      "en": "Forgetting to connect the sensor's GND to the Uno's GND. Without a shared ground, readings are random."
+    }
+  ],
+  "codeExample": "// Blink the on-board LED (pin 13)\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);  // on\n  delay(500);\n  digitalWrite(13, LOW);   // off\n  delay(500);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 1800,
+  "flagged": false,
+  "tryIt": null
+}

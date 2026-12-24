@@ -1,0 +1,109 @@
+{
+  "slug": "water-level-sensor",
+  "name": {
+    "en": "Water level sensor",
+    "ur": "پانی کی سطح کا سینسر"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Senses how high water has risen.",
+    "ur": "پانی کتنا اوپر آیا، یہ محسوس کرتا ہے۔"
+  },
+  "description": {
+    "en": "A strip with exposed metal lines. The more of it is under water, the higher the reading. Good for tank-full alarms and rain or flood alerts. Power it only when reading (from a digital pin) so the lines corrode more slowly."
+  },
+  "image": "/parts/water-level-sensor.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+ (VCC)",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V, or to a digital pin to power it only when reading."
+      }
+    },
+    {
+      "id": "-",
+      "label": "− (GND)",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "S",
+      "label": "S (signal)",
+      "type": "analog",
+      "description": {
+        "en": "Analog output. Connect to A0–A5."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "analog-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Letting water touch the top part with the components. Only the striped area may get wet."
+    },
+    {
+      "en": "Leaving it powered all the time. It corrodes within weeks; switch its power from a digital pin."
+    }
+  ],
+  "codeExample": "const int LEVEL = A0;\nconst int FULL = 500;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int level = analogRead(LEVEL);\n  Serial.println(level);\n  if (level > FULL) {\n    Serial.println(\"Tank full!\");\n  }\n  delay(1000);\n}",
+  "salvageable": false,
+  "typicalCostPkr": 120,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Water height",
+      "ur": "پانی کی اونچائی"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 0,
+    "max": 700,
+    "step": 1,
+    "initial": 120,
+    "minLabel": {
+      "en": "Empty",
+      "ur": "خالی"
+    },
+    "maxLabel": {
+      "en": "Full",
+      "ur": "بھرا"
+    },
+    "ranges": [
+      {
+        "max": 100,
+        "label": {
+          "en": "Dry",
+          "ur": "خشک"
+        },
+        "tone": "neutral"
+      },
+      {
+        "max": 499,
+        "label": {
+          "en": "Filling",
+          "ur": "بھر رہا ہے"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 700,
+        "label": {
+          "en": "Full: alarm!",
+          "ur": "بھر گیا: الارم!"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

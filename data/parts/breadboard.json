@@ -1,0 +1,60 @@
+{
+  "slug": "breadboard",
+  "name": {
+    "en": "Breadboard",
+    "ur": "بریڈ بورڈ"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Connects parts without soldering. Push wires in, pull them out.",
+    "ur": "سولڈرنگ کے بغیر پرزے جوڑتا ہے۔"
+  },
+  "description": {
+    "en": "A plastic board full of holes with metal strips inside. Holes in the same short row (5 holes) are connected. The long rails along the sides are for power (+) and ground (−). You can build and change a circuit in minutes."
+  },
+  "image": "/parts/breadboard.svg",
+  "pins": [
+    {
+      "id": "RAIL+",
+      "label": "+ rail",
+      "type": "passive",
+      "description": {
+        "en": "Long strip along the side. Connect it to 5V."
+      }
+    },
+    {
+      "id": "RAIL-",
+      "label": "− rail",
+      "type": "passive",
+      "description": {
+        "en": "Long strip along the side. Connect it to GND."
+      }
+    },
+    {
+      "id": "ROW",
+      "label": "Row",
+      "type": "passive",
+      "description": {
+        "en": "5 holes in a short row are joined together."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Putting both legs of a part in the same row. They are then connected to each other, so the part does nothing."
+    },
+    {
+      "en": "On long breadboards, the side rails can be split in the middle. Check for a gap in the red/blue line."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "typicalCostPkr": 250,
+  "flagged": false,
+  "tryIt": null
+}
