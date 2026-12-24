@@ -274,6 +274,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   with a made-up username and password, never an email or phone; volunteers with email. No new dependency
   (Node's scrypt and a signed cookie, not Auth.js). `AUTH_SECRET` (32+ characters) is required in
   production. Guardian consent is deferred, so student accounts are for the pilot and demo only until it exists.
+- 2026-12-24 · Mentors (M7): a volunteer uploads an ID photo in the app and an admin verifies or rejects
+  it. The photo is stored on disk in `UPLOADS_DIR` (never `public/` or the database), with its metadata
+  stripped; only admins can open it, and it is deleted once the admin decides. No safeguarding course for
+  now: verified is enough to answer. A student must be signed in to ask a mentor. Admins are made by a
+  script, never by sign-up.
 - 2026-12-24 · Safety (M5): a circuit the checker blocks can still run in the simulator (it cannot hurt
   anyone, and seeing it teaches), but it is "not safe to build" until fixed; Build for real (not built yet) will
   need a pass. Too much voltage for a part is a block, too little is a warning. No `/api/safety` route: the lab
@@ -283,5 +288,10 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 
 Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
 
+- sikanderraheem21 · M7 mentor flow (FR-5.1, FR-5.2, FR-5.3, FR-5.5, FR-8.3, FR-8.6, messages for FR-8.4;
+  `lib/mentor/`, `app/api/mentor/`, `app/api/moderation/`, `app/[locale]/mentor/`, `app/[locale]/admin/`,
+  `components/mentor/`, `components/admin/`, the volunteer page, and `MentorProfile`, `Escalation`,
+  `Message`, `AiAnswerRating`, `Report` in `prisma/schema.prisma`, not `Listing`; `lib/moderation` is
+  only imported) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
