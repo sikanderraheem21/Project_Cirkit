@@ -892,6 +892,34 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   chip.position.y = mm(SOCKET_T);
   put(chip, CHIP, Math.PI);
 
+  // The parts that stand up from the board are real shapes on a cheap phone too: from close up
+  // a painted crystal or capacitor looks like a sticker. They sit on their painted footprints.
+  // Building them adds about 0.1 s to opening the 3D view on a slow phone (measured at phone
+  // size with Chrome's CPU slowed six times, development server, 2026-12-25).
+  put(tactButton(kit, { colour: "#a3231c" }).object, RESET);
+  put(crystal(kit, "16.000"), CRYSTAL);
+  for (const can of CANS) put(electrolytic(kit, { d: mm(5), lines: ["47", "25V"] }), can);
+  put(
+    smdChip(kit, {
+      pins: 32,
+      pitch: mm(0.8),
+      body: [mm(7), mm(7), mm(1)],
+      span: mm(9),
+      quad: true,
+      lines: ["ATMEL", "MEGA16U2", "AU 1819"],
+    }),
+    USB_CHIP,
+  );
+  put(soic(kit, 8, ["LMV", "358"]), OP_AMP);
+  put(
+    marked(kit, "regulator", [6.5, 3.5, 1.6], (ctx, w, d) => {
+      ctx.fillStyle = CHIP_INK;
+      write(ctx, "NCP1117", w / 2, d * 0.33, d * 0.3, { weight: 500 });
+      write(ctx, "ST50G", w / 2, d * 0.7, d * 0.3, { weight: 500 });
+    }),
+    REGULATOR,
+  );
+
   // The "L" light. Arduino's documentation, read 2026-12-25: "There is a built-in LED driven by
   // digital pin 13" (docs.arduino.cc, retired boards, Uno Rev3 with long pins: the same board
   // design), and the Blink example shows "an UNO board that has D13 as the LED_BUILTIN value"
@@ -958,31 +986,8 @@ export const buildUno: ModelBuilder = (kit, spec) => {
       ),
     );
 
-    put(tactButton(kit, { colour: "#a3231c" }).object, RESET);
-    put(crystal(kit, "16.000"), CRYSTAL);
-    for (const can of CANS) put(electrolytic(kit, { d: mm(5), lines: ["47", "25V"] }), can);
-    put(
-      smdChip(kit, {
-        pins: 32,
-        pitch: mm(0.8),
-        body: [mm(7), mm(7), mm(1)],
-        span: mm(9),
-        quad: true,
-        lines: ["ATMEL", "MEGA16U2", "AU 1819"],
-      }),
-      USB_CHIP,
-    );
-    put(soic(kit, 8, ["LMV", "358"]), OP_AMP);
     for (const [x, z, turn] of ICSP) put(pinHeader(kit, 3, { rows: 2 }).object, [x, z], turn);
 
-    put(
-      marked(kit, "regulator", [6.5, 3.5, 1.6], (ctx, w, d) => {
-        ctx.fillStyle = CHIP_INK;
-        write(ctx, "NCP1117", w / 2, d * 0.33, d * 0.3, { weight: 500 });
-        write(ctx, "ST50G", w / 2, d * 0.7, d * 0.3, { weight: 500 });
-      }),
-      REGULATOR,
-    );
     put(
       marked(kit, "diode", [4.3, 2.6, 2.2], (ctx, w, d) => {
         // The pale band marks the end the current leaves by.

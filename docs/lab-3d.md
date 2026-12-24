@@ -103,7 +103,8 @@ Only on `experiment/lab-3d-real`. No new package and no downloaded model, textur
 every shape is three.js geometry and every print is drawn on a canvas.
 
 - **Two tiers** (`pickTier` in `pipeline.ts`). A touch device, or one with four processor cores
-  or fewer, gets the plain picture ("low"): simpler shapes, no extra texture maps, one draw. The
+  or fewer, gets the plain picture ("low"): simpler shapes, no extra texture maps, one draw (the Uno
+  keeps its crystal, chips, regulator and capacitors as real shapes there too). The
   rest get the full picture ("high"). `?gfx=high` or `?gfx=low` on the link forces one.
 - **The full picture is developed like a photograph.** The scene is drawn in high dynamic range,
   soft darkness is added where surfaces meet, and while nothing moves 48 pictures are averaged:
@@ -230,6 +231,13 @@ no window).
   and 67 ms at worst with 13 parts.
 - Opening the 3D view with 13 parts, second visit: the canvas shows after 2.3 s on the full tier
   with one task of 660 ms, and after 1.4 s on the plain tier with one of 247 ms.
+- A slow phone, estimated: phone size (360 px, touch, so the plain tier) with Chrome's CPU slowed
+  six times, development server, second visit. The canvas shows after 3.9 s with the starter
+  project (longest task 0.7 s) and after 5.7 to 6.0 s with 13 parts (longest 0.8 to 0.9 s).
+  Without the slowdown: 1.2 s. Turning the view stays at 17 ms a frame, but the graphics card
+  is still this laptop's. Of that start-up, building the part models is 0.3 s for the starter
+  project and 0.7 s for 13 parts; the Uno is 0.25 s of it, 0.08 s more than before its standing
+  parts became real shapes on the plain tier.
 - Not checked: a real phone, a graphics card weaker than this laptop's, the size of the lazy
   bundle, and the e2e spec against the new models.
 
