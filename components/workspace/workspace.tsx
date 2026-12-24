@@ -10,6 +10,7 @@ import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
 import type { Netlist } from "@/lib/netlist/schema";
+import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
@@ -112,6 +113,11 @@ export function Workspace({
   );
   const bindings = useMemo(() => computeBindings(netlist, lookup), [netlist, lookup]);
   const checks = useMemo(() => circuitChecks(netlist, bindings), [netlist, bindings]);
+  // The same deterministic checker the agent loop uses; the page's part data carries what it needs.
+  const safety = useMemo(
+    () => checkSafety(netlist, (slug) => partMap.get(slug)),
+    [netlist, partMap],
+  );
   const outputs = useMemo(
     () => outputStates(bindings, status === "running" ? frame : null),
     [bindings, frame, status],
@@ -278,7 +284,15 @@ export function Workspace({
           aria-labelledby="ws-tab-parts"
           className={panel("parts", "flex-col overflow-y-auto border-ws-line p-4 lg:border-e")}
         >
-          <PartsPanel parts={partMap} checks={checks} />
+          <PartsPanel
+            parts={partMap}
+            checks={checks}
+            safety={safety}
+            onShowPart={(id) => {
+              useWorkspace.getState().select({ kind: "component", id });
+              chooseView("circuit");
+            }}
+          />
         </aside>
 
         <main

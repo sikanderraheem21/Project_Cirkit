@@ -100,6 +100,35 @@ test.describe("workspace", () => {
     await expect(serial(page)).toHaveText(/^0(\s+0)*\s*$/, { timeout: 5000 });
   });
 
+  test("safety check: an LED with no resistor is not safe to build until it is fixed", async ({
+    page,
+  }) => {
+    const bypassed = reference();
+    for (const w of bypassed.wires)
+      if (w.from.c === "led1" && w.from.pin === "C") w.to = { c: "uno", pin: "GND" };
+    await open(page, bypassed);
+    if (await page.getByRole("tab", { name: "Parts" }).isVisible()) {
+      await page.getByRole("tab", { name: "Parts" }).click();
+    }
+    const safety = page.locator("[data-safety]");
+    await expect(safety).toHaveAttribute("data-safety", "block");
+    await expect(safety).toContainText("Not safe to build yet");
+    await expect(safety).toContainText("led1 (Red LED) has no resistor");
+    // The simulator still runs: it cannot hurt anyone.
+    await expect(page.getByRole("button", { name: "Run simulation" })).toBeEnabled();
+
+    await safety.getByRole("button", { name: "Show on the board" }).click();
+    await expect(page.getByRole("button", { name: "Remove part" })).toBeVisible();
+
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Start the circuit again" }).click();
+    if (await page.getByRole("tab", { name: "Parts" }).isVisible()) {
+      await page.getByRole("tab", { name: "Parts" }).click();
+    }
+    await expect(safety).toHaveAttribute("data-safety", "pass");
+    await expect(safety).toContainText("Safe to build");
+  });
+
   test("add a part, wire it with Connect pins, then remove it", async ({ page }) => {
     await open(page);
     if (await page.getByRole("tab", { name: "Parts" }).isVisible()) {

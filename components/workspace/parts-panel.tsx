@@ -3,9 +3,11 @@
 import { AlertTriangle, CheckCircle2, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import type { SafetyResult } from "@/lib/safety/checker";
 import type { CheckItem } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
+import { SafetyCheck } from "./safety-check";
 
 /** New parts land in a free-ish spot near the top left, stepping so they don't stack exactly. */
 function dropPoint(count: number) {
@@ -15,9 +17,13 @@ function dropPoint(count: number) {
 export function PartsPanel({
   parts,
   checks,
+  safety,
+  onShowPart,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   checks: CheckItem[];
+  safety: SafetyResult;
+  onShowPart: (id: string) => void;
 }) {
   const t = useTranslations("workspace");
   const netlist = useWorkspace((s) => s.netlist);
@@ -116,34 +122,38 @@ export function PartsPanel({
           {t("checks.title")}
         </h2>
         <ul className="mt-2 flex flex-col gap-2" aria-live="polite">
-          {checks.map((item, i) => {
-            const ok = item.kind === "allGood";
-            const text =
-              item.kind === "allGood" || item.kind === "short"
-                ? t(`checks.${item.kind}`)
-                : t(`checks.${item.kind}`, {
-                    part: nameOf(item.component),
-                    pin: "pin" in item ? item.pin : "",
-                  });
-            return (
-              <li
-                key={i}
-                className={`flex gap-2 rounded-input p-2.5 text-sm ${
-                  ok ? "bg-ws-panel-2 text-ws-text" : "bg-warn-bg text-warn-fg"
-                }`}
-              >
-                {ok ? (
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" aria-hidden="true" />
-                ) : (
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{text}</span>
-              </li>
-            );
-          })}
+          {/* A short is shown once, in the safety check below. */}
+          {checks
+            .filter((item) => item.kind !== "short")
+            .map((item, i) => {
+              const ok = item.kind === "allGood";
+              const text =
+                item.kind === "allGood"
+                  ? t("checks.allGood")
+                  : t(`checks.${item.kind}`, {
+                      part: nameOf(item.component),
+                      pin: "pin" in item ? item.pin : "",
+                    });
+              return (
+                <li
+                  key={i}
+                  className={`flex gap-2 rounded-input p-2.5 text-sm ${
+                    ok ? "bg-ws-panel-2 text-ws-text" : "bg-warn-bg text-warn-fg"
+                  }`}
+                >
+                  {ok ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{text}</span>
+                </li>
+              );
+            })}
         </ul>
-        <p className="mt-2 text-xs text-ws-muted">{t("checks.safetyNote")}</p>
       </section>
+
+      <SafetyCheck result={safety} nameOf={nameOf} onShowPart={onShowPart} />
     </div>
   );
 }

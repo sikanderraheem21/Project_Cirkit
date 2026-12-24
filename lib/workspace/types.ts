@@ -13,6 +13,10 @@ export type WorkspacePart = {
   image: string;
   pins: WorkspacePin[];
   defaultProps: Record<string, number | string>;
+  /** Safe supply range (null for wires and resistors), for the live safety check. */
+  ratedVoltage: { min: number; max: number } | null;
+  /** Needs an adult's check before a real build (the relay module). */
+  flagged: boolean;
   /** Analog sensors: the "Fake the real world" slider (from the part's Try it data). */
   slider?: {
     label: string;

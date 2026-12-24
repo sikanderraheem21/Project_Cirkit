@@ -176,8 +176,29 @@
       "notPowered": "{part} has no power. Wire its power pin to 5V, or it cannot work.",
       "notGrounded": "{part} is not connected to GND. Current needs a way back, or it cannot work.",
       "loosePin": "{part} pin {pin} is not connected to the Uno, so the code cannot use it.",
-      "pinConflict": "{part} pin {pin} reaches two Uno pins. Keep one wire, so the signal goes to one place.",
-      "safetyNote": "Full safety checks (resistors, current, voltage) come in a later step."
+      "pinConflict": "{part} pin {pin} reaches two Uno pins. Keep one wire, so the signal goes to one place."
+    },
+    "safety": {
+      "title": "Safety check",
+      "statusPass": "Safe to build. No safety problems found.",
+      "statusWarn": "Safe, but check these first.",
+      "statusBlock": "Not safe to build yet. Fix the red items first.",
+      "canStillRun": "You can still run it in the simulator to see what happens. Nothing can get hurt there.",
+      "showPart": "Show on the board",
+      "levelBlock": "Must fix",
+      "levelWarn": "Check",
+      "rule": {
+        "unverifiedPart": "{part} is not a verified part. Use only parts from our library, because we checked that they are safe.",
+        "noResistor": "{part} has no resistor. Without one, too much current burns the LED out and can damage the Uno's {pin} pin. Add a 220 Ω resistor.",
+        "ledCurrent": "{part} gets about {ma} mA. More than 20 mA burns the LED out and strains the Uno's pin. Use a bigger resistor, like 220 Ω.",
+        "short": "{pin} is wired straight to GND. That is a short circuit: it gets hot and can break the Uno. Remove that wire.",
+        "suppliesJoined": "{a} and {b} are wired together. Two supplies fight each other and can break the Uno. Remove that wire.",
+        "overVoltage": "{part} gets up to {volts} V from {pin}, but it can only take {max} V. Too much voltage burns parts out. Use 5V or 3V3.",
+        "underVoltage": "{part} gets only {volts} V from {pin}, but needs at least {min} V. It will not break, but it may not work. Use 5V.",
+        "pinPower": "{part} takes its power from pin {pin}. A pin gives only a tiny current, so the Uno can be damaged. Power it from 5V.",
+        "analogOnDigital": "{part} sends a range of values, but it is on {pin}, which only reads on or off. Move it to a pin from A0 to A5.",
+        "adultCheck": "{part} can switch big things. Only switch things under 12 V, never a wall socket. An adult checks it before a real build."
+      }
     },
     "canvas": {
       "label": "Circuit board. Drag parts to move them. Tap a pin, then another pin, to add a wire.",

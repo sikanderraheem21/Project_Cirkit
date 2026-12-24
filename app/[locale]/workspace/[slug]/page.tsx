@@ -45,6 +45,8 @@ function workspaceParts(locale: string): WorkspacePart[] {
     image: p.image,
     pins: p.pins.map((pin) => ({ id: pin.id, type: pin.type, label: pin.label })),
     defaultProps: p.defaultProps,
+    ratedVoltage: p.ratedVoltage,
+    flagged: p.flagged,
     ...(p.tryIt?.kind === "analog"
       ? {
           slider: {
