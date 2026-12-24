@@ -213,6 +213,8 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   talks like a friendly buddy, never a boss.
 - 2026-12-24 · The code editor is CodeMirror 6 (`@codemirror/*`, `@lezer/highlight`), loaded lazily so it stays
   out of first-load JS (approved by a human for M3).
+- 2026-12-24 · Design every screen for school kids: fewer screens, easy navigation, one clear next step. The
+  project plan is a card in the lab, not a separate page. AI-built projects are not saved yet (no login).
 
 ## Who is on what
 
