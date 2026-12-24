@@ -1,7 +1,7 @@
-# 3D view of the lab (experiment)
+# 3D view of the lab
 
-Branch `experiment/lab-3d`. Not on `main`. The brief lists a 3D breadboard view under "Later":
-optional, with 2D staying the default.
+On `main` since 2026-12-25 (FR-3.5). The brief lists a 3D breadboard view under "Later": optional,
+with 2D staying the default. It was built early as an experiment and kept.
 
 ## What it does
 
@@ -33,8 +33,8 @@ opens it straight in 3D.
 
 Students who ask their device for less motion get the same information without the movement.
 
-Not built: turning a part round (the circuit format has no rotation), an end-to-end test, a
-review of the Urdu strings by a native speaker. One finger moves a part and a second finger does
+Not built: turning a part round (the circuit format has no rotation) and a review of the Urdu
+strings by a native speaker. One finger moves a part and a second finger does
 not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
 
 ## How it is built
@@ -66,9 +66,15 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
   shadows, and two small lamps that move to the brightest lit LEDs. Two is fixed, so adding an LED
   never makes the graphics card rebuild its programs.
 - **It draws only when something changes** (a turn, a new circuit, a simulator change), and
-  non-stop only while something moves: a buzzer's rings, the current dots, a camera move.
+  non-stop only while something moves: a buzzer's rings, the current dots, a camera move. The rings
+  and dots alone are drawn about 30 times a second, not 60, to leave a slow phone time for the
+  simulator. Shadows are drawn again only when the circuit changes, not every frame.
+- **Closing 3D gives the graphics context back.** A browser allows a page only so many; without
+  this, Chrome started dropping the oldest after about 16 switches between 2D and 3D.
 - **three.js loads only when 3D is opened** (`next/dynamic`), so first-load JavaScript is
-  unchanged. Checked in the browser: the default lab page fetches no script with three.js in it.
+  unchanged. Checked in the browser and in the production build: the lab page's own scripts hold
+  no three.js. The 3D code is one extra file of 157 KB gzipped (626 KB before), fetched on the
+  first switch to 3D.
 - Colours of wires, glow, desk, pins and selection are read from the design tokens at run time.
 - Without WebGL 2 the student sees a short message and stays able to use 2D.
 - On a wide screen the view takes the height that is left, like the 2D canvas. On a phone the page
@@ -106,7 +112,30 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
   - `InstancedMesh` has `setMatrixAt`, `setColorAt` and `dispose()`
     (`src/objects/InstancedMesh.js`): all the pin dots are one draw call.
   - GPU memory is freed by `dispose()` on each geometry, material and texture, then the renderer.
-- The docs are silent on how big the lazy bundle is for our imports. It has not been measured.
+  - With `shadowMap.autoUpdate = false`, shadows are drawn only in a frame where
+    `shadowMap.needsUpdate` is true (`src/renderers/webgl/WebGLShadowMap.js`).
+  - `renderer.dispose()` does not give the WebGL context back; `forceContextLoss()` does, through
+    `WEBGL_lose_context` (`src/renderers/WebGLRenderer.js`). A canvas whose context was lost cannot
+    get a new one, so we call it only after the canvas has left the page.
+- The docs are silent on how big the lazy bundle is for our imports, so it was measured (above).
+
+## How it was checked
+
+On 2026-12-25, on an Intel MacBook Pro, in the Chrome already on the machine (real graphics card,
+no window).
+
+- `tests/unit/canvas3d.test.ts`: which wires carry current, and which way.
+- `tests/e2e/lab-3d.spec.ts`, at 360 px and desktop: the same parts show in 3D, the keyboard
+  chooses, moves and removes a part, 2D shows the change, and the Urdu page does not overflow.
+- By script, with a mouse and with touch: every pin can be found (33 on the Thirsty Plant Alarm), two
+  taps add a wire, Delete removes it, a drag moves a part, a drag on the desk moves nothing, all 14
+  part types draw, and the AI builds its project while the lab is in 3D.
+- 24 switches between 2D and 3D: no warning, memory steady at 18 MB.
+- Speed: 16.7 ms a frame (the screen's own rate) at rest, while dragging and while the simulator
+  runs. With the processor slowed four times to stand in for a cheap phone, a drag still has a
+  median of 17 ms, but with the simulator running a frame takes about 180 ms in 3D and 120 to
+  170 ms in 2D: the simulator is the slow part there, in both views.
+- Not checked: a real phone, and browsers other than Chrome.
 
 ## The packages
 

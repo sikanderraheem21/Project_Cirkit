@@ -13,6 +13,8 @@
 //   (src/textures/Texture.js). Hex colours given to Color are read as sRGB (src/math/Color.js).
 // - PCFSoftShadowMap is removed in this release (WebGLShadowMap.js warns), so the default
 //   PCFShadowMap is used; `shadow.radius` softens its edge (shadowmap_pars_fragment.glsl.js).
+// - With `shadowMap.autoUpdate = false` the shadows are drawn again only in a frame where
+//   `shadowMap.needsUpdate` is true (src/renderers/webgl/WebGLShadowMap.js).
 // - PMREMGenerator.fromScene() returns a render target the caller must dispose; the generator's
 //   own dispose() does not free it (src/extras/PMREMGenerator.js).
 // - NeutralToneMapping keeps texture colours close to the drawing (src/constants.js).
@@ -195,6 +197,8 @@ const LAMPS = 2;
 const LAMP_POWER = 5200;
 /** Canvas units per millisecond. */
 const BEAD_SPEED = 0.11;
+/** The shortest time between two pictures when only a glow or a dot is moving (about 30 a second). */
+const AMBIENT_MS = 30;
 /** Marks the moving dots as out of date after the wires are laid again. */
 const STALE = "stale";
 
@@ -321,6 +325,10 @@ export class LabScene {
   private flight: { from: View; to: View; start: number; ms: number } | null = null;
   private raf = 0;
   private disposed = false;
+  /** Something asked for a picture, as opposed to a glow or a dot moving on by itself. */
+  private wanted = false;
+  private lastDraw = 0;
+  private shadowsStale = true;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -332,6 +340,8 @@ export class LabScene {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
+    // Shadows change only when a part or a wire does, not when the camera or a glow moves.
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = NeutralToneMapping;
     this.scene.background = new Color(theme.bg);
 
@@ -555,6 +565,12 @@ export class LabScene {
     this.room.dispose();
     this.tag.remove();
     this.renderer.dispose();
+    // A browser keeps only so many WebGL contexts for a page: after 24 switches between 2D and 3D,
+    // Chrome warned 6 times "Too many active WebGL contexts. Oldest context will be lost" (measured
+    // 2026-12-25). So give ours back (WEBGL_lose_context, WebGLRenderer.js), but only once the
+    // canvas has left the page. React runs effects twice in development and shows a hidden page
+    // again with the same canvas, and a canvas whose context was lost cannot get a new one.
+    if (!c.isConnected) this.renderer.forceContextLoss();
   }
 
   // ---- shared pieces ----
@@ -648,6 +664,7 @@ export class LabScene {
     this.layWires(netlist, animate, now, fresh);
 
     this.flowKey = STALE;
+    this.shadowsStale = true;
     this.hover = null;
     this.applyOutputs();
     this.applySelection();
@@ -1358,6 +1375,7 @@ export class LabScene {
   // ---- drawing ----
 
   private requestRender = () => {
+    this.wanted = true;
     if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
   };
 
@@ -1365,6 +1383,15 @@ export class LabScene {
     this.raf = 0;
     if (this.disposed) return;
     const moving = !this.opts.reducedMotion;
+    // Rings and current dots are decoration: 30 pictures a second is plenty, and it halves the
+    // work on a slow phone while the simulator is running.
+    const busy = this.wanted || this.flight || this.dropping.size > 0 || this.growing.size > 0;
+    if (!busy && now - this.lastDraw < AMBIENT_MS) {
+      this.raf = requestAnimationFrame(this.render);
+      return;
+    }
+    this.wanted = false;
+    this.lastDraw = now;
     let again = false;
 
     const flight = this.flight;
@@ -1392,6 +1419,7 @@ export class LabScene {
       const node = this.nodes.get(id);
       const t = clamp((now - start) / DROP_MS, 0, 1);
       if (node) node.group.position.y = DROP_FROM * (1 - easeOut(t));
+      this.shadowsStale = true;
       if (!node || t >= 1) this.dropping.delete(id);
       else again = true;
     }
@@ -1401,6 +1429,7 @@ export class LabScene {
       const t = clamp((now - start) / GROW_MS, 0, 1);
       const rings = t >= 1 ? WIRE_SEGMENTS : Math.ceil(easeOut(t) * WIRE_SEGMENTS);
       geometry.setDrawRange(0, rings * WIRE_SIDES * 6);
+      this.shadowsStale = true;
       if (t >= 1) this.growing.delete(key);
       else again = true;
     }
@@ -1427,9 +1456,13 @@ export class LabScene {
       again ||= moving;
     }
 
+    if (this.shadowsStale) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowsStale = false;
+    }
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
-    if (again) this.requestRender();
+    if (again && !this.raf) this.raf = requestAnimationFrame(this.render);
   };
 
   private placeLabels() {

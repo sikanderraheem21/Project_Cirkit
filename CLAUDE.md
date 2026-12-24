@@ -256,7 +256,7 @@ reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with 
 is built but untested against the real API. M5 safety is done: the lab's live Safety check and safety in the agent loop.
 M6 sign-in for students and volunteers is done (teacher view, guardian consent, saved projects and
 "Build for real" approval are not). M7 is done: Ask a mentor in the lab, volunteer ID checks on `/admin`,
-the mentor page `/mentor`, reports.
+the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`).
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -305,7 +305,7 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   anyone, and seeing it teaches), but it is "not safe to build" until fixed; Build for real (not built yet) will
   need a pass. Too much voltage for a part is a block, too little is a warning. No `/api/safety` route: the lab
   and the agents call `lib/safety` directly.
-- 2026-12-25 · 3D view of the lab (experiment, branch `experiment/lab-3d`): `three` 0.187.0 and `@types/three`,
+- 2026-12-25 · 3D view of the lab (on `main`; started as an experiment): `three` 0.187.0 and `@types/three`,
   pinned and approved by a human. Plain three.js, no React Three Fiber. 2D stays the default; 3D can move parts
   and add wires too, through the same store. three.js loads only when a student opens 3D. Details in
   `docs/lab-3d.md`.

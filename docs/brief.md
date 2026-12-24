@@ -63,7 +63,7 @@ Mission line: _"Education is a right, not a privilege. So is learning to build."
 - Parts Bank (donate, browse, request kits, matching agent)
 - "Cirkit in a Box" offline deployment on a Raspberry Pi with sync
 - Live group mentor sessions
-- 3D breadboard view (optional toggle, Three.js / React Three Fiber, 2D stays default)
+- 3D breadboard view (optional toggle, 2D stays default). Built early, with plain three.js: see [lab-3d.md](lab-3d.md)
 - More boards (ESP32), more languages, impact reports
 
 ---
