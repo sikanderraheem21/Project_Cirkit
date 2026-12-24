@@ -157,13 +157,22 @@ export class Kit {
     return mesh;
   }
 
-  /** White in the middle fading to nothing: tinted and added on top for glows. */
+  /**
+   * White in the middle fading to black: tinted and added on top for glows (additive blending
+   * only). The fade is in the colour, not in the alpha, on purpose: colour is stored the way the
+   * eye sees it, so the glow fades the same whether it is added before the picture is encoded for
+   * the screen (the full picture) or after (the plain one). An alpha fade is added in linear light
+   * in the full picture and shows as a flat disc with a hard rim.
+   */
   get glow(): CanvasTexture {
     return this.texture("glow", 128, 128, (ctx, w) => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, w, w);
       const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-      g.addColorStop(0, "rgba(255,255,255,1)");
-      g.addColorStop(0.25, "rgba(255,255,255,0.55)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
+      g.addColorStop(0, "rgb(255,255,255)");
+      g.addColorStop(0.25, "rgb(140,140,140)");
+      g.addColorStop(0.6, "rgb(40,40,40)");
+      g.addColorStop(1, "rgb(0,0,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, w);
     });

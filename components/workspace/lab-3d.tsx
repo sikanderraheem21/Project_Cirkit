@@ -110,7 +110,9 @@ export function Lab3D({
           return `${end.c} · ${pin ? pin.label : end.pin}`;
         },
       });
-    } catch {
+    } catch (error) {
+      // Say why in the console: "no WebGL" and "our own mistake" look the same to a student.
+      console.warn("The 3D view could not start.", error);
       queueMicrotask(() => setSupported(false));
       return;
     }

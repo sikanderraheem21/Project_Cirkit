@@ -1,5 +1,52 @@
 // How a picture of the scene reaches the screen.
-import type { PerspectiveCamera, Scene, WebGLRenderer } from "three";
+//
+// On a cheap phone ("low"): one plain picture, as before.
+//
+// Everywhere else ("high") the picture is developed like a photograph:
+//   1. the scene, in high dynamic range, with smooth edges;
+//   2. ambient occlusion: the soft darkness where two surfaces meet;
+//   3. while nothing moves, many pictures are averaged. Each one looks through a slightly
+//      different point of the lens and is lit from a slightly different point of the lamp, so
+//      the average has soft shadows that sharpen where things touch, smooth edges and a gentle
+//      depth of field, the things a real camera and a real lamp give for free;
+//   4. bloom (bright things glow a little), a soft darkening towards the corners, then tone
+//      mapping onto the screen.
+// While something moves there is no time to average, so the student sees one sharp picture, and
+// it refines as soon as they stop.
+//
+// three.js 0.187.0, checked in the installed source on 2026-12-25:
+// - A material applies the renderer's tone mapping only when drawing to the screen, not into a
+//   render target (src/renderers/WebGLRenderer.js, getProgram: `toneMapping` is NoToneMapping
+//   when a render target is set), so the passes work on linear light and OutputPass tone-maps once.
+// - A render target with `samples` > 0 is anti-aliased, and with `resolveDepthBuffer` (default
+//   true) its depth texture is filled when it is resolved (src/core/RenderTarget.js,
+//   src/renderers/webgl/WebGLTextures.js updateMultisampleRenderTarget).
+// - GTAOPass given `{ depthTexture }` and no normal texture works out normals from depth
+//   (NORMAL_VECTOR_TYPE 0) and does not draw the scene a second time. Its `render(renderer,
+//   writeBuffer, readBuffer)` copies readBuffer into writeBuffer and multiplies the occlusion in.
+//   Its radius is in world units (examples/jsm/postprocessing/GTAOPass.js, shaders/GTAOShader.js).
+// - UnrealBloomPass adds its glow on top of readBuffer itself; OutputPass draws readBuffer to the
+//   screen when `renderToScreen` is true, with the renderer's tone mapping and exposure
+//   (examples/jsm/postprocessing/UnrealBloomPass.js, OutputPass.js).
+// - PerspectiveCamera.setViewOffset(fullW, fullH, x, y, w, h) shifts the picture by parts of a
+//   pixel without moving the camera (src/cameras/PerspectiveCamera.js).
+import {
+  DepthTexture,
+  HalfFloatType,
+  NoBlending,
+  NormalBlending,
+  type PerspectiveCamera,
+  type Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderTarget,
+  type WebGLRenderer,
+} from "three";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { Tier } from "./kit";
 import type { Stage } from "./stage";
 
@@ -9,30 +56,286 @@ export function pickTier(): Tier {
   return coarse || (navigator.hardwareConcurrency ?? 4) <= 4 ? "low" : "high";
 }
 
+/** How many pictures a still is averaged from. */
+const SAMPLES = 48;
+/**
+ * The lens: its radius as a part of the distance to what is in focus. Small, so every pin of
+ * the circuit stays sharp and only the far and near desk go soft.
+ */
+const APERTURE = 0.0045;
+/** Ambient occlusion reaches this far, in canvas units (about 7 mm). */
+const AO_RADIUS = 26;
+/** A moving picture slower than this (milliseconds) drops the costliest step, twice at most. */
+const SLOW_MS = 30;
+const SLOW_FRAMES = 14;
+
+const VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/** The n-th number of the Halton sequence: points that fill a range evenly in any count. */
+function halton(index: number, base: number): number {
+  let result = 0;
+  let f = 1 / base;
+  let i = index;
+  while (i > 0) {
+    result += f * (i % base);
+    i = Math.floor(i / base);
+    f /= base;
+  }
+  return result;
+}
+
+type Rich = {
+  /** The scene itself: anti-aliased, high dynamic range, with its depth kept. */
+  beauty: WebGLRenderTarget;
+  /** The scene with ambient occlusion. */
+  shaded: WebGLRenderTarget;
+  /** The running average of the still picture. */
+  mean: WebGLRenderTarget;
+  /** The picture being finished: averaged, vignetted, bloomed. */
+  work: WebGLRenderTarget;
+  occlusion: GTAOPass;
+  bloom: UnrealBloomPass;
+  output: OutputPass;
+  quad: FullScreenQuad;
+  /** Blends one picture into the average. */
+  blend: ShaderMaterial;
+  /** Copies the average and darkens the corners. */
+  finish: ShaderMaterial;
+};
+
 export class Pipeline {
+  private rich: Rich | null = null;
+  /** Pictures in the average so far. */
+  private count = 0;
+  /** 2: every step while moving. 1: no ambient occlusion while moving. 0: no bloom either. */
+  private level = 2;
+  private slow = 0;
+  private lastMove = 0;
+  private w = 1;
+  private h = 1;
+  private right = new Vector3();
+  private up = new Vector3();
+  private home = new Vector3();
+
   constructor(
     private renderer: WebGLRenderer,
     private scene: Scene,
     private camera: PerspectiveCamera,
     readonly tier: Tier,
     private stage: Stage,
-  ) {}
+  ) {
+    if (tier === "high") this.rich = this.build();
+  }
 
+  private build(): Rich {
+    // `depthTexture` must be a texture or null: the render target reads it when it is undefined.
+    const target = (samples = 0, depthTexture: DepthTexture | null = null) =>
+      new WebGLRenderTarget(1, 1, {
+        type: HalfFloatType,
+        samples,
+        depthBuffer: depthTexture !== null,
+        depthTexture,
+      });
+    const beauty = target(4, new DepthTexture(1, 1));
+    const occlusion = new GTAOPass(this.scene, this.camera, 1, 1, {
+      depthTexture: beauty.depthTexture ?? undefined,
+    });
+    occlusion.updateGtaoMaterial({
+      radius: AO_RADIUS,
+      distanceExponent: 1.4,
+      thickness: AO_RADIUS * 0.6,
+      scale: 1.1,
+    });
+    occlusion.renderToScreen = false;
+    // The picture is still linear light here, so white print in the lamp is near 1.0. Only things
+    // that give off light (a lit LED, a backlight) pass this threshold; lit paint must not glow.
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.38, 0.6, 1.3);
+    bloom.renderToScreen = false;
+    const output = new OutputPass();
+    output.renderToScreen = true;
+    const blend = new ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, weight: { value: 1 } },
+      vertexShader: VERTEX,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float weight;
+        varying vec2 vUv;
+        void main() {
+          // One very bright speck must not outweigh the other pictures in the average.
+          gl_FragColor = vec4(min(texture2D(tDiffuse, vUv).rgb, vec3(48.0)), weight);
+        }
+      `,
+      transparent: true,
+      blending: NormalBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const finish = new ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, aspect: { value: 1 } },
+      vertexShader: VERTEX,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float aspect;
+        varying vec2 vUv;
+        void main() {
+          vec3 colour = texture2D(tDiffuse, vUv).rgb;
+          // A lens is a little darker towards its corners.
+          vec2 p = (vUv - 0.5) * vec2(min(aspect, 1.6), 1.0);
+          float edge = smoothstep(0.38, 0.95, length(p));
+          gl_FragColor = vec4(colour * (1.0 - 0.2 * edge), 1.0);
+        }
+      `,
+      blending: NoBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    return {
+      beauty,
+      shaded: target(),
+      mean: target(),
+      work: target(),
+      occlusion,
+      bloom,
+      output,
+      quad: new FullScreenQuad(blend),
+      blend,
+      finish,
+    };
+  }
+
+  /** The size of the picture in CSS pixels; the renderer's pixel ratio is applied here. */
   setSize(w: number, h: number) {
-    void w;
-    void h;
+    this.w = w;
+    this.h = h;
+    const rich = this.rich;
+    if (!rich) return;
+    const ratio = this.renderer.getPixelRatio();
+    const pw = Math.max(1, Math.floor(w * ratio));
+    const ph = Math.max(1, Math.floor(h * ratio));
+    for (const t of [rich.beauty, rich.shaded, rich.mean, rich.work]) t.setSize(pw, ph);
+    // Occlusion is soft by nature: half the pixels each way is a quarter of the work.
+    rich.occlusion.setSize(Math.ceil(pw / 2), Math.ceil(ph / 2));
+    rich.bloom.setSize(pw, ph);
+    rich.finish.uniforms.aspect!.value = w / h;
+    this.count = 0;
+    this.slow = 0;
   }
 
   /**
-   * Draw one picture. `changed` says the scene or the view is different from the last picture.
+   * Draw one picture. `changed` says the scene or the view is different from the last picture;
+   * `focus` is the point the camera looks at (what the lens keeps sharpest).
    * Returns true when another picture of the same, still scene would make it look better.
    */
-  render(changed: boolean): boolean {
-    void changed;
-    void this.stage;
-    this.renderer.render(this.scene, this.camera);
-    return false;
+  render(changed: boolean, focus: Vector3, now: number): boolean {
+    const { renderer, scene, camera } = this;
+    const rich = this.rich;
+    if (!rich) {
+      renderer.render(scene, camera);
+      return false;
+    }
+    if (changed) {
+      this.count = 0;
+      this.watchSpeed(now);
+    }
+    const first = this.count === 0;
+    // The light and the lens for this picture. The first one is the plain, sharp picture.
+    if (this.stage.sample(this.count)) renderer.shadowMap.needsUpdate = true;
+    if (!first) this.lookThrough(this.count, focus);
+
+    renderer.setRenderTarget(rich.beauty);
+    renderer.render(scene, camera);
+
+    let picture = rich.beauty;
+    if (!first || this.level >= 2) {
+      rich.occlusion.render(renderer, rich.shaded, rich.beauty, 0, false);
+      picture = rich.shaded;
+    }
+    if (!first) this.lookStraight();
+
+    const keep = renderer.autoClear;
+    renderer.autoClear = false;
+    rich.blend.uniforms.tDiffuse!.value = picture.texture;
+    rich.blend.uniforms.weight!.value = 1 / (this.count + 1);
+    rich.quad.material = rich.blend;
+    renderer.setRenderTarget(rich.mean);
+    rich.quad.render(renderer);
+
+    rich.finish.uniforms.tDiffuse!.value = rich.mean.texture;
+    rich.quad.material = rich.finish;
+    renderer.setRenderTarget(rich.work);
+    rich.quad.render(renderer);
+    renderer.autoClear = keep;
+
+    if (!first || this.level >= 1) rich.bloom.render(renderer, rich.work, rich.work, 0, false);
+    rich.output.render(renderer, rich.work, rich.work, 0, false);
+    renderer.setRenderTarget(null);
+
+    this.count += 1;
+    return this.count < SAMPLES;
   }
 
-  dispose() {}
+  /** Put the camera at one point of the lens, aimed so that `focus` stays where it was. */
+  private lookThrough(i: number, focus: Vector3) {
+    const { camera, w, h } = this;
+    const ratio = this.renderer.getPixelRatio();
+    this.home.copy(camera.position);
+    const distance = camera.position.distanceTo(focus);
+    // A point on the lens, spread evenly over its disc.
+    const r = Math.sqrt(halton(i, 2)) * distance * APERTURE;
+    const angle = halton(i, 3) * Math.PI * 2;
+    const lx = Math.cos(angle) * r;
+    const ly = Math.sin(angle) * r;
+    this.right.setFromMatrixColumn(camera.matrixWorld, 0);
+    this.up.setFromMatrixColumn(camera.matrixWorld, 1);
+    camera.position.addScaledVector(this.right, lx).addScaledVector(this.up, ly);
+    camera.updateMatrixWorld();
+    // Shift the picture so that things at the focus distance land on the same pixel from every
+    // point of the lens (they stay sharp); nearer and further things spread out (they soften).
+    // Plus a part of a pixel each time, which smooths every edge.
+    const focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    const jx = (halton(i, 5) - 0.5) / ratio;
+    const jy = (halton(i, 7) - 0.5) / ratio;
+    camera.setViewOffset(w, h, jx - (lx * focal) / distance, jy + (ly * focal) / distance, w, h);
+  }
+
+  private lookStraight() {
+    this.camera.position.copy(this.home);
+    this.camera.clearViewOffset();
+    this.camera.updateMatrixWorld();
+  }
+
+  /** While the picture moves, time it: a device that cannot keep up gets a lighter moving picture. */
+  private watchSpeed(now: number) {
+    const gap = now - this.lastMove;
+    this.lastMove = now;
+    if (gap > 120 || this.level === 0) {
+      this.slow = 0;
+      return;
+    }
+    this.slow = gap > SLOW_MS ? this.slow + 1 : Math.max(0, this.slow - 1);
+    if (this.slow >= SLOW_FRAMES) {
+      this.level -= 1;
+      this.slow = 0;
+    }
+  }
+
+  dispose() {
+    const rich = this.rich;
+    if (!rich) return;
+    rich.beauty.depthTexture?.dispose();
+    for (const t of [rich.beauty, rich.shaded, rich.mean, rich.work]) t.dispose();
+    rich.occlusion.dispose();
+    rich.bloom.dispose();
+    rich.output.dispose();
+    rich.quad.dispose();
+    rich.blend.dispose();
+    rich.finish.dispose();
+    this.rich = null;
+  }
 }

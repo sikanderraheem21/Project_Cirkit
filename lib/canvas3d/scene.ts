@@ -220,6 +220,8 @@ export class LabScene {
   /** Something asked for a picture, as opposed to a glow or a dot moving on by itself. */
   private wanted = false;
   private lastDraw = 0;
+  /** The last picture was of a still scene and one more would make it better (pipeline.ts). */
+  private refining = false;
   private shadowsStale = true;
 
   constructor(
@@ -232,7 +234,8 @@ export class LabScene {
     // Throws when the device has no WebGL: the component shows a message instead.
     this.renderer = new WebGLRenderer({
       canvas,
-      antialias: true,
+      // The full picture smooths its own edges (pipeline.ts); the plain one asks the browser to.
+      antialias: tier === "low",
       powerPreference: tier === "high" ? "high-performance" : "low-power",
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -240,6 +243,8 @@ export class LabScene {
     // Shadows change only when a part or a wire does, not when the camera or a glow moves.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = NeutralToneMapping;
+    // Exposed like a product photograph: white plastic in the key lamp comes out near white.
+    this.renderer.toneMappingExposure = 1.4;
 
     this.kit = new Kit(theme, tier, this.renderer.capabilities.getMaxAnisotropy());
     this.stage = new Stage(this.kit, this.scene, this.renderer);
@@ -857,8 +862,9 @@ export class LabScene {
     const scale = new Vector3();
     this.spots.forEach((spot, i) => {
       const lit = spot === this.hover || sameEnd(spot.end, this.pending);
-      // Pins grow while a wire is being drawn, so the next one is easy to hit.
-      const r = lit ? 4 : this.pending ? 3 : 2.1;
+      // At rest a pin is a small glint, so the parts look like the real things. Pins grow while a
+      // wire is being drawn, so the next one is easy to hit (taps go to the nearest pin, not the dot).
+      const r = lit ? 4 : this.pending ? 3 : 1.4;
       dots.setMatrixAt(i, matrix.compose(spot.at, still, scale.set(r, r * 0.55, r)));
       dots.setColorAt(i, lit ? lime : plain);
     });
@@ -970,7 +976,7 @@ export class LabScene {
     // Rings and current dots are decoration: 30 pictures a second is plenty, and it halves the
     // work on a slow phone while the simulator is running.
     const busy = this.wanted || this.flight || this.dropping.size > 0 || this.growing.size > 0;
-    if (!busy && now - this.lastDraw < AMBIENT_MS) {
+    if (!busy && !this.refining && now - this.lastDraw < AMBIENT_MS) {
       this.raf = requestAnimationFrame(this.render);
       return;
     }
@@ -1040,9 +1046,9 @@ export class LabScene {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowsStale = false;
     }
-    const better = this.pipeline.render(changed);
+    this.refining = this.pipeline.render(changed, this.controls.target, now);
     this.placeLabels();
-    if ((again || better) && !this.raf) this.raf = requestAnimationFrame(this.render);
+    if ((again || this.refining) && !this.raf) this.raf = requestAnimationFrame(this.render);
   };
 
   private placeLabels() {
