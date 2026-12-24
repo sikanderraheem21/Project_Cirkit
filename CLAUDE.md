@@ -261,6 +261,10 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   with a made-up username and password, never an email or phone; volunteers with email. No new dependency
   (Node's scrypt and a signed cookie, not Auth.js). `AUTH_SECRET` (32+ characters) is required in
   production. Guardian consent is deferred, so student accounts are for the pilot and demo only until it exists.
+- 2026-12-24 · Safety (M5): a circuit the checker blocks can still run in the simulator (it cannot hurt
+  anyone, and seeing it teaches), but it is "not safe to build" until fixed; Build for real (not built yet) will
+  need a pass. Too much voltage for a part is a block, too little is a warning. No `/api/safety` route: the lab
+  and the agents call `lib/safety` directly.
 
 ## Who is on what
 
