@@ -16,7 +16,11 @@ const ID_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.
 
 function idPhotoPath(file: string): string {
   if (!ID_FILE.test(file)) throw new Error("Bad ID photo name.");
-  return path.join(path.resolve(process.env.UPLOADS_DIR ?? "uploads"), "ids", file);
+  return path.join(
+    path.resolve(/* turbopackIgnore: true */ process.env.UPLOADS_DIR ?? "uploads"),
+    "ids",
+    file,
+  );
 }
 
 const removeFile = (file: string | null) =>
