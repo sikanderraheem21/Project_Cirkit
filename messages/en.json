@@ -442,5 +442,87 @@
         "failed": "Something went wrong on our side. Please try again."
       }
     }
+  },
+  "auth": {
+    "metaTitle": "Sign in",
+    "panel": {
+      "mission": "No lab? No problem. Every student can build.",
+      "free": "Free forever",
+      "offline": "Works offline",
+      "languages": "English & اردو",
+      "noAds": "No ads, no tracking"
+    },
+    "title": "Welcome to Cirkit",
+    "roleLabel": "I am a",
+    "role": {
+      "student": "Student",
+      "volunteer": "Volunteer"
+    },
+    "roleHint": {
+      "student": "Get your own account, even on a shared phone. You only need a made-up username.",
+      "volunteer": "Help students as a mentor. We check every volunteer before they can talk to students."
+    },
+    "mode": {
+      "create": "Create an account",
+      "signIn": "Sign in"
+    },
+    "switchToSignIn": "Already have an account? Sign in",
+    "switchToCreate": "New here? Create an account",
+    "field": {
+      "username": "Username",
+      "password": "Password",
+      "name": "Your name",
+      "email": "Email"
+    },
+    "hint": {
+      "username": "Make one up, like sara_builds. Don't use your real name or phone number. This keeps you safe.",
+      "passwordStudent": "At least 6 letters or numbers. Keep it secret.",
+      "passwordVolunteer": "At least 8 characters."
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": {
+      "createStudent": "Create my account",
+      "createVolunteer": "Join as a volunteer",
+      "signIn": "Sign in"
+    },
+    "working": "Please wait…",
+    "error": {
+      "short": "Too short.",
+      "long": "Too long.",
+      "chars": "Use only small letters, numbers, . and _, and start with a letter.",
+      "contact": "A username can't hide a phone number, email or link. Make one up instead.",
+      "email": "Enter an email like name@example.com.",
+      "usernameTaken": "That username is taken. Try adding a number.",
+      "emailTaken": "There is already an account with this email. Sign in instead.",
+      "wrongStudent": "That username or password is wrong. Check them and try again.",
+      "wrongVolunteer": "That email or password is wrong. Check them and try again.",
+      "tooMany": "Too many tries. Wait 15 minutes, then try again.",
+      "offline": "Cirkit can't be reached. Check the internet and try again.",
+      "invalid": "Something is missing. Check the form and try again."
+    },
+    "header": {
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as {name}"
+    },
+    "volunteer": {
+      "metaTitle": "Thank you for volunteering",
+      "title": "Thank you, {name}!",
+      "intro": "You are now a Cirkit volunteer. Before you talk to students, we check that every mentor is safe to work with children.",
+      "stepsTitle": "Your steps",
+      "steps": {
+        "account": "Create your account",
+        "verify": "Verify who you are",
+        "course": "Safeguarding course",
+        "review": "Your first review"
+      },
+      "done": "Done",
+      "soon": "Coming soon",
+      "signInPrompt": "Sign in as a volunteer to see your steps.",
+      "signInLink": "Sign in",
+      "notVolunteer": "This page is for volunteers. Students can start building from the home page.",
+      "home": "Go to the home page"
+    }
   }
 }

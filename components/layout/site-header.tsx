@@ -1,5 +1,7 @@
 import { Store } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { AccountMenu, AccountMenuFallback } from "@/components/auth/account-menu";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
@@ -12,12 +14,12 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-input"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-input"
           aria-label="Cirkit"
         >
           <Logo label="" />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <nav aria-label={t("label")}>
             {/* Icon only on phones so the header fits at 360 px; the label stays for screen readers. */}
             <Link
@@ -28,6 +30,9 @@ export async function SiteHeader() {
               <span className="sr-only sm:not-sr-only">{t("marketplace")}</span>
             </Link>
           </nav>
+          <Suspense fallback={<AccountMenuFallback />}>
+            <AccountMenu />
+          </Suspense>
           <LocaleSwitcher />
         </div>
       </div>
