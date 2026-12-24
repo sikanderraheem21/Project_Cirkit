@@ -704,16 +704,17 @@ const made = new WeakMap<BufferGeometry, { sides: number; lengths: Float32Array 
 export function wireGeometry(curve: Curve<Vector3>, fat = 1): BufferGeometry {
   const path = curve instanceof WirePath ? curve : null;
   const low = path?.low ?? false;
-  const sides = low ? 6 : 10;
+  const sides = low ? 8 : 10;
   const radius = WIRE_R * fat;
-  // Places to look at: every point the path was drawn through, and on a good device the
-  // middle of every gap as well.
-  const looks = (path ? path.points.length - 1 : 32) * (low ? 1 : 2);
+  // Places to look at: every point the path was drawn through and the middle of every gap.
+  const looks = (path ? path.points.length - 1 : 32) * 2;
   const spots = curve.getPoints(looks);
 
-  // A ring where the wire has turned enough to show, or run far enough without one.
-  const turnMax = low ? 0.3 : 0.13;
-  const runMax = low ? 46 : 26;
+  // A ring where the wire has turned enough to show, or run far enough without one. A cheap
+  // phone gets fewer rings, but enough that a bend still looks bent from close up: a student
+  // can go as close as 4 cm there too, and a wire is a few hundred triangles either way.
+  const turnMax = low ? 0.19 : 0.13;
+  const runMax = low ? 36 : 26;
   const keep: number[] = [0];
   const before = new Vector3();
   const after = new Vector3();
