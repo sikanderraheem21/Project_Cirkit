@@ -35,7 +35,7 @@ opens it straight in 3D.
 - The soil and water sensors show water on the board as their slider moves, and the light sensor
   shows light on its face.
 - The Uno's own "L" light glows whenever the code sets pin 13 high, with nothing plugged in, as
-  on the real board (full picture only; forced on for a picture, not yet seen with real code).
+  on the real board (on both tiers; forced on for a picture, not yet seen with real code).
 - With a part chosen, F goes close to it.
 - A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
   a change made by the AI is easy to follow.

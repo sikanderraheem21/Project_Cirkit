@@ -42,17 +42,21 @@
 // - MeshStandardMaterial.copy (used by clone) copies `emissive` and `emissiveIntensity`, so a
 //   clone of the LED epoxy can be lit on its own (src/materials/MeshStandardMaterial.js).
 import {
+  AdditiveBlending,
   BoxGeometry,
   type BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
   type Matrix4,
-  type Mesh,
+  Mesh,
+  MeshBasicMaterial,
   type MeshStandardMaterial,
   type Object3D,
   Path,
   Shape,
+  Sprite,
+  SpriteMaterial,
   Vector3,
 } from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
@@ -790,6 +794,10 @@ function marked(
 /** The "L" light's colour when lit (amber, as on the real board) and how bright it glows. */
 const L_GLOW = "#ff6a00";
 const L_BRIGHT = 1.6;
+/** How strong the glow over the painted light is on a cheap phone. */
+const L_HAZE = 0.5;
+/** The lit lens on a cheap phone, drawn as it is (no light falls on it). */
+const L_TILE = "#ff9c3a";
 
 export const buildUno: ModelBuilder = (kit, spec) => {
   const { layout } = spec;
@@ -891,7 +899,7 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   // The same page says TX and RX "flash when data is being transmitted via the USB-to-serial
   // chip". They stay dark here: a flash for every Serial.print would restart the picture's
   // refinement about once a second (pipeline.ts), and the still picture would never settle.
-  // Only the detailed board has the light as a part of its own.
+  // The detailed board has the light as a part of its own; the plain one glows over its paint.
   let lamp: MeshStandardMaterial | null = null;
   if (rich) {
     const { l, w, h } = USB;
@@ -1008,6 +1016,35 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     for (const at of [LEDS.tx, LEDS.rx]) put(smdLed(kit, "#efe5bf", "0805"), at);
   }
 
+  // A cheap phone's board has its lights painted on: there a lit "L" is an amber tile over the
+  // painted lens, with a soft glow round it.
+  let haze: SpriteMaterial | null = null;
+  let tile: MeshBasicMaterial | null = null;
+  const shown: Object3D[] = [];
+  if (!rich) {
+    tile = new MeshBasicMaterial({ color: L_TILE, toneMapped: false });
+    const lens = new Mesh(
+      kit.share("uno-l-tile", () => new BoxGeometry(mm(1.3), mm(0.04), mm(1.05))),
+      tile,
+    );
+    lens.position.y = mm(0.03);
+    haze = new SpriteMaterial({
+      map: kit.glow,
+      color: L_GLOW,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      opacity: 0,
+      toneMapped: false,
+    });
+    const glow = new Sprite(haze);
+    glow.position.y = mm(0.2);
+    glow.scale.setScalar(mm(5));
+    for (const thing of [lens, glow]) {
+      thing.visible = false;
+      shown.push(put(thing, LEDS.l));
+    }
+  }
+
   const sockets: Record<string, Socket[]> = {};
   for (const [pin, main] of Object.entries(layout.pins)) {
     sockets[pin] = [main, ...(layout.alts?.[pin] ?? [])].map(([x, z]) => ({
@@ -1022,12 +1059,15 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     sockets,
     height: TOP + mm(11),
     setOutput(state) {
-      if (!lamp) return;
       const b = state.kind === "led" ? Math.min(1, Math.max(0, state.brightness)) : 0;
-      lamp.emissiveIntensity = b * L_BRIGHT;
+      if (lamp) lamp.emissiveIntensity = b * L_BRIGHT;
+      if (haze) haze.opacity = b * L_HAZE;
+      for (const thing of shown) thing.visible = b > 0;
     },
     dispose() {
       lamp?.dispose();
+      haze?.dispose();
+      tile?.dispose();
     },
   };
 };
