@@ -17,10 +17,15 @@ export type AskStructured = (input: { system: string; user: string }) => Promise
 const TIMEOUT_MS = 30_000;
 
 let client: Anthropic | null = null;
-function getClient(): Anthropic {
+export function getClient(): Anthropic {
   // One retry (the SDK retries 429/5xx/connection errors with backoff); then we answer the student.
   client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 1 });
   return client;
+}
+
+/** The main model, for the agent team (team decision 2026-12-24). Set in env. */
+export function mainModel(): string {
+  return process.env.AGENT_MODEL_MAIN || "claude-sonnet-5-6";
 }
 
 /** The fast model, for short tutor answers. Set in env so it can change without a code change. */

@@ -1,0 +1,408 @@
+{
+  "project": "thirsty-plant-alarm",
+  "locale": "en",
+  "notThisIdea": "Demo mode can only show one project: the Thirsty Plant Alarm. Let's build it together!",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "You want to know when your plant needs water. A Thirsty Plant Alarm can do that!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "I picked 4 parts from our checked parts list. They all run on 5 V from the Uno, so they are safe to touch."
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "thirsty-plant-alarm",
+          "title": "Thirsty Plant Alarm",
+          "sense": "A soil sensor checks how wet the soil is.",
+          "decide": "The Uno checks the reading every second: is the soil too dry?",
+          "alert": "If it is dry, a red light turns on and a buzzer beeps.",
+          "parts": [
+            {
+              "part": "soil-moisture-capacitive",
+              "qty": 1,
+              "job": "Measures how wet the soil is."
+            },
+            {
+              "part": "led-red",
+              "qty": 1,
+              "job": "Lights up when the plant needs water."
+            },
+            {
+              "part": "resistor",
+              "qty": 1,
+              "job": "Keeps the LED safe by limiting the current."
+            },
+            {
+              "part": "piezo-buzzer",
+              "qty": 1,
+              "job": "Beeps, so you hear it from across the room."
+            }
+          ],
+          "tests": [
+            {
+              "label": "Wet soil: light off",
+              "scenario": {
+                "name": "Wet soil",
+                "inputs": {
+                  "A0": 350
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "LOW",
+                  "D9": "silent"
+                }
+              }
+            },
+            {
+              "label": "Dry soil: light on and a beep",
+              "scenario": {
+                "name": "Dry soil",
+                "inputs": {
+                  "A0": 600
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "HIGH",
+                  "D9": "tone"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "Putting the parts on the board, one by one."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "soil1",
+            "part": "soil-moisture-capacitive",
+            "x": 600,
+            "y": 470,
+            "props": {}
+          }
+        },
+        "reason": "The soil sensor. Later you push its tip into the soil."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "led1",
+            "part": "led-red",
+            "x": 380,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "The red LED: it lights up when the soil is dry."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "r1",
+            "part": "resistor",
+            "x": 290,
+            "y": 180,
+            "props": {
+              "ohms": 220
+            }
+          }
+        },
+        "reason": "A 220 Ω resistor, so the LED does not get too much current."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "bz1",
+            "part": "piezo-buzzer",
+            "x": 520,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "The buzzer, for a beep you can hear."
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "Now the wires. Each wire has a job."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "soil1",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the sensor, from the 5V pin."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "soil1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "Ground: the way back, so current can flow."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "soil1",
+              "pin": "AOUT"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "The sensor's reading goes into pin A0."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D7"
+            },
+            "to": {
+              "c": "led1",
+              "pin": "A"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "The LED gets its signal from pin 7."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "led1",
+              "pin": "C"
+            },
+            "to": {
+              "c": "r1",
+              "pin": "2"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The LED's short leg goes to the resistor."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "r1",
+              "pin": "1"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The resistor goes back to ground."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D9"
+            },
+            "to": {
+              "c": "bz1",
+              "pin": "+"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "The buzzer gets its signal from pin 9."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "bz1",
+              "pin": "-"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The buzzer's other leg goes to ground."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Thirsty Plant Alarm\nconst int SENSOR = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1000, 200);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(1000);\n}\n"
+        },
+        "reason": "The code reads the sensor every second. If the soil is dry, it turns on pin 8 and beeps on pin 9."
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "All done! Let's test it before you build it for real."
+      }
+    ],
+    "fix": [
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "problem",
+        "text": "In the Dry soil test, the LED stayed off. Something is not right."
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "I found it: the code turns on pin 8, but I wired the LED to pin 7. My mistake!"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "uno",
+            "pin": "D7"
+          },
+          "to": {
+            "c": "led1",
+            "pin": "A"
+          }
+        },
+        "reason": "Taking off the wrong wire on pin 7."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "led1",
+              "pin": "A"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Moving the LED's wire to pin 8, where the code expects it."
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "Let's test it again."
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Your turn! Add these parts with Add a part: a soil sensor, a red LED, a 220 Ω resistor and a buzzer."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Wire the soil sensor: VCC to 5V, GND to GND, and AOUT to A0."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Wire the LED: its long leg (A) to pin 8, its short leg (C) to the resistor, and the resistor's other end to GND."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Wire the buzzer: + to pin 9, and − to GND."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "When you are done, press Test my circuit. I will check it with the same tests."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Thirsty Plant Alarm\nconst int SENSOR = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1000, 200);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(1000);\n}\n"
+        },
+        "reason": "Here is the code. Press Explain this code to see what each part does."
+      }
+    ]
+  }
+}

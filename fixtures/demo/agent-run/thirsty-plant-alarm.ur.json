@@ -1,0 +1,408 @@
+{
+  "project": "thirsty-plant-alarm",
+  "locale": "ur",
+  "notThisIdea": "ڈیمو موڈ میں صرف ایک پروجیکٹ دکھایا جا سکتا ہے: پیاسے پودے کا الارم۔ آئیے اسے مل کر بنائیں!",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "آپ جاننا چاہتے ہیں کہ پودے کو پانی کب چاہیے۔ پیاسے پودے کا الارم یہ کر سکتا ہے!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "میں نے ہماری جانچی ہوئی فہرست سے ⁦4⁩ پرزے چنے ہیں۔ یہ سب اونو کے ⁦5 V⁩ پر چلتے ہیں، اس لیے انہیں چھونا محفوظ ہے۔"
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "thirsty-plant-alarm",
+          "title": "پیاسے پودے کا الارم",
+          "sense": "مٹی کا سینسر دیکھتا ہے کہ مٹی کتنی گیلی ہے۔",
+          "decide": "اونو ہر سیکنڈ ریڈنگ دیکھتا ہے: کیا مٹی بہت خشک ہے؟",
+          "alert": "اگر مٹی خشک ہو تو لال بتی جلتی ہے اور بزر بجتا ہے۔",
+          "parts": [
+            {
+              "part": "soil-moisture-capacitive",
+              "qty": 1,
+              "job": "ناپتا ہے کہ مٹی کتنی گیلی ہے۔"
+            },
+            {
+              "part": "led-red",
+              "qty": 1,
+              "job": "جب پودے کو پانی چاہیے تو جلتی ہے۔"
+            },
+            {
+              "part": "resistor",
+              "qty": 1,
+              "job": "کرنٹ کم رکھ کر ایل ای ڈی کو محفوظ رکھتا ہے۔"
+            },
+            {
+              "part": "piezo-buzzer",
+              "qty": 1,
+              "job": "بجتا ہے، تاکہ آپ کمرے کے دوسرے کونے سے بھی سن سکیں۔"
+            }
+          ],
+          "tests": [
+            {
+              "label": "گیلی مٹی: بتی بند",
+              "scenario": {
+                "name": "Wet soil",
+                "inputs": {
+                  "A0": 350
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "LOW",
+                  "D9": "silent"
+                }
+              }
+            },
+            {
+              "label": "خشک مٹی: بتی جلے اور بیپ ہو",
+              "scenario": {
+                "name": "Dry soil",
+                "inputs": {
+                  "A0": 600
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "HIGH",
+                  "D9": "tone"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "پرزے ایک ایک کر کے بورڈ پر رکھ رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "soil1",
+            "part": "soil-moisture-capacitive",
+            "x": 600,
+            "y": 470,
+            "props": {}
+          }
+        },
+        "reason": "مٹی کا سینسر۔ بعد میں اس کا سرا مٹی میں لگائیں گے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "led1",
+            "part": "led-red",
+            "x": 380,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "لال ایل ای ڈی: مٹی خشک ہو تو جلتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "r1",
+            "part": "resistor",
+            "x": 290,
+            "y": 180,
+            "props": {
+              "ohms": 220
+            }
+          }
+        },
+        "reason": "⁦220 Ω⁩ کا رزسٹر، تاکہ ایل ای ڈی کو بہت زیادہ کرنٹ نہ ملے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "bz1",
+            "part": "piezo-buzzer",
+            "x": 520,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "بزر، ایسی بیپ کے لیے جو آپ سن سکیں۔"
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "اب تاریں۔ ہر تار کا ایک کام ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "soil1",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "سینسر کے لیے بجلی، ⁦5V⁩ پن سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "soil1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "گراؤنڈ: واپسی کا راستہ، تاکہ کرنٹ چل سکے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "soil1",
+              "pin": "AOUT"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "سینسر کی ریڈنگ پن ⁦A0⁩ میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D7"
+            },
+            "to": {
+              "c": "led1",
+              "pin": "A"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "ایل ای ڈی کو سگنل پن ⁦7⁩ سے ملتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "led1",
+              "pin": "C"
+            },
+            "to": {
+              "c": "r1",
+              "pin": "2"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "ایل ای ڈی کی چھوٹی ٹانگ رزسٹر سے جڑتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "r1",
+              "pin": "1"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "رزسٹر واپس گراؤنڈ سے جڑتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D9"
+            },
+            "to": {
+              "c": "bz1",
+              "pin": "+"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "بزر کو سگنل پن ⁦9⁩ سے ملتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "bz1",
+              "pin": "-"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "بزر کی دوسری ٹانگ گراؤنڈ سے جڑتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Thirsty Plant Alarm\nconst int SENSOR = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1000, 200);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(1000);\n}\n"
+        },
+        "reason": "کوڈ ہر سیکنڈ سینسر پڑھتا ہے۔ اگر مٹی خشک ہو تو یہ پن ⁦8⁩ چالو کرتا ہے اور پن ⁦9⁩ پر بیپ کرتا ہے۔"
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "سب ہو گیا! اصل میں بنانے سے پہلے اسے ٹیسٹ کرتے ہیں۔"
+      }
+    ],
+    "fix": [
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "problem",
+        "text": "خشک مٹی والے ٹیسٹ میں ایل ای ڈی بند رہی۔ کچھ ٹھیک نہیں ہے۔"
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "مل گیا: کوڈ پن ⁦8⁩ چالو کرتا ہے، لیکن میں نے ایل ای ڈی پن ⁦7⁩ سے جوڑی تھی۔ میری غلطی!"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "uno",
+            "pin": "D7"
+          },
+          "to": {
+            "c": "led1",
+            "pin": "A"
+          }
+        },
+        "reason": "پن ⁦7⁩ والی غلط تار ہٹا رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "led1",
+              "pin": "A"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "ایل ای ڈی کی تار پن ⁦8⁩ پر لگا رہا ہوں، جہاں کوڈ اسے ڈھونڈتا ہے۔"
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "آئیے دوبارہ ٹیسٹ کریں۔"
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "آپ کی باری! ”پرزہ شامل کریں“ سے یہ پرزے لگائیں: مٹی کا سینسر، لال ایل ای ڈی، ⁦220 Ω⁩ رزسٹر اور بزر۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "مٹی کا سینسر جوڑیں: ⁦VCC⁩ کو ⁦5V⁩ سے، ⁦GND⁩ کو ⁦GND⁩ سے، اور ⁦AOUT⁩ کو ⁦A0⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "ایل ای ڈی جوڑیں: لمبی ٹانگ (⁦A⁩) پن ⁦8⁩ سے، چھوٹی ٹانگ (⁦C⁩) رزسٹر سے، اور رزسٹر کا دوسرا سرا ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "بزر جوڑیں: ⁦+⁩ کو پن ⁦9⁩ سے، اور ⁦−⁩ کو ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "جب ہو جائے تو ”میرا سرکٹ ٹیسٹ کریں“ دبائیں۔ میں انہی ٹیسٹوں سے دیکھوں گا۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Thirsty Plant Alarm\nconst int SENSOR = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int DRY = 520;  // higher = drier\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int moisture = analogRead(SENSOR);\n  Serial.println(moisture);\n  if (moisture > DRY) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1000, 200);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(1000);\n}\n"
+        },
+        "reason": "یہ رہا کوڈ۔ ہر حصہ سمجھنے کے لیے ”یہ کوڈ سمجھائیں“ دبائیں۔"
+      }
+    ]
+  }
+}
