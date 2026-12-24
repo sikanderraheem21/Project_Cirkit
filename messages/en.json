@@ -14,7 +14,16 @@
     "seeTokens": "See the design tokens",
     "openLibrary": "Open the parts library",
     "openWorkspace": "Try the workspace",
-    "startBlank": "Start a blank project"
+    "startBlank": "Start a blank project",
+    "ideaTitle": "What do you want to build?",
+    "ideaHint": "Think of a problem at home or at school. The AI helper plans it with you, picks safe parts and tests it in the simulator.",
+    "ideaLabel": "Your idea",
+    "ideaPlaceholder": "For example: tell me when my plant needs water",
+    "ideaStart": "Plan it with me",
+    "ideaExamples": "Ideas to try",
+    "ideaExample1": "Tell me when my plant needs water",
+    "ideaExample2": "A light that turns on when it gets dark",
+    "ideaExample3": "Beep when someone opens the door"
   },
   "tokens": {
     "title": "Design tokens",
@@ -150,7 +159,7 @@
       "circuit": "Circuit",
       "parts": "Parts",
       "code": "Code",
-      "help": "Help"
+      "help": "AI helper"
     },
     "parts": {
       "title": "Parts on the board",
@@ -246,8 +255,6 @@
       }
     },
     "help": {
-      "agentsTitle": "AI agents",
-      "agentsSoon": "Soon, AI helpers will test this circuit, find mistakes and explain the fix. They only use verified parts and log everything they do.",
       "mentorTitle": "Ask a mentor",
       "mentorSoon": "Soon you can ask a real, verified engineer. Contact details are always hidden."
     },
@@ -259,6 +266,105 @@
       "crash": "The simulator stopped: {message}"
     },
     "blankTitle": "My project",
+    "newTitle": "New project",
+    "side": {
+      "label": "Side panel"
+    },
+    "ai": {
+      "title": "AI helper",
+      "intro": "Tell me what you want to build. I make a plan, put the parts in and test it with you.",
+      "ideaLabel": "What do you want to build?",
+      "ideaPlaceholder": "For example: tell me when my plant needs water",
+      "start": "Plan it with me",
+      "startNew": "Start a new project with the AI",
+      "clearConfirm": "Start again? This clears the circuit and the code in this project.",
+      "newProjectNote": "The AI builds in a new project, so this circuit stays as it is.",
+      "yourIdea": "Your idea",
+      "stage": {
+        "plan": "Making a plan…",
+        "parts": "Putting the parts on the board…",
+        "design": "Adding wires and code…",
+        "guide": "Getting hints ready…",
+        "test": "Testing it in the simulator…",
+        "fix": "Looking for the mistake…"
+      },
+      "agent": {
+        "planner": "Planner",
+        "parts": "Parts helper",
+        "design": "Designer",
+        "test": "Tester",
+        "tutor": "Tutor"
+      },
+      "plan": {
+        "title": "The plan",
+        "sense": "Sense",
+        "decide": "Decide",
+        "alert": "Alert",
+        "parts": "Parts and their jobs",
+        "tests": "How we test it",
+        "qty": "×{qty}"
+      },
+      "earlier": "Show earlier steps ({count})",
+      "hideEarlier": "Hide earlier steps",
+      "recommended": "Recommended",
+      "choice": {
+        "approvePlan": {
+          "question": "Shall we build this plan? You can change your idea first.",
+          "build": "Yes, build it",
+          "changeIdea": "Change my idea"
+        },
+        "helpFind": {
+          "question": "A test failed. Who looks for the mistake?",
+          "aiFix": "AI, find and fix it",
+          "iLook": "I want to look myself"
+        },
+        "approveFix": {
+          "question": "The AI changed the circuit and now every test passes. Check the change. Keep it?",
+          "approve": "Looks good, keep it",
+          "undo": "Undo the change"
+        },
+        "testMine": {
+          "question": "Wire it up yourself using the hints. Then test it.",
+          "test": "Test my circuit"
+        }
+      },
+      "note": {
+        "youLook": "Good idea! Read the failed check below, then fix the circuit. Tap Test again when you are ready.",
+        "youFixed": "You fixed it! Every test passes. Great work.",
+        "aiFixed": "Done! Every test passes. Press Run to watch it work.",
+        "allPassed": "Every test passes. Press Run to watch it work.",
+        "mentor": "We tried 3 fixes and a test still fails. This one needs a mentor. Mentors are coming soon.",
+        "undone": "Undone. The lab is back to how it was before."
+      },
+      "test": {
+        "title": "Test results",
+        "passed": "Passed",
+        "failed": "Failed"
+      },
+      "check": {
+        "nothing": "Nothing is wired to pin {pin}, so nothing can happen there.",
+        "shouldOn": "{thing} should turn on, but it stayed off.",
+        "shouldOff": "{thing} should stay off, but it turned on.",
+        "shouldBeep": "{thing} should beep, but it stayed quiet.",
+        "shouldQuiet": "{thing} should be quiet, but it beeped.",
+        "onPin": "{name} (pin {pin})",
+        "pin": "Pin {pin}"
+      },
+      "testAgain": "Test again",
+      "undo": "Undo the AI's last change",
+      "seeCircuit": "See the circuit",
+      "startOver": "Start a new idea",
+      "retry": "Try again",
+      "error": {
+        "invalid": "The lab sent something the AI cannot read. Start a new idea to try again.",
+        "demoOnly": "In demo mode the AI can only do the recorded Thirsty Plant Alarm steps. Start a new idea to try again.",
+        "offline": "The AI is not reachable right now. Check the internet and try again.",
+        "busy": "The AI is busy. Wait a minute and try again.",
+        "badReply": "The AI's answer did not pass our safety checks, so we did not use it. Try again.",
+        "notBuildable": "This idea needs parts or power we cannot use safely. Try a different idea.",
+        "compile": "The code has a mistake, so the tests could not run. Look at the Code tab."
+      }
+    },
     "friendly": {
       "missingSemicolon": "A line is missing a ; at the end. Look at the end of the line just before this one. Every instruction ends with ; so the Uno knows where it stops.",
       "notDeclared": "The Uno does not know the name {name}. Check the spelling, or create it first, for example: int {name} = 0;",

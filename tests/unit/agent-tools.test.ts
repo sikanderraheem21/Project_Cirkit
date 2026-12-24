@@ -114,27 +114,38 @@ describe("lab tools", () => {
   });
 });
 
-describe("runTests", () => {
-  it("passes the reference project (precompiled, no compiler needed)", async () => {
-    const run = await runTests(reference(), project.referenceCode!, tests);
-    expect(run.ok && run.passed).toBe(true);
-  });
+// Each run simulates 2 scenarios × 3 s on the real chip (~3.5 s of CPU, more when files run in parallel).
+const SIM_TIMEOUT = 30_000;
 
-  it("the D7 miswire fails Dry soil, and says why", async () => {
-    const n = reference();
-    for (const w of n.wires) if (w.from.pin === "D8") w.from.pin = "D7";
-    const run = await runTests(n, project.referenceCode!, tests);
-    if (!run.ok) throw new Error(run.reason);
-    expect(run.passed).toBe(false);
-    const dry = run.results.find((r) => r.label === "Dry soil")!;
-    expect(dry.passed).toBe(false);
-    expect(dry.checks.find((c) => c.pin === "D8")).toMatchObject({
-      expected: "HIGH",
-      actual: "LOW",
-      parts: [],
-    });
-    expect(dry.notes.join(" ")).toContain("led1 is on D7");
-  });
+describe("runTests", () => {
+  it(
+    "passes the reference project (precompiled, no compiler needed)",
+    async () => {
+      const run = await runTests(reference(), project.referenceCode!, tests);
+      expect(run.ok && run.passed).toBe(true);
+    },
+    SIM_TIMEOUT,
+  );
+
+  it(
+    "the D7 miswire fails Dry soil, and says why",
+    async () => {
+      const n = reference();
+      for (const w of n.wires) if (w.from.pin === "D8") w.from.pin = "D7";
+      const run = await runTests(n, project.referenceCode!, tests);
+      if (!run.ok) throw new Error(run.reason);
+      expect(run.passed).toBe(false);
+      const dry = run.results.find((r) => r.label === "Dry soil")!;
+      expect(dry.passed).toBe(false);
+      expect(dry.checks.find((c) => c.pin === "D8")).toMatchObject({
+        expected: "HIGH",
+        actual: "LOW",
+        parts: [],
+      });
+      expect(dry.notes.join(" ")).toContain("led1 is on D7");
+    },
+    SIM_TIMEOUT,
+  );
 
   it("reports compile errors and an unreachable compiler", async () => {
     const diagnostics = [

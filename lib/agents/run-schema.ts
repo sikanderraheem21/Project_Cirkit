@@ -6,6 +6,7 @@ import {
   EndpointSchema,
 } from "@/lib/netlist/schema";
 import { TestScenarioSchema } from "@/lib/projects/schema";
+import { CHOICE_OPTIONS } from "./choices";
 
 /**
  * The agent loop's protocol (M4). The server is stateless: the lab sends its state with each
@@ -90,12 +91,8 @@ export const ChoiceIdSchema = z.enum([
 ]);
 export type ChoiceId = z.infer<typeof ChoiceIdSchema>;
 
-export const CHOICE_OPTIONS = {
-  approvePlan: ["build", "changeIdea"],
-  helpFind: ["aiFix", "iLook"],
-  approveFix: ["approve", "undo"],
-  testMine: ["test"],
-} as const satisfies Record<ChoiceId, readonly string[]>;
+export { CHOICE_OPTIONS };
+CHOICE_OPTIONS satisfies Record<ChoiceId, readonly string[]>;
 export type ChoiceOption<C extends ChoiceId = ChoiceId> = (typeof CHOICE_OPTIONS)[C][number];
 
 const LevelSchema = z.enum(["HIGH", "LOW", "tone", "silent"]);

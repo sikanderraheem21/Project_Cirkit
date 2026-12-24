@@ -38,75 +38,90 @@ function lab(locale: "en" | "ur" = "en", mode: "build" | "guide" = "build") {
   return { state, run };
 }
 
+/** Tests that run the simulator (~3.5 s of CPU per test run, more when files run in parallel). */
+const SIM_TIMEOUT = 30_000;
+
 const last = (events: AgentEvent[]) => events.at(-1);
 const choiceOf = (events: AgentEvent[]) => events.find((e) => e.type === "choice");
 const testOf = (events: AgentEvent[]) => events.find((e) => e.type === "test");
 
 describe("demo run (brief §5: the D7 → D8 fix)", () => {
-  it("goes from an idea to a passing, approved project", async () => {
-    const { state, run } = lab();
+  it(
+    "goes from an idea to a passing, approved project",
+    async () => {
+      const { state, run } = lab();
 
-    const plan = await run("plan");
-    expect(state.plan?.basedOn).toBe("thirsty-plant-alarm");
-    expect(choiceOf(plan)).toEqual({ type: "choice", id: "approvePlan", recommended: "build" });
-    expect(last(plan)).toEqual({ type: "done", next: null, attempt: 0 });
+      const plan = await run("plan");
+      expect(state.plan?.basedOn).toBe("thirsty-plant-alarm");
+      expect(choiceOf(plan)).toEqual({ type: "choice", id: "approvePlan", recommended: "build" });
+      expect(last(plan)).toEqual({ type: "done", next: null, attempt: 0 });
 
-    expect(last(await run("parts"))).toMatchObject({ type: "done", next: "design" });
-    expect(state.netlist.components).toHaveLength(4);
+      expect(last(await run("parts"))).toMatchObject({ type: "done", next: "design" });
+      expect(state.netlist.components).toHaveLength(4);
 
-    expect(last(await run("design"))).toMatchObject({ type: "done", next: "test" });
-    expect(state.code).toBe(project.referenceCode);
+      expect(last(await run("design"))).toMatchObject({ type: "done", next: "test" });
+      expect(state.code).toBe(project.referenceCode);
 
-    // The scripted bug: the LED is on D7, the code uses D8, so Dry soil fails.
-    const first = await run("test");
-    const t1 = testOf(first);
-    expect(t1?.type === "test" && t1.passed).toBe(false);
-    expect(choiceOf(first)).toMatchObject({ id: "helpFind", recommended: "aiFix" });
+      // The scripted bug: the LED is on D7, the code uses D8, so Dry soil fails.
+      const first = await run("test");
+      const t1 = testOf(first);
+      expect(t1?.type === "test" && t1.passed).toBe(false);
+      expect(choiceOf(first)).toMatchObject({ id: "helpFind", recommended: "aiFix" });
 
-    const fix = await run("fix");
-    expect(last(fix)).toEqual({ type: "done", next: "test", attempt: 1 });
+      const fix = await run("fix");
+      expect(last(fix)).toEqual({ type: "done", next: "test", attempt: 1 });
 
-    const second = await run("test");
-    const t2 = testOf(second);
-    expect(t2?.type === "test" && t2.passed).toBe(true);
-    expect(choiceOf(second)).toMatchObject({ id: "approveFix", recommended: "approve" });
-    // The fixed circuit is the tested reference circuit.
-    expect(new Set(state.netlist.wires.map((w) => JSON.stringify(w)))).toEqual(
-      new Set(project.referenceCircuit!.wires.map((w) => JSON.stringify(w))),
-    );
-  }, 30_000); // two real test runs in the simulator
+      const second = await run("test");
+      const t2 = testOf(second);
+      expect(t2?.type === "test" && t2.passed).toBe(true);
+      expect(choiceOf(second)).toMatchObject({ id: "approveFix", recommended: "approve" });
+      // The fixed circuit is the tested reference circuit.
+      expect(new Set(state.netlist.wires.map((w) => JSON.stringify(w)))).toEqual(
+        new Set(project.referenceCircuit!.wires.map((w) => JSON.stringify(w))),
+      );
+    },
+    SIM_TIMEOUT,
+  );
 
-  it("a student who fixes the wire themselves gets a pass with no approval needed", async () => {
-    const { state, run } = lab();
-    await run("plan");
-    await run("parts");
-    await run("design");
-    state.netlist = {
-      ...state.netlist,
-      wires: state.netlist.wires.map((w) =>
-        w.from.pin === "D7" ? { ...w, from: { ...w.from, pin: "D8" } } : w,
-      ),
-    };
-    const events = await run("test");
-    const t = testOf(events);
-    expect(t?.type === "test" && t.passed).toBe(true);
-    expect(choiceOf(events)).toBeUndefined();
-  });
+  it(
+    "a student who fixes the wire themselves gets a pass with no approval needed",
+    async () => {
+      const { state, run } = lab();
+      await run("plan");
+      await run("parts");
+      await run("design");
+      state.netlist = {
+        ...state.netlist,
+        wires: state.netlist.wires.map((w) =>
+          w.from.pin === "D7" ? { ...w, from: { ...w.from, pin: "D8" } } : w,
+        ),
+      };
+      const events = await run("test");
+      const t = testOf(events);
+      expect(t?.type === "test" && t.passed).toBe(true);
+      expect(choiceOf(events)).toBeUndefined();
+    },
+    SIM_TIMEOUT,
+  );
 
-  it("Guide me: hints and code, no parts placed, then the student's circuit is tested", async () => {
-    const { state, run } = lab("ur", "guide");
-    await run("plan");
-    const guide = await run("guide");
-    expect(state.netlist.components).toHaveLength(0);
-    expect(state.code).toBe(project.referenceCode);
-    expect(guide.filter((e) => e.type === "say").length).toBeGreaterThanOrEqual(3);
-    expect(choiceOf(guide)).toMatchObject({ id: "testMine" });
+  it(
+    "Guide me: hints and code, no parts placed, then the student's circuit is tested",
+    async () => {
+      const { state, run } = lab("ur", "guide");
+      await run("plan");
+      const guide = await run("guide");
+      expect(state.netlist.components).toHaveLength(0);
+      expect(state.code).toBe(project.referenceCode);
+      expect(guide.filter((e) => e.type === "say").length).toBeGreaterThanOrEqual(3);
+      expect(choiceOf(guide)).toMatchObject({ id: "testMine" });
 
-    const test = await run("test");
-    const t = testOf(test);
-    expect(t?.type === "test" && t.passed).toBe(false);
-    expect(choiceOf(test)).toBeUndefined(); // Guide me never fixes it for the student
-  });
+      const test = await run("test");
+      const t = testOf(test);
+      expect(t?.type === "test" && t.passed).toBe(false);
+      expect(choiceOf(test)).toBeUndefined(); // Guide me never fixes it for the student
+    },
+    SIM_TIMEOUT,
+  );
 
   it("says so when the idea is not the demo project, and refuses other projects' stages", async () => {
     const { state, run } = lab();
@@ -121,14 +136,18 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
     ]);
   });
 
-  it("stops offering AI fixes after 3 tries", async () => {
-    const { state, run } = lab();
-    await run("plan");
-    await run("parts");
-    await run("design");
-    state.attempt = 3;
-    expect(choiceOf(await run("test"))).toBeUndefined();
-  });
+  it(
+    "stops offering AI fixes after 3 tries",
+    async () => {
+      const { state, run } = lab();
+      await run("plan");
+      await run("parts");
+      await run("design");
+      state.attempt = 3;
+      expect(choiceOf(await run("test"))).toBeUndefined();
+    },
+    SIM_TIMEOUT,
+  );
 
   it("refuses later stages without a plan", async () => {
     const { run } = lab();

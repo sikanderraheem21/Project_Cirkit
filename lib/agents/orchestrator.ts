@@ -4,6 +4,7 @@ import runUr from "@/fixtures/demo/agent-run/thirsty-plant-alarm.ur.json";
 import { compileSketch } from "@/lib/compile/compile";
 import { hasWire } from "@/lib/netlist/edit";
 import { z } from "zod";
+import { MAX_FIX_ATTEMPTS } from "./lab";
 import { claudeRunner, runLiveStage, type AgentRunner, type Emit } from "./live";
 import {
   AgentEventSchema,
@@ -25,7 +26,6 @@ import { runTests, searchStarterProjects } from "./tools";
  */
 
 export const DEMO_PROJECT = "thirsty-plant-alarm";
-export const MAX_FIX_ATTEMPTS = 3;
 
 const AiEvent = AgentEventSchema.refine(
   (e) => e.type === "say" || e.type === "plan" || e.type === "lab",

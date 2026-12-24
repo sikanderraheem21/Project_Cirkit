@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Loader2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LogoMark } from "@/components/layout/logo";
 import { Link } from "@/i18n/navigation";
@@ -10,6 +11,7 @@ import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
 import type { Netlist } from "@/lib/netlist/schema";
 import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
+import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { CircuitCanvas } from "./circuit-canvas";
@@ -22,8 +24,16 @@ import { useDiagnosticText } from "./use-diagnostic-text";
 import { useSimulation } from "./use-simulation";
 import { WorldInputs } from "./world-inputs";
 
+// The AI tab loads after the lab, so it stays out of first-load JavaScript.
+const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) => m.AiPanel), {
+  ssr: false,
+});
+
 type View = "circuit" | "parts" | "code" | "help";
 const VIEWS: View[] = ["circuit", "parts", "code", "help"];
+/** The right-hand column on wide screens: code or the AI helper. */
+type Side = "code" | "help";
+
 const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
 const codeKey = (slug: string) => `cirkit:code:${slug}`;
 /** Same limit as the compiler: anything bigger saved on the device is ignored. */
@@ -46,24 +56,26 @@ export function Workspace({
   const frame = useWorkspace((s) => s.frame);
   const problem = useWorkspace((s) => s.problem);
   const ready = useWorkspace((s) => s.loadedFor === project.slug);
-  const [view, setView] = useState<View>("circuit");
+  const isNew = project.slug === NEW_SLUG;
+  const [view, setView] = useState<View>(isNew ? "help" : "circuit");
+  const [side, setSide] = useState<Side>(isNew ? "help" : "code");
   const [muted, setMuted] = useState(false);
 
   const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
 
   // Start from the circuit and code saved on this device, else the project's own.
   useEffect(() => {
-    const saved = parseStoredNetlist(
-      localStorage.getItem(storageKey(project.slug)),
-      new Set(partMap.keys()),
-    );
+    const saves = project.slug !== NEW_SLUG;
+    const saved = !saves
+      ? null
+      : parseStoredNetlist(localStorage.getItem(storageKey(project.slug)), new Set(partMap.keys()));
     const start = saved ?? project.netlist;
     const sensors: Record<string, number> = {};
     for (const c of start.components) {
       const slider = partMap.get(c.part)?.slider;
       if (slider) sensors[c.id] = slider.initial;
     }
-    const savedCode = localStorage.getItem(codeKey(project.slug));
+    const savedCode = saves ? localStorage.getItem(codeKey(project.slug)) : null;
     const startCode =
       savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code;
     loaded.current = { netlist: start, code: startCode };
@@ -72,23 +84,23 @@ export function Workspace({
 
   useEffect(() => {
     // Save only real changes, never the circuit we just loaded.
-    if (!ready || netlist === loaded.current?.netlist) return;
+    if (!ready || isNew || netlist === loaded.current?.netlist) return;
     const id = setTimeout(
       () => localStorage.setItem(storageKey(project.slug), JSON.stringify(netlist)),
       300,
     );
     return () => clearTimeout(id);
-  }, [netlist, ready, project.slug]);
+  }, [netlist, ready, isNew, project.slug]);
 
   useEffect(() => {
-    if (!ready || code === loaded.current?.code) return;
+    if (!ready || isNew || code === loaded.current?.code) return;
     const id = setTimeout(() => {
       // Back to the project's code: forget the saved copy.
       if (code === project.code) localStorage.removeItem(codeKey(project.slug));
       else localStorage.setItem(codeKey(project.slug), code);
     }, 300);
     return () => clearTimeout(id);
-  }, [code, ready, project.slug, project.code]);
+  }, [code, ready, isNew, project.slug, project.code]);
 
   const lookup: PartLookup = useCallback((slug) => partMap.get(slug), [partMap]);
   const typeOf: PinTypeOf = useCallback(
@@ -113,6 +125,22 @@ export function Workspace({
   const { run, stop } = useSimulation(code, bindings);
   const running = status === "running";
   const compiling = status === "compiling";
+
+  /** The AI is about to build a new idea here: start from an empty lab (asks if it is not empty). */
+  const startFresh = () => {
+    const w = useWorkspace.getState();
+    const empty = w.netlist.components.length === 0 && w.code === project.code;
+    if (!empty && !window.confirm(t("ai.clearConfirm"))) return false;
+    stop();
+    w.replaceNetlist(project.netlist);
+    w.setCode(project.code);
+    return true;
+  };
+
+  const chooseView = (v: View) => {
+    setView(v);
+    if (v === "code" || v === "help") setSide(v);
+  };
 
   const resetCircuit = () => {
     if (!window.confirm(t("canvas.resetConfirm"))) return;
@@ -234,7 +262,7 @@ export function Workspace({
             id={`ws-tab-${v}`}
             aria-selected={view === v}
             aria-controls={`ws-view-${v}`}
-            onClick={() => setView(v)}
+            onClick={() => chooseView(v)}
             className={`min-h-11 flex-1 rounded-full text-sm font-medium ${
               view === v ? "bg-ws-text text-ws-bg" : "text-ws-muted"
             }`}
@@ -281,17 +309,33 @@ export function Workspace({
         </main>
 
         <aside
-          id="ws-view-code"
-          aria-labelledby="ws-tab-code"
-          className={panel(
-            view === "help" ? "help" : "code",
-            "min-h-0 min-w-0 flex-col gap-4 overflow-y-auto border-ws-line p-4 lg:border-s",
-          )}
+          aria-label={t("side.label")}
+          className={`${view === "code" || view === "help" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-3 overflow-y-auto border-ws-line p-4 lg:flex lg:border-s`}
         >
+          {/* Wide screens: one switch between the code and the AI helper */}
+          <div role="tablist" aria-label={t("side.label")} className="hidden gap-1 lg:flex">
+            {(["code", "help"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                id={`ws-side-${v}`}
+                aria-selected={side === v}
+                aria-controls={`ws-view-${v}`}
+                onClick={() => setSide(v)}
+                className={`min-h-11 flex-1 rounded-full text-sm font-medium ${
+                  side === v ? "bg-ws-text text-ws-bg" : "text-ws-muted hover:text-ws-text"
+                }`}
+              >
+                {t(`views.${v}`)}
+              </button>
+            ))}
+          </div>
           <div
-            className={
-              view === "help" ? "hidden lg:flex lg:min-h-0 lg:flex-1" : "flex min-h-0 flex-1"
-            }
+            id="ws-view-code"
+            role="tabpanel"
+            aria-labelledby="ws-tab-code"
+            className={side === "code" ? "flex min-h-0 flex-1" : "hidden"}
           >
             <CodePanel
               projectSlug={project.slug}
@@ -300,8 +344,20 @@ export function Workspace({
               onRun={run}
             />
           </div>
-          <div id="ws-view-help" className={view === "code" ? "hidden lg:block" : "block"}>
-            <HelpCards />
+          <div
+            id="ws-view-help"
+            role="tabpanel"
+            aria-labelledby="ws-tab-help"
+            className={side === "help" ? "flex flex-col gap-4" : "hidden"}
+          >
+            <AiPanel
+              canBuildHere={isNew}
+              parts={partMap}
+              onStartHere={startFresh}
+              onStop={stop}
+              onShowCircuit={() => chooseView("circuit")}
+            />
+            <MentorCard />
           </div>
         </aside>
       </div>
@@ -362,18 +418,12 @@ function firstPerLine(diagnostics: CompileDiagnostic[]): CompileDiagnostic[] {
     .slice(0, 3);
 }
 
-function HelpCards() {
+function MentorCard() {
   const t = useTranslations("workspace.help");
   return (
-    <div className="flex flex-col gap-3">
-      <section className="rounded-input border border-ws-line bg-ws-panel p-3">
-        <h2 className="eyebrow !text-ws-muted">{t("agentsTitle")}</h2>
-        <p className="mt-1 text-sm text-ws-text">{t("agentsSoon")}</p>
-      </section>
-      <section className="rounded-input border border-ws-line bg-ws-panel p-3">
-        <h2 className="eyebrow !text-ws-muted">{t("mentorTitle")}</h2>
-        <p className="mt-1 text-sm text-ws-text">{t("mentorSoon")}</p>
-      </section>
-    </div>
+    <section className="rounded-input border border-ws-line bg-ws-panel p-3">
+      <h2 className="eyebrow !text-ws-muted">{t("mentorTitle")}</h2>
+      <p className="mt-1 text-sm text-ws-text">{t("mentorSoon")}</p>
+    </section>
   );
 }

@@ -1,0 +1,335 @@
+"use client";
+
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  LoaderCircle,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Undo2,
+  Wrench,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
+import { useAgentRun, type RunItem } from "@/lib/agents/run-store";
+import { CHOICE_OPTIONS } from "@/lib/agents/choices";
+import { useWorkspace } from "@/lib/workspace/store";
+import type { WorkspacePart } from "@/lib/workspace/types";
+import { IdeaForm } from "./idea-form";
+import { PlanCard } from "./plan-card";
+import { TestResults } from "./test-results";
+
+/** How many timeline lines stay open; older ones fold away so the current step stays clear. */
+const SHOWN = 3;
+/** Errors a second try can fix. The others need a new idea. */
+const RETRYABLE = new Set(["offline", "busy", "badReply", "compile"]);
+
+/**
+ * The lab's AI tab: the idea, the plan card, a short timeline of what the AI did and why,
+ * and one clear next step (a choice with a recommended option, or "Test again").
+ */
+export function AiPanel({
+  canBuildHere,
+  parts,
+  onStartHere,
+  onStop,
+  onShowCircuit,
+}: {
+  /** Only a new project is built in place; elsewhere the idea opens a new project. */
+  canBuildHere: boolean;
+  parts: Map<string, WorkspacePart>;
+  /** Clears the lab for a fresh build. Returns false if the student said no. */
+  onStartHere: () => boolean;
+  /** Stops a running simulation before the AI changes the lab. */
+  onStop: () => void;
+  onShowCircuit: () => void;
+}) {
+  const t = useTranslations("workspace.ai");
+  const locale = useLocale() === "ur" ? "ur" : "en";
+  const router = useRouter();
+  const run = useAgentRun();
+  const netlist = useWorkspace((s) => s.netlist);
+  const [showEarlier, setShowEarlier] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  // The store reaches the lab through these: sensors the AI adds start at their usual value.
+  useEffect(() => {
+    useAgentRun.getState().connect({
+      sensorInitial: (part) => parts.get(part)?.slider?.initial,
+      beforeChange: onStop,
+    });
+  }, [parts, onStop]);
+
+  // An idea from Home arrives as ?idea=…: plan it straight away. Leaving the new project ends
+  // the run. (Next keeps the page we came from mounted but hidden, so only this panel owns it.)
+  useEffect(() => {
+    if (!canBuildHere) return;
+    const idea = new URLSearchParams(window.location.search).get("idea")?.trim();
+    if (idea && idea.length >= 3) useAgentRun.getState().start(idea.slice(0, 300), locale);
+    return () => useAgentRun.getState().reset();
+  }, [canBuildHere, locale]);
+
+  // Keep the newest step in view as the AI works.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [run.items.length, run.choice, run.running]);
+
+  const nameOf = (id: string) => {
+    const c = netlist.components.find((k) => k.id === id);
+    return c ? parts.get(c.part)?.name : undefined;
+  };
+
+  if (!run.idea || !canBuildHere) {
+    return (
+      <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
+        <Header />
+        <p className="text-sm text-ws-muted">{t("intro")}</p>
+        {!canBuildHere && <p className="text-sm text-ws-muted">{t("newProjectNote")}</p>}
+        <IdeaForm
+          tone="dark"
+          label={t("ideaLabel")}
+          placeholder={t("ideaPlaceholder")}
+          submitLabel={canBuildHere ? t("start") : t("startNew")}
+          onSubmit={(idea) => {
+            if (!canBuildHere) {
+              router.push(`/workspace/new?idea=${encodeURIComponent(idea)}`);
+            } else if (onStartHere()) {
+              run.start(idea, locale);
+            }
+          }}
+        />
+      </section>
+    );
+  }
+
+  const planOpen = run.plan !== null && run.choice?.id === "approvePlan";
+  const hidden = showEarlier ? 0 : Math.max(0, run.items.length - SHOWN);
+  const shown = run.items.slice(hidden);
+  const idle = run.running === null;
+
+  return (
+    <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
+      <Header>
+        <button
+          type="button"
+          onClick={run.reset}
+          className="-me-2 inline-flex min-h-11 items-center gap-1.5 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          {t("startOver")}
+        </button>
+      </Header>
+
+      <p className="rounded-input bg-ws-panel-2 px-3 py-2 text-sm">
+        <span className="block text-xs text-ws-muted">{t("yourIdea")}</span>
+        <span className="text-ws-text" dir="auto">
+          {run.idea}
+        </span>
+      </p>
+
+      {run.plan && <PlanCard plan={run.plan} parts={parts} open={planOpen} />}
+
+      <div aria-live="polite" className="flex flex-col gap-2" data-testid="ai-timeline">
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowEarlier(true)}
+            className="min-h-11 self-start rounded-input px-1 text-sm text-ws-muted underline-offset-2 hover:text-ws-text hover:underline"
+          >
+            {t("earlier", { count: hidden })}
+          </button>
+        )}
+        {showEarlier && run.items.length > SHOWN && (
+          <button
+            type="button"
+            onClick={() => setShowEarlier(false)}
+            className="min-h-11 self-start rounded-input px-1 text-sm text-ws-muted underline-offset-2 hover:text-ws-text hover:underline"
+          >
+            {t("hideEarlier")}
+          </button>
+        )}
+        <ol className="flex flex-col gap-2">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <TimelineItem item={item} nameOf={nameOf} />
+            </li>
+          ))}
+        </ol>
+
+        {run.running && (
+          <p className="flex items-center gap-2 text-sm text-ws-muted" data-testid="ai-working">
+            <LoaderCircle
+              className="size-4 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            {t(`stage.${run.running}`)}
+          </p>
+        )}
+      </div>
+
+      {run.error && (
+        <div role="alert" className="rounded-input bg-warn-bg px-3 py-2 text-sm text-warn-fg">
+          <p>{t(`error.${run.error.reason}`)}</p>
+          <button
+            type="button"
+            onClick={RETRYABLE.has(run.error.reason) ? run.retry : run.reset}
+            className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-button border border-warn-fg px-4 font-semibold"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            {RETRYABLE.has(run.error.reason) ? t("retry") : t("startOver")}
+          </button>
+        </div>
+      )}
+
+      {/* The one next step */}
+      {run.choice && idle && (
+        <div
+          className="rounded-input border-2 border-lime bg-ws-panel-2 p-3"
+          data-testid="ai-choice"
+        >
+          <p className="text-sm font-semibold text-ws-text">
+            {t(`choice.${run.choice.id}.question`)}
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            {orderedOptions(run.choice.id, run.choice.recommended).map((option) => {
+              const recommended = option === run.choice?.recommended;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => run.choose(option)}
+                  className={
+                    recommended
+                      ? "inline-flex min-h-12 flex-wrap items-center justify-center gap-x-2 rounded-button bg-lime px-4 text-base font-semibold text-ink"
+                      : "inline-flex min-h-11 items-center justify-center rounded-button border border-ws-text px-4 text-sm font-semibold text-ws-text"
+                  }
+                >
+                  {t(`choice.${run.choice?.id}.${option}`)}
+                  {recommended && (
+                    <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium">
+                      {t("recommended")}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {run.looking && idle && !run.choice && !run.finished && (
+        <button
+          type="button"
+          onClick={run.testAgain}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-lime px-4 text-base font-semibold text-ink"
+        >
+          <RefreshCw className="size-4" aria-hidden="true" />
+          {t("testAgain")}
+        </button>
+      )}
+
+      {idle && (run.snapshots.length > 0 || run.items.some((i) => i.kind === "lab")) && (
+        <div className="flex flex-wrap gap-2">
+          {run.snapshots.length > 0 && (
+            <button
+              type="button"
+              onClick={run.undo}
+              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text"
+            >
+              <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              {t("undo")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onShowCircuit}
+            className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text lg:hidden"
+          >
+            {t("seeCircuit")}
+          </button>
+        </div>
+      )}
+
+      <div ref={endRef} />
+    </section>
+  );
+}
+
+function Header({ children }: { children?: React.ReactNode }) {
+  const t = useTranslations("workspace.ai");
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <h2 id="ai-title" className="flex items-center gap-2 font-display text-lg text-ws-text">
+        <Sparkles className="size-5 text-lime" aria-hidden="true" />
+        {t("title")}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+function TimelineItem({
+  item,
+  nameOf,
+}: {
+  item: RunItem;
+  nameOf: (id: string) => string | undefined;
+}) {
+  const t = useTranslations("workspace.ai");
+  switch (item.kind) {
+    case "say": {
+      const Icon =
+        item.tone === "good" ? CircleCheck : item.tone === "problem" ? CircleAlert : Info;
+      const color =
+        item.tone === "good"
+          ? "text-lime"
+          : item.tone === "problem"
+            ? "text-led-on"
+            : "text-ws-muted";
+      return (
+        <p className="flex gap-2 text-sm">
+          <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-xs text-ws-muted">{t(`agent.${item.agent}`)}</span>
+            <span className="text-ws-text" dir="auto">
+              {item.text}
+            </span>
+          </span>
+        </p>
+      );
+    }
+    case "lab":
+      return (
+        <p className="flex gap-2 text-sm">
+          <Wrench className="mt-0.5 size-4 shrink-0 text-wire-data" aria-hidden="true" />
+          <span className="min-w-0 text-ws-text" dir="auto">
+            {item.text}
+          </span>
+        </p>
+      );
+    case "test":
+      return <TestResults results={item.results} nameOf={nameOf} />;
+    case "note":
+      return (
+        <p
+          className={`flex gap-2 rounded-input px-3 py-2 text-sm ${
+            item.note === "youFixed" || item.note === "aiFixed" || item.note === "allPassed"
+              ? "bg-lime font-semibold text-ink"
+              : "bg-ws-panel-2 text-ws-text"
+          }`}
+          data-testid={`ai-note-${item.note}`}
+        >
+          {t(`note.${item.note}`)}
+        </p>
+      );
+  }
+}
+
+/** The recommended option first, so it is the biggest button at the top. */
+function orderedOptions(id: keyof typeof CHOICE_OPTIONS, recommended: string): string[] {
+  const options: readonly string[] = CHOICE_OPTIONS[id];
+  return [...options].sort((a, b) => Number(b === recommended) - Number(a === recommended));
+}

@@ -7,13 +7,18 @@ import blankSketch from "@/data/sketches/blank.json";
 import { pick } from "@/lib/i18n/localized";
 import { PARTS } from "@/lib/parts";
 import { STARTER_PROJECTS, getStarterProject } from "@/lib/projects";
+import { NEW_SLUG } from "@/lib/workspace/slugs";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 
 /** An empty board and a starter sketch, for building anything. */
 const BLANK_SLUG = "blank";
 
 export function generateStaticParams() {
-  return [...STARTER_PROJECTS.map((p) => ({ slug: p.slug })), { slug: BLANK_SLUG }];
+  return [
+    ...STARTER_PROJECTS.map((p) => ({ slug: p.slug })),
+    { slug: BLANK_SLUG },
+    { slug: NEW_SLUG },
+  ];
 }
 
 export async function generateMetadata({
@@ -26,6 +31,7 @@ export async function generateMetadata({
     await getTranslations("workspace"),
   ];
   if (slug === BLANK_SLUG) return { title: t("metaTitle", { project: t("blankTitle") }) };
+  if (slug === NEW_SLUG) return { title: t("metaTitle", { project: t("newTitle") }) };
   return project ? { title: t("metaTitle", { project: pick(project.title, locale) }) } : {};
 }
 
@@ -70,9 +76,10 @@ async function WorkspaceLoader({
   const empty = { board: "arduino-uno" as const, components: [], wires: [] };
 
   let data: WorkspaceProject;
-  if (slug === BLANK_SLUG) {
+  if (slug === BLANK_SLUG || slug === NEW_SLUG) {
     const t = await getTranslations("workspace");
-    data = { slug, title: t("blankTitle"), code: blankSketch.code, netlist: empty };
+    const title = slug === NEW_SLUG ? t("newTitle") : t("blankTitle");
+    data = { slug, title, code: blankSketch.code, netlist: empty };
   } else {
     const project = getStarterProject(slug);
     if (!project) notFound();
@@ -84,7 +91,7 @@ async function WorkspaceLoader({
       netlist: project.referenceCircuit ?? empty,
     };
   }
-  return <Workspace project={data} parts={workspaceParts(locale)} />;
+  return <Workspace key={data.slug} project={data} parts={workspaceParts(locale)} />;
 }
 
 function WorkspaceSkeleton() {
