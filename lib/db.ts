@@ -14,6 +14,11 @@ function createClient() {
       adapter: new PrismaLibSql({ url: turso, authToken: process.env.TURSO_AUTH_TOKEN }),
     });
   }
+  if (process.env.VERCEL) {
+    // Vercel keeps no files, so the local SQLite file cannot work there: say what is missing.
+    // A log, not a throw, so builds without database settings (previews) still pass.
+    console.error("TURSO_DATABASE_URL is not set for this Vercel environment.");
+  }
   const url = process.env.DATABASE_URL ?? "file:./prisma/dev.db";
   return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
 }
