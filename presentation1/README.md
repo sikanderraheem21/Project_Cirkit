@@ -5,6 +5,7 @@ The slides Team QuadCore presents in HackX Round 1.
 - `index.html`: the slides. Open it in Chrome. It needs no internet and no install.
 - `assets/`: the fonts, pictures and the 20-second film clip the slides use. Keep it next to `index.html`.
 - `cirkit-round-1-deck.pdf`: a flat copy of the same slides (14 pages).
+- `Presenter Pack.md`: run order, what to say, the demo steps, a checklist and likely questions.
 
 ## Keys
 
