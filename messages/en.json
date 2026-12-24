@@ -388,6 +388,7 @@
         "busy": "The AI is busy. Wait a minute and try again.",
         "badReply": "The AI's answer did not pass our safety checks, so we did not use it. Try again.",
         "notBuildable": "This idea needs parts or power we cannot use safely. Try a different idea.",
+        "unsafeIdea": "That idea needs mains power (like a wall socket) or something else that can really hurt people, so we cannot build it here. Try an idea that runs on the Uno's 5 V.",
         "compile": "The code has a mistake, so the tests could not run. Look at the Code tab."
       }
     },

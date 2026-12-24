@@ -6,6 +6,7 @@ import {
   EndpointSchema,
 } from "@/lib/netlist/schema";
 import { TestScenarioSchema } from "@/lib/projects/schema";
+import type { SafetyRule, SafetyStatus } from "@/lib/safety/checker";
 import { CHOICE_OPTIONS } from "./choices";
 
 /**
@@ -116,6 +117,37 @@ export const TestResultSchema = z.object({
 });
 export type TestResult = z.infer<typeof TestResultSchema>;
 
+/**
+ * The safety checker's result (lib/safety, M5), sent with the test results. The lab words each
+ * issue from its rule and values (workspace.safety.*); the English line stays with the AI.
+ */
+const SAFETY_RULES = [
+  "unverifiedPart",
+  "noResistor",
+  "ledCurrent",
+  "short",
+  "suppliesJoined",
+  "overVoltage",
+  "underVoltage",
+  "pinPower",
+  "analogOnDigital",
+  "adultCheck",
+] as const satisfies readonly SafetyRule[];
+export const SafetyReportSchema = z.object({
+  status: z.enum(["pass", "warn", "block"] satisfies SafetyStatus[]),
+  issues: z
+    .array(
+      z.object({
+        rule: z.enum(SAFETY_RULES),
+        level: z.enum(["warn", "block"]),
+        componentIds: z.array(z.string().max(40)).max(10),
+        values: z.record(z.string(), z.union([z.string().max(40), z.number()])),
+      }),
+    )
+    .max(20),
+});
+export type SafetyReport = z.infer<typeof SafetyReportSchema>;
+
 export const RunErrorReason = z.enum([
   "invalid", // bad request
   "demoOnly", // demo mode cannot do this
@@ -123,6 +155,7 @@ export const RunErrorReason = z.enum([
   "busy", // rate limited or overloaded
   "badReply", // the AI's answer failed our checks
   "notBuildable", // the idea needs parts or power we do not have (or is unsafe)
+  "unsafeIdea", // the idea needs mains or other dangerous energy: stopped before any AI (lib/safety)
   "compile", // the code does not compile
 ]);
 export type RunErrorReason = z.infer<typeof RunErrorReason>;
@@ -137,7 +170,13 @@ export const AgentEventSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("plan"), plan: PlanSchema }),
   z.object({ type: z.literal("lab"), change: LabChangeSchema, reason: ShortText }),
-  z.object({ type: z.literal("test"), results: z.array(TestResultSchema), passed: z.boolean() }),
+  /** `passed` is false when a test fails or the safety check blocks the circuit. */
+  z.object({
+    type: z.literal("test"),
+    results: z.array(TestResultSchema),
+    passed: z.boolean(),
+    safety: SafetyReportSchema.optional(),
+  }),
   /** The AI needs the student to choose. `recommended` is one of the choice's options. */
   z.object({ type: z.literal("choice"), id: ChoiceIdSchema, recommended: z.string() }),
   z.object({ type: z.literal("error"), reason: RunErrorReason }),

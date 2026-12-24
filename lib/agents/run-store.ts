@@ -12,6 +12,7 @@ import type {
   Plan,
   RunErrorReason,
   RunStage,
+  SafetyReport,
   TestResult,
 } from "./run-schema";
 
@@ -22,7 +23,13 @@ export type RunNote =
 export type RunItem =
   | { id: number; kind: "say"; agent: AgentName; tone: "info" | "good" | "problem"; text: string }
   | { id: number; kind: "lab"; text: string }
-  | { id: number; kind: "test"; results: TestResult[]; passed: boolean }
+  | {
+      id: number;
+      kind: "test";
+      results: TestResult[];
+      passed: boolean;
+      safety: SafetyReport | undefined;
+    }
   | { id: number; kind: "note"; note: RunNote };
 
 type NewItem = RunItem extends infer T ? (T extends RunItem ? Omit<T, "id"> : never) : never;
@@ -116,8 +123,8 @@ export const useAgentRun = create<RunState>()((set, get) => {
     add({ kind: "lab", text: event.reason });
   };
 
-  const onTest = (results: TestResult[], passed: boolean) => {
-    add({ kind: "test", results, passed });
+  const onTest = (results: TestResult[], passed: boolean, safety?: SafetyReport) => {
+    add({ kind: "test", results, passed, safety });
     const { attempt, looking, mode } = get();
     if (passed) {
       // With attempt > 0 the AI fixed it: the server asks the student to check the fix.
@@ -183,7 +190,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
               snapshotTaken = true;
               break;
             case "test":
-              onTest(event.results, event.passed);
+              onTest(event.results, event.passed, event.safety);
               break;
             case "choice":
               set({ choice: { id: event.id, recommended: event.recommended } });

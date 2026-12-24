@@ -319,7 +319,7 @@ function TimelineItem({
         </p>
       );
     case "test":
-      return <TestResults results={item.results} nameOf={nameOf} />;
+      return <TestResults results={item.results} safety={item.safety} nameOf={nameOf} />;
     case "note":
       return (
         <p

@@ -26,6 +26,8 @@ import {
   searchParts,
   searchStarterProjects,
   type LabResult,
+  checkCircuitSafety,
+  safetyReport,
 } from "./tools";
 
 /**
@@ -238,9 +240,22 @@ function tools(work: Work, stage: Exclude<RunStage, "test">): BetaRunnableTool[]
       run: async () => {
         if (!work.plan) return json({ ok: false, error: "There is no plan." });
         const r = await runTests(work.netlist, work.code, work.plan.tests);
-        if (r.ok) work.emit({ type: "test", results: r.results, passed: r.passed });
+        if (r.ok)
+          work.emit({
+            type: "test",
+            results: r.results,
+            passed: r.passed,
+            safety: safetyReport(r.safety),
+          });
         return json(r);
       },
+    }),
+    check_circuit_safety: betaZodTool({
+      name: "check_circuit_safety",
+      description:
+        "Run Cirkit's safety checker on the circuit as it is now: resistors, LED current, shorts, voltages. Returns pass, warn or block, with the problem for each issue. A block must be fixed.",
+      inputSchema: z.object({}),
+      run: () => json(checkCircuitSafety(work.netlist)),
     }),
   };
   const names: Record<Exclude<RunStage, "test">, (keyof typeof all)[]> = {
@@ -253,9 +268,17 @@ function tools(work: Work, stage: Exclude<RunStage, "test">): BetaRunnableTool[]
       "cannot_build",
     ],
     parts: ["get_part", "place_part"],
-    design: ["get_part", "connect", "disconnect", "write_code"],
+    design: ["get_part", "connect", "disconnect", "write_code", "check_circuit_safety"],
     guide: ["get_part", "say", "write_code"],
-    fix: ["get_part", "run_tests", "say", "connect", "disconnect", "write_code"],
+    fix: [
+      "get_part",
+      "run_tests",
+      "check_circuit_safety",
+      "say",
+      "connect",
+      "disconnect",
+      "write_code",
+    ],
   };
   return names[stage].map((n) => all[n]);
 }

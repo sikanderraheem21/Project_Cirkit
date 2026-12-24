@@ -2,6 +2,7 @@ import "server-only";
 import runEn from "@/fixtures/demo/agent-run/thirsty-plant-alarm.en.json";
 import runUr from "@/fixtures/demo/agent-run/thirsty-plant-alarm.ur.json";
 import { compileSketch } from "@/lib/compile/compile";
+import { unsafeIdea } from "@/lib/safety/idea";
 import { hasWire } from "@/lib/netlist/edit";
 import { z } from "zod";
 import { MAX_FIX_ATTEMPTS } from "./lab";
@@ -12,7 +13,7 @@ import {
   type RunRequest,
   type RunStage,
 } from "./run-schema";
-import { runTests, searchStarterProjects } from "./tools";
+import { runTests, safetyReport, searchStarterProjects } from "./tools";
 
 /**
  * Runs one stage of the agent loop and streams its events (brief §5, M4):
@@ -81,6 +82,8 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
 
   if (req.stage !== "plan" && !req.plan) return fail("invalid");
   if (req.stage === "test") return runTestStage(req, env, emit);
+  // Mains, high voltage and the like are stopped by code before any AI sees the idea.
+  if (req.stage === "plan" && unsafeIdea(req.idea)) return fail("unsafeIdea");
 
   if (env.demoMode) {
     const run = DEMO_RUNS[req.locale];
@@ -135,7 +138,12 @@ async function runTestStage(req: RunRequest, env: OrchestratorEnv, emit: Emit) {
     emit({ type: "error", reason: run.reason });
     return done();
   }
-  emit({ type: "test", results: run.results, passed: run.passed });
+  emit({
+    type: "test",
+    results: run.results,
+    passed: run.passed,
+    safety: safetyReport(run.safety),
+  });
 
   if (req.mode === "build") {
     if (run.passed && req.attempt > 0)

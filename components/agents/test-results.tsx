@@ -1,21 +1,38 @@
 "use client";
 
-import { CircleCheck, CircleX } from "lucide-react";
+import { CircleCheck, CircleX, OctagonAlert, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { TestResult } from "@/lib/agents/run-schema";
+import type { SafetyReport, TestResult } from "@/lib/agents/run-schema";
 
 type Check = TestResult["checks"][number];
 
-/** Each test with a pass/fail mark, and every failed check in plain words. */
+/** Each test with a pass/fail mark, every failed check in plain words, then any safety problem. */
 export function TestResults({
   results,
+  safety,
   nameOf,
 }: {
   results: TestResult[];
+  safety?: SafetyReport;
   /** A component id's part name ("Red LED"), if it is still on the board. */
   nameOf: (id: string) => string | undefined;
 }) {
   const t = useTranslations("workspace.ai");
+  const ts = useTranslations("workspace.safety");
+
+  const safetyText = (issue: SafetyReport["issues"][number]) => {
+    const id = issue.componentIds[0];
+    const name = id ? nameOf(id) : undefined;
+    const part =
+      issue.rule === "unverifiedPart"
+        ? String(issue.values.part)
+        : id
+          ? name
+            ? `${id} (${name})`
+            : id
+          : "";
+    return ts(`rule.${issue.rule}`, { ...issue.values, part });
+  };
 
   const describe = (c: Check) => {
     if (c.parts.length === 0 && (c.expected === "HIGH" || c.expected === "tone")) {
@@ -69,6 +86,31 @@ export function TestResults({
           </li>
         ))}
       </ul>
+      {safety && safety.issues.length > 0 && (
+        <div className="mt-2" data-testid="test-safety" data-safety={safety.status}>
+          <p className="text-sm font-semibold text-ws-text">
+            {ts(safety.status === "block" ? "statusBlock" : "statusWarn")}
+          </p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {safety.issues.map((issue, i) => (
+              <li
+                key={`${issue.rule}-${i}`}
+                className="flex items-start gap-2 text-sm text-ws-text"
+              >
+                {issue.level === "block" ? (
+                  <OctagonAlert className="mt-0.5 size-4 shrink-0 text-led-on" aria-hidden="true" />
+                ) : (
+                  <TriangleAlert
+                    className="mt-0.5 size-4 shrink-0 text-wire-power"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{safetyText(issue)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

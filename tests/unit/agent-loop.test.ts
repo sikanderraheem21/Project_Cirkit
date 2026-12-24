@@ -66,6 +66,8 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
       const first = await run("test");
       const t1 = testOf(first);
       expect(t1?.type === "test" && t1.passed).toBe(false);
+      // The D7 bug is a logic bug: the safety check passes it.
+      expect(t1?.type === "test" && t1.safety?.status).toBe("pass");
       expect(choiceOf(first)).toMatchObject({ id: "helpFind", recommended: "aiFix" });
 
       const fix = await run("fix");
@@ -149,6 +151,25 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
     SIM_TIMEOUT,
   );
 
+  it("stops an unsafe idea before any AI runs, in demo and live mode", async () => {
+    const throwing: AgentRunner = async () => {
+      throw new Error("the AI must not run");
+    };
+    for (const idea of [
+      "a lamp that runs on 220V from the wall socket",
+      "ghar ki bijli se pankha",
+    ]) {
+      for (const env of [{ demoMode: true }, { demoMode: false, runner: throwing }]) {
+        const { state, run } = lab();
+        state.idea = idea;
+        expect(await run("plan", env)).toEqual([
+          { type: "error", reason: "unsafeIdea" },
+          { type: "done", next: null, attempt: 0 },
+        ]);
+      }
+    }
+  });
+
   it("refuses later stages without a plan", async () => {
     const { run } = lab();
     expect((await run("test"))[0]).toEqual({ type: "error", reason: "invalid" });
@@ -225,6 +246,30 @@ describe("live stages (fake model)", () => {
       }
       return { ok: true };
     };
+
+  it("design and fix can run the safety check on the circuit as it is now", async () => {
+    const bypassed = structuredClone(project.referenceCircuit!);
+    for (const w of bypassed.wires)
+      if (w.from.c === "led1" && w.from.pin === "C") w.to = { c: "uno", pin: "GND" };
+    for (const stage of ["design", "fix"] as const) {
+      let result: { status?: string; issues?: { rule: string; message: string }[] } = {};
+      await runLiveStage(
+        stage,
+        req(stage, { netlist: bypassed, code: project.referenceCode! }),
+        () => undefined,
+        async ({ tools }) => {
+          const check = tools.find((t) => t.name === "check_circuit_safety");
+          if (!check) throw new Error(`check_circuit_safety is not offered in ${stage}`);
+          result = JSON.parse(String(await check.run(check.parse({}))));
+          return { ok: true };
+        },
+      );
+      expect(result.status).toBe("block");
+      expect(result.issues?.[0]).toMatchObject({ rule: "noResistor" });
+      // The AI gets the English line that says what to change.
+      expect(result.issues?.[0]?.message).toContain("Add a resistor");
+    }
+  });
 
   it("the Planner's plan is checked against the library before it is shown", async () => {
     const events: AgentEvent[] = [];

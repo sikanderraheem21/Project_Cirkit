@@ -9,6 +9,7 @@ import {
   getPartInfo,
   placePart,
   runTests,
+  safetyReport,
   searchParts,
   searchStarterProjects,
 } from "@/lib/agents/tools";
@@ -123,6 +124,26 @@ describe("runTests", () => {
     async () => {
       const run = await runTests(reference(), project.referenceCode!, tests);
       expect(run.ok && run.passed).toBe(true);
+      expect(run.ok && run.safety.status).toBe("pass");
+    },
+    SIM_TIMEOUT,
+  );
+
+  it(
+    "fails a circuit the safety check blocks, even when every test passes",
+    async () => {
+      // The LED's cathode straight to GND: it still lights, but nothing limits the current.
+      const n = reference();
+      for (const w of n.wires)
+        if (w.from.c === "led1" && w.from.pin === "C") w.to = { c: "uno", pin: "GND" };
+      const run = await runTests(n, project.referenceCode!, tests);
+      if (!run.ok) throw new Error(run.reason);
+      expect(run.results.every((r) => r.passed)).toBe(true);
+      expect(run.passed).toBe(false);
+      expect(run.safety.status).toBe("block");
+      expect(run.safety.issues[0]).toMatchObject({ rule: "noResistor", componentIds: ["led1"] });
+      // The student's lab gets the rule and values; the English line stays with the AI.
+      expect(safetyReport(run.safety).issues[0]).not.toHaveProperty("message");
     },
     SIM_TIMEOUT,
   );
@@ -135,6 +156,8 @@ describe("runTests", () => {
       const run = await runTests(n, project.referenceCode!, tests);
       if (!run.ok) throw new Error(run.reason);
       expect(run.passed).toBe(false);
+      // A logic bug, not a safety one.
+      expect(run.safety.status).toBe("pass");
       const dry = run.results.find((r) => r.label === "Dry soil")!;
       expect(dry.passed).toBe(false);
       expect(dry.checks.find((c) => c.pin === "D8")).toMatchObject({

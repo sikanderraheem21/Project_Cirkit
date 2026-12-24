@@ -9,8 +9,10 @@ import type { Endpoint, Netlist, NetlistComponent, Wire } from "@/lib/netlist/sc
 import { getPart, PARTS } from "@/lib/parts";
 import { normalise } from "@/lib/parts/search";
 import { STARTER_PROJECTS } from "@/lib/projects";
+import { checkSafety, type SafetyResult } from "@/lib/safety/checker";
+import { libraryLookup } from "@/lib/safety/library";
 import { runScenario } from "@/lib/sim/scenarios";
-import type { LabChange, PlanTest, TestResult } from "./run-schema";
+import type { LabChange, PlanTest, SafetyReport, TestResult } from "./run-schema";
 
 /**
  * The agents' tools (brief §5). The AI only acts on the lab through these, and each one checks
@@ -194,10 +196,32 @@ export function applyChange(netlist: Netlist, change: LabChange): Netlist {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Testing (no AI: compile, then run each test in the simulator through the real wiring)
+// Safety (no AI: the deterministic checker in lib/safety)
+
+/** check_circuit_safety: pass, warn or block, with an English line per issue for the AI. */
+export function checkCircuitSafety(netlist: Netlist): SafetyResult {
+  return checkSafety(netlist, libraryLookup);
+}
+
+/** What the student's lab receives: the issues without the AI's English lines. */
+export function safetyReport(result: SafetyResult): SafetyReport {
+  return {
+    status: result.status,
+    issues: result.issues.map(({ rule, level, componentIds, values }) => ({
+      rule,
+      level,
+      componentIds,
+      values,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Testing (no AI: compile, then run each test in the simulator through the real wiring, then
+// check safety. A circuit the safety check blocks fails, even when every test passes.)
 
 export type TestRun =
-  | { ok: true; passed: boolean; results: TestResult[] }
+  | { ok: true; passed: boolean; results: TestResult[]; safety: SafetyResult }
   | { ok: false; reason: "compile"; diagnostics: CompileDiagnostic[] }
   | { ok: false; reason: "offline" | "busy" | "invalid" };
 
@@ -235,5 +259,11 @@ export async function runTests(
         .map((c) => c.note ?? `${c.pin} should be ${c.expected} but was ${c.actual}.`),
     };
   });
-  return { ok: true, passed: results.every((r) => r.passed), results };
+  const safety = checkCircuitSafety(netlist);
+  return {
+    ok: true,
+    passed: results.every((r) => r.passed) && safety.status !== "block",
+    results,
+    safety,
+  };
 }
