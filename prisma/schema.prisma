@@ -190,6 +190,7 @@ model User {
   ratings             AiAnswerRating[]
   buildApprovals      BuildApproval[]
   reports             Report[]
+  listings            Listing[]
 
   @@index([schoolId])
 }
@@ -540,10 +541,35 @@ model Report {
   @@index([status])
 }
 
+// ───────────────────────────── Marketplace (Parts Bank) ─────────────────────────────
+
+/// A used part someone offers so it gets reused instead of thrown away.
+/// Text is saved with contact details already removed. latitude/longitude are rounded
+/// to about 1 km on the phone (and again on the server), so a pin never marks a home.
+model Listing {
+  id          String    @id @default(uuid())
+  name        String
+  description String
+  area        String
+  latitude    Float?
+  longitude   Float?
+  /// File name inside UPLOADS_DIR (a JPEG with its metadata stripped).
+  photoFile   String
+  /// Empty until sign-in exists (M6).
+  uploaderId  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  uploader User? @relation(fields: [uploaderId], references: [id])
+
+  @@index([createdAt])
+}
+
 // ───────────────────────────── Offline sync (later) ─────────────────────────────
 
-/// Changes made on an offline box, waiting to be uploaded. Hub, Donation and
-/// InventoryItem (Parts Bank) will be added when that feature is built.
+/// Changes made on an offline box, waiting to be uploaded. Hub and InventoryItem
+/// (Parts Bank kits) will be added when that feature is built.
 model SyncOutbox {
   id        String    @id @default(uuid())
   entity    String

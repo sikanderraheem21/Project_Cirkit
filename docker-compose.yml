@@ -19,6 +19,7 @@ services:
         required: false
     environment:
       DATABASE_URL: file:/data/cirkit.db
+      UPLOADS_DIR: /data/uploads
       COMPILER_URL: http://compiler:3300
     volumes:
       - cirkit-data:/data

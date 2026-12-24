@@ -1,10 +1,13 @@
 /**
- * Reads a request body as text but stops at `maxBytes`, whatever content-length claims (or if it
- * is missing). Returns null when the body is too big.
+ * Reads a request body as bytes but stops at `maxBytes`, whatever content-length claims (or if it
+ * is missing). Returns null when the body is too big. Used as is for uploads (multipart).
  */
-export async function readLimited(request: Request, maxBytes: number): Promise<string | null> {
+export async function readLimitedBytes(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes) return null;
-  if (!request.body) return "";
+  if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -18,7 +21,16 @@ export async function readLimited(request: Request, maxBytes: number): Promise<s
     }
     chunks.push(value);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+/**
+ * Reads a request body as text but stops at `maxBytes`, whatever content-length claims (or if it
+ * is missing). Returns null when the body is too big.
+ */
+export async function readLimited(request: Request, maxBytes: number): Promise<string | null> {
+  const bytes = await readLimitedBytes(request, maxBytes);
+  return bytes === null ? null : new TextDecoder().decode(bytes);
 }
 
 /** Reads a capped body and parses it as JSON. "tooBig" and "badJson" let the route pick a status. */

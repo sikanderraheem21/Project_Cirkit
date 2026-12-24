@@ -25,6 +25,10 @@ volunteer mentors for anything unsure or safety-related.
 - Ask instead of guessing on product decisions.
 - Small typed components, no `any`. Validate every external input and every LLM output with Zod.
 - Unit tests for: safety checker, redaction, netlist utilities, agent tool handlers.
+- **Do not run tests on your own.** After a change, run only `pnpm typecheck` and `pnpm lint`. Run unit
+  tests (`pnpm test`), Playwright (`pnpm test:e2e`) or the full `verify` skill only when your human asks,
+  and never install browsers or other tools to do it. Still write the tests the rules ask for. This
+  overrides the "run verify" steps in the skills.
 - Commit in small steps with clear messages.
 - Student-facing copy: short sentences, no jargon, friendly, always explain _why_.
 
@@ -119,6 +123,7 @@ shared memory, so keep it true.
   Do not use the Wokwi web components on library pages: they add JavaScript.
 - **Keep Zod out of client components.** Client code imports only Zod-free modules:
   `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
+  `lib/marketplace/limits.ts`, `lib/marketplace/shrink-photo.ts`, `lib/moderation/redact.ts`,
   and `import type` from schema files. Importing a value from a `*schema.ts` file adds ~30 KB gzipped.
 - First-load JS is ~200 KB gzipped, almost all framework baseline (React + Next + next-intl). Check
   any new client dependency against the 200 KB budget.
@@ -217,6 +222,12 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   project plan is a card in the lab, not a separate page. AI-built projects are not saved yet (no login).
 - 2026-12-24 · The logo is the connected "ck" mark and drawn wordmark. Use `Logo`, `LogoMark` and
   `AnimatedLogo` from `components/layout/logo.tsx`; the rules are in `docs/brand.md`. Do not redraw or retype it.
+- 2026-12-24 · The Parts Bank is called the Marketplace in the app (nav, `/marketplace`). Its purpose is
+  reuse, not selling: no prices or payment. A listing is a photo, name, description and area; no category
+  for now. Anyone can upload until sign-in exists (M6), and listings show straight away (no review).
+- 2026-12-24 · Marketplace locations are rounded to about 1 km (2 decimal places) on the phone and again
+  on the server, so a map pin never marks a child's home. Photo metadata (GPS) is stripped on the phone and
+  on the server. Photos live on disk in `UPLOADS_DIR`, not in the database or `public/`.
 
 ## Who is on what
 
@@ -224,3 +235,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - sikanderraheem21 · M4 agent loop (FR-4.1 to FR-4.4, FR-4.6, FR-4.7, FR-4.9 to FR-4.11, FR-8.1, FR-8.7;
   `lib/agents/`, `app/api/agents/`, `app/api/simulate/`, `components/agents/`, `fixtures/demo/`) · since 2026-12-24
+- Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
+  `lib/moderation` · since 2026-12-24

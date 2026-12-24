@@ -46,11 +46,17 @@ next-env.d.ts
 /prisma/*.db
 /prisma/*.db-journal
 
+# marketplace photos (UPLOADS_DIR)
+/uploads/
+
 # playwright
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# exported design screens (local reference only)
+/Sparkbench screens*.html
 
 # keep the env template
 !.env.example

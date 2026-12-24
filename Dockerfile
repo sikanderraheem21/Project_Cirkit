@@ -22,7 +22,7 @@ RUN pnpm exec prisma generate && pnpm build
 
 # Small runtime image: only the traced standalone server.
 FROM base AS run
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 DATABASE_URL=file:/data/cirkit.db
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 DATABASE_URL=file:/data/cirkit.db UPLOADS_DIR=/data/uploads
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public

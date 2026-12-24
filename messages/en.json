@@ -274,5 +274,56 @@
       "outsideFunction": "There is an extra } or an instruction outside setup() and loop(). Instructions must go inside the { } of a function.",
       "missingValue": "Something is missing a value, for example: int x = ; Put a number or a name where it is missing."
     }
+  },
+  "nav": {
+    "label": "Main",
+    "marketplace": "Marketplace"
+  },
+  "marketplace": {
+    "eyebrow": "Reuse, don't throw away",
+    "title": "Marketplace",
+    "intro": "A place to find spare and used parts for your projects. Old parts that still work can help another student build, and they stay out of the rubbish.",
+    "addPart": "Add a part",
+    "form": {
+      "title": "Add a part",
+      "intro": "Got an old part that still works? Share it so another student can build with it.",
+      "photo": "Photo",
+      "photoHint": "Take a clear photo of just the part. We make it smaller so it uploads fast.",
+      "photoAlt": "Your photo of the part",
+      "choosePhoto": "Choose a photo",
+      "changePhoto": "Change photo",
+      "photoReading": "Getting the photo ready…",
+      "name": "Name",
+      "namePlaceholder": "e.g. Old phone charger (5 V)",
+      "description": "Description",
+      "descriptionPlaceholder": "Does it still work? Is anything missing?",
+      "area": "Area",
+      "areaPlaceholder": "e.g. Gulberg, Lahore",
+      "areaHint": "Your area or a school nearby. Never your home address, so you stay safe.",
+      "location": "Show it on the map (optional)",
+      "useLocation": "Use my location",
+      "locating": "Finding your area…",
+      "locationHint": "We only keep your location to about 1 km, so nobody can find your home.",
+      "locationAdded": "Location added, rounded to about 1 km.",
+      "locationFailed": "We could not get your location. That is fine: your area is enough.",
+      "removeLocation": "Remove",
+      "contactNote": "Phone numbers, emails and links are hidden automatically, so everyone stays safe on Cirkit.",
+      "submit": "Add my part",
+      "sending": "Adding your part…",
+      "done": "Thank you! Your part is listed.",
+      "doneHint": "Now it can help another student build something instead of going to waste.",
+      "addAnother": "Add another part",
+      "back": "Back to the marketplace",
+      "errors": {
+        "photo": "Add a photo, so people can see the part.",
+        "photoUnreadable": "We could not open that photo. Try another one.",
+        "tooLarge": "That photo is too big. Try another one.",
+        "name": "Give the part a name ({min} to {max} letters).",
+        "description": "Say a little about the part ({min} to {max} letters).",
+        "area": "Add your area ({min} to {max} letters), so people know where the part is.",
+        "location": "We could not use that location. Remove it and try again.",
+        "failed": "Something went wrong on our side. Please try again."
+      }
+    }
   }
 }
