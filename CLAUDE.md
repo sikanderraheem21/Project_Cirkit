@@ -9,6 +9,11 @@ volunteer mentors for anything unsure or safety-related.
 
 **The full product brief is [docs/brief.md](docs/brief.md). Read the relevant section before starting a milestone.**
 
+- [docs/scope.md](docs/scope.md) is the scope the team submitted (the hackathon report).
+- [docs/requirements.md](docs/requirements.md) tracks every requirement (FR ids, milestone, status). When
+  work changes a requirement, update its Status and Notes in the same commit. Its "Open questions" list
+  where the report and the brief differ: ask the team, do not guess.
+
 ## Working agreement (from the team)
 
 - Start each milestone with a short plan (files, decisions, risks) and **wait for approval** before large changes.

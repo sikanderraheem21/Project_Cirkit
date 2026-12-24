@@ -2,6 +2,8 @@
 
 You are helping a small student team build **Cirkit**, a free, not-for-profit electronics learning platform, for a hackathon (HackX / SPADES, connected to the Global Shapers Community). Read this whole brief before writing code. Start by proposing a plan for Milestone 0 and 1 (see "Build order") and wait for our go-ahead before scaffolding.
 
+> The scope we submitted for the hackathon is [scope.md](scope.md). [requirements.md](requirements.md) tracks each requirement's milestone and status, and lists the few places where the report and this brief differ.
+
 ---
 
 ## 1. Product summary

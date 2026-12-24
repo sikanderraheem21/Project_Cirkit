@@ -38,21 +38,34 @@ pnpm test:e2e                    # end-to-end, at 360 px phone width and desktop
 docker compose up --build        # http://localhost:3000
 ```
 
-The compose file runs a one-off `migrate` service and the app, with the SQLite database in a volume. The
-arduino-cli compiler service is added in Milestone 2.
+The compose file runs a one-off `migrate` service, the app (SQLite database in a volume) and the
+arduino-cli compiler service, which sits on an internal network with no route to the internet. The
+compiler image has not been built or tested yet; in development use `pnpm compiler` (needs Homebrew
+arduino-cli and the `arduino:avr` core).
+
+## Docs
+
+- [docs/scope.md](docs/scope.md): the scope we submitted for the hackathon.
+- [docs/requirements.md](docs/requirements.md): every requirement with its milestone and status. Update it
+  in the same commit that changes a requirement.
+- [docs/brief.md](docs/brief.md): the build brief (stack, screens, data model, milestones).
 
 ## Project layout
 
 ```
 app/[locale]/       pages (en, ur); root layout sets lang + dir
-components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch)
+app/api/compile/    compiles a sketch (precompiled copy first, then the compiler service)
+components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch), library/
 i18n/               next-intl routing and request config
 messages/           en.json, ur.json
-lib/                db client, and later agents/, safety/, sim/, moderation/
+lib/                db client, parts/, projects/, netlist/, sim/, compile/; later agents/, safety/, moderation/
 data/               parts and starter projects (JSON, source of truth)
+fixtures/hex/       precompiled reference programs (`pnpm hex:fixtures`)
+services/compiler/  arduino-cli compile service (plain Node)
+scripts/            part image and hex fixture builders
 prisma/             schema, migrations, seed
 tests/              unit/ (vitest), e2e/ (playwright)
-docs/brief.md       full product brief
+docs/               scope.md, requirements.md, brief.md
 ```
 
 ## Licences of third-party code
