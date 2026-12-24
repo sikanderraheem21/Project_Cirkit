@@ -65,7 +65,9 @@ test.describe("add a part", () => {
     });
     await expect(page.getByRole("img", { name: "Your photo of the part" })).toBeVisible();
 
-    await page.getByLabel("Name").fill("Old phone charger (5 V)");
+    // Unique per run: both device projects upload in parallel into the same database.
+    const name = `Old phone charger ${test.info().project.name} ${Date.now()}`;
+    await page.getByLabel("Name").fill(name);
     await page.getByLabel("Description").fill("Works fine. Call 0300 1234567");
     await page.getByLabel("Area").fill("Gulberg, Lahore");
     await page.getByRole("button", { name: "Use my location" }).click();
@@ -80,5 +82,13 @@ test.describe("add a part", () => {
     await expect(
       page.getByRole("heading", { name: "Thank you! Your part is listed." }),
     ).toBeVisible();
+
+    // The new part is listed, with its photo, and the phone number was removed before saving.
+    await page.getByRole("link", { name: "Back to the marketplace" }).click();
+    const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name }) });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("img", { name })).toBeVisible();
+    await expect(card.getByText("Works fine. Call [contact hidden]")).toBeVisible();
+    await expect(card.getByText("Gulberg, Lahore")).toBeVisible();
   });
 });

@@ -284,6 +284,12 @@
     "title": "Marketplace",
     "intro": "A place to find spare and used parts for your projects. Old parts that still work can help another student build, and they stay out of the rubbish.",
     "addPart": "Add a part",
+    "list": {
+      "count": "{count, plural, one {# part shared} other {# parts shared}}",
+      "added": "Added {time}",
+      "empty": "No parts shared yet.",
+      "emptyHint": "Be the first! An old charger, motor or LED can help another student build something."
+    },
     "form": {
       "title": "Add a part",
       "intro": "Got an old part that still works? Share it so another student can build with it.",
