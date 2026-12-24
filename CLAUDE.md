@@ -13,6 +13,10 @@ volunteer mentors for anything unsure or safety-related.
 - [docs/requirements.md](docs/requirements.md) tracks every requirement (FR ids, milestone, status). When
   work changes a requirement, update its Status and Notes in the same commit. Its "Open questions" list
   where the report and the brief differ: ask the team, do not guess.
+- [docs/structure.md](docs/structure.md) is the folder map (loaded below): what lives where and where new
+  work goes. Put new files where it says, and update it in the same commit when you add a folder.
+
+@docs/structure.md
 
 ## Working agreement (from the team)
 
@@ -96,7 +100,21 @@ pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing
 pnpm format
 ```
 
+## Skills
+
+Routine work has a skill in `.claude/skills/` (adapted from our Jarso hackathon repo). Use it instead of
+working the steps out again:
+
+- `verify`: format, lint, typecheck, tests, plus e2e / build / hex fixtures / migration when the change needs them.
+- `new-screen`: a page or component (strings in en + ur, tokens, right-to-left, 360 px e2e).
+- `api-endpoint`: a `/api` route (Zod in, `lib/` does the work, unit test).
+- `finish-step`: verify, update `docs/requirements.md`, commit as `M<n> step <k>: …`, push to main.
+
 ## Milestones
 
 M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator · M3 code editor · M4 agent loop ·
 M5 safety · M6 roles/teacher · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
+
+**Now (2026-12-24):** M2 steps 1 to 3 are done (netlist logic, simulator core, compile service). Still to
+do in M2: the simulator Web Worker and the workspace screen (canvas, input sliders, serial monitor).
+Per-requirement status is in `docs/requirements.md`.

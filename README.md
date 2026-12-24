@@ -49,6 +49,8 @@ arduino-cli and the `arduino:avr` core).
 - [docs/requirements.md](docs/requirements.md): every requirement with its milestone and status. Update it
   in the same commit that changes a requirement.
 - [docs/brief.md](docs/brief.md): the build brief (stack, screens, data model, milestones).
+- [docs/structure.md](docs/structure.md): where things live, where new work goes, and what to read first
+  if you are new.
 
 ## Project layout
 
@@ -65,8 +67,11 @@ services/compiler/  arduino-cli compile service (plain Node)
 scripts/            part image and hex fixture builders
 prisma/             schema, migrations, seed
 tests/              unit/ (vitest), e2e/ (playwright)
-docs/               scope.md, requirements.md, brief.md
+docs/               scope.md, requirements.md, brief.md, structure.md
+.claude/skills/     routines for repeat work (verify, new-screen, api-endpoint, finish-step)
 ```
+
+The full map, with where each milestone's new folders go, is in [docs/structure.md](docs/structure.md).
 
 ## Licences of third-party code
 
