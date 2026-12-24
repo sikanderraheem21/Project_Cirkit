@@ -177,6 +177,18 @@ shared memory, so keep it true.
 - If you change the recorded run, keep its parts, wires and code matching the project's reference: a
   unit test checks them.
 
+## Safety (M5)
+
+- `lib/safety` is the one safety checker: `checkSafety(netlist, lookup)` → `pass | warn | block` with
+  issues (rule, parts, values, and an English line for the AI). Pure and Zod-free: the lab runs it on
+  every change (`components/workspace/safety-check.tsx`, part data from the page) and the server runs it
+  with `libraryLookup` (`lib/safety/library.ts`).
+- The agent loop's test stage runs it after the simulator: a block fails the run, and the test event
+  carries the report. Live agents get `check_circuit_safety`. `unsafeIdea` stops mains and other
+  dangerous ideas before any AI runs (`unsafeIdea` error).
+- A new rule needs: the rule in `rules.ts`, its key in `SafetyReportSchema` (`run-schema.ts`), a
+  `workspace.safety.rule.*` string in both languages that says why, and a unit test.
+
 ## Sign-in (M6)
 
 - Students and volunteer mentors only. `/sign-in` → `/api/auth/sign-up` and `/api/auth/sign-in`
@@ -216,12 +228,13 @@ working the steps out again:
 ## Milestones
 
 M0 setup ✅ · M1 parts library ✅ · M2 circuit editor + simulator ✅ · M3 code editor ✅ · M4 agent loop ✅ ·
-M5 safety · M6 roles/teacher (sign-in done) · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
+M5 safety ✅ · M6 roles/teacher (sign-in done) · M7 mentor flow · M8 impact + polish · M9 offline PWA. Details in the brief §12.
 
 **Now (2026-12-24):** M4 is done: Home's idea box, the lab's AI helper tab (plan card, live changes with
 reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with its D7 → D8 fix. Live mode
-is built but untested against the real API. M6 sign-in for students and volunteers is done (teacher view,
-guardian consent, saved projects and "Build for real" approval are not). M5 safety is paused.
+is built but untested against the real API. M5 safety is done: the lab's live Safety check and safety in the agent loop.
+M6 sign-in for students and volunteers is done (teacher view, guardian consent, saved projects and
+"Build for real" approval are not).
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -270,7 +283,5 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 
 Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "Working in parallel".
 
-- sikanderraheem21 · M5 safety (FR-4.5; `lib/safety/`, the Circuit check panel in `components/workspace/`,
-  safety in the agent loop's test stage in `lib/agents/`) · since 2026-12-24
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24

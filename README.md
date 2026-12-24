@@ -65,7 +65,7 @@ components/         ui/ (buttons, chips, cards), layout/ (header, logo, language
                     workspace/, editor/ (CodeMirror), agents/ (idea box, the lab's AI tab), auth/ (sign-in)
 i18n/               next-intl routing and request config
 messages/           en.json, ur.json
-lib/                db client, parts/, projects/, netlist/, sim/, compile/, agents/ (tutor and agent loop), auth/, marketplace/, moderation/; later safety/
+lib/                db client, parts/, projects/, netlist/, sim/, compile/, agents/ (tutor and agent loop), auth/, marketplace/, moderation/, safety/ (the deterministic safety checker)
 data/               parts, starter projects and starter sketches (JSON, source of truth)
 fixtures/hex/       precompiled reference programs (`pnpm hex:fixtures`)
 fixtures/demo/      recorded AI for demo mode (DEMO_MODE=true): tutor answers and the agent run

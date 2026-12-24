@@ -60,13 +60,12 @@ a signed session cookie, an attempt limit), `safety` (the deterministic checker:
 
 From Brief §11. Create a folder when its first file is written, not before.
 
-| Milestone          | Pages (`app/[locale]/`) | API (`app/api/`)         | Components   | Logic (`lib/`)                       | Other          |
-| ------------------ | ----------------------- | ------------------------ | ------------ | ------------------------------------ | -------------- |
-| M5 safety          |                         | `safety/`                |              | `safety/` (`rules.ts`, `checker.ts`) |                |
-| M6 roles + teacher | `classroom/[id]/`       | `classroom/`             | `classroom/` |                                      |                |
-| M7 mentor flow     | `mentor/`               | `mentor/`, `moderation/` | `mentor/`    | `moderation/redact.ts`               |                |
-| M8 impact + polish | `impact/`               |                          |              |                                      |                |
-| M9 offline         |                         |                          |              |                                      | service worker |
+| Milestone          | Pages (`app/[locale]/`) | API (`app/api/`)         | Components   | Logic (`lib/`)         | Other          |
+| ------------------ | ----------------------- | ------------------------ | ------------ | ---------------------- | -------------- |
+| M6 roles + teacher | `classroom/[id]/`       | `classroom/`             | `classroom/` |                        |                |
+| M7 mentor flow     | `mentor/`               | `mentor/`, `moderation/` | `mentor/`    | `moderation/redact.ts` |                |
+| M8 impact + polish | `impact/`               |                          |              |                        |                |
+| M9 offline         |                         |                          |              |                        | service worker |
 
 ## Rules that keep it tidy
 
