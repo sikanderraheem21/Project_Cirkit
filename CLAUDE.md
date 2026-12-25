@@ -101,7 +101,9 @@ shared memory, so keep it true.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
   When `TURSO_DATABASE_URL` is set (Vercel), `lib/db.ts` uses Turso through `@prisma/adapter-libsql`
-  instead of the local file; `pnpm db:turso` applies `prisma/migrations` to it (after every new migration).
+  instead of the local file. Production deploys apply new `prisma/migrations` to it automatically (the
+  `vercel-build` script runs `pnpm db:turso` before building, and a failed migration stops the deploy), so
+  migrations must be additive: add columns or tables, never drop or rename in the same release.
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
 - **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; the tutor and the agent loop call it (server only). Model IDs come from
   `AGENT_MODEL_MAIN` and `AGENT_MODEL_FAST` in `.env`, never hard-coded. Read Anthropic's current docs for
@@ -231,7 +233,7 @@ pnpm test           # vitest (tests/unit)
 pnpm test:e2e       # playwright, phone-360 and desktop projects (tests/e2e)
 pnpm db:migrate     # create/apply a migration
 pnpm db:seed        # load data/parts and data/projects into SQLite
-pnpm db:turso       # apply prisma/migrations to the Turso database (needs TURSO_* in .env)
+pnpm db:turso       # apply prisma/migrations to Turso by hand (production deploys already do it)
 pnpm admin:create   # make an admin: ADMIN_PASSWORD=... pnpm admin:create <email> "<name>"
 pnpm compiler       # local compile service on :3300 (needs Homebrew arduino-cli + arduino:avr core)
 pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing referenceCode)
@@ -341,6 +343,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   it stays open; a project starts only from a sentence that asks for one. The browser may send the
   sound to its maker's speech service, and the card says so before the first tap (shipped by a human's
   request; the team may still limit it to on-device listening). Details in `docs/voice.md`.
+- 2026-12-26 · Deploys migrate themselves (decided by a human): Vercel runs the `vercel-build` script, which
+  on production deploys only runs `pnpm db:turso` (with Vercel's own Turso token) and then builds; a failed
+  migration stops the deploy and the old site stays up. Previews never touch the database. GitHub Actions
+  (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on pushes to main and on pull requests,
+  with no secrets. The Vercel project's Build Command must stay the default for `vercel-build` to run.
 
 ## Who is on what
 

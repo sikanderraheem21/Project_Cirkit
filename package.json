@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then pnpm db:turso; fi && pnpm build",
     "start": "next start",
     "compiler": "node services/compiler/server.mjs",
     "hex:fixtures": "node scripts/build-hex-fixtures.mjs",
