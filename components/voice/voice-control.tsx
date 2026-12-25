@@ -1,0 +1,429 @@
+"use client";
+
+import { Mic, Volume2, VolumeX, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { useAgentRun } from "@/lib/agents/run-store";
+import { hasWire, type PinTypeOf } from "@/lib/netlist/edit";
+import { BOARD_ID } from "@/lib/netlist/graph";
+import type { Endpoint, Netlist } from "@/lib/netlist/schema";
+import { asksToBuild, parseCommand, voiceSpot } from "@/lib/voice/commands";
+import {
+  canListen,
+  hush,
+  isTalking,
+  listen,
+  prepareListening,
+  speak,
+  type ListenProblem,
+} from "@/lib/voice/speech";
+import { useVoice } from "@/lib/voice/store";
+import { useWorkspace } from "@/lib/workspace/store";
+import type { WorkspacePart } from "@/lib/workspace/types";
+
+const noChange = () => () => {};
+
+/** A pause before listening again, so the helper's own voice has left the room. */
+const AGAIN_MS = 300;
+/** How tall each bar of the sound wave gets, as a share of the tallest. */
+const WAVE = [0.5, 0.85, 1, 0.7, 0.45];
+
+/**
+ * The bar's sound wave. Lime and quick while words come in, lime and slow while it waits, blue
+ * while the helper talks, still otherwise.
+ * shortcut: the bars do not follow the real sound level (that needs a second microphone stream
+ * through Web Audio). Upgrade if the wave should match the voice.
+ */
+function Wave({ mode }: { mode: "hearing" | "waiting" | "talking" | "still" }) {
+  const beat = mode === "hearing" ? "0.5s" : mode === "talking" ? "0.8s" : "1.6s";
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-11 w-14 shrink-0 items-center justify-center gap-1 rounded-full bg-ws-bg"
+    >
+      {WAVE.map((hi, i) => (
+        <span
+          key={i}
+          style={{
+            ["--hi" as string]: mode === "waiting" ? hi * 0.5 : hi,
+            ["--beat" as string]: beat,
+            animationDelay: `${i * -0.17}s`,
+          }}
+          className={`h-7 w-1 scale-y-25 rounded-full ${
+            mode === "talking" ? "bg-wire-data" : "bg-lime"
+          } ${
+            mode === "still"
+              ? ""
+              : "animate-[voice-bar_var(--beat)_ease-in-out_infinite] motion-reduce:animate-none"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Talk to the lab. One tap opens the microphone and it stays open, sentence after sentence, until
+ * it is tapped again: "add a red LED" and "connect pin 13 to the LED" change the bench at once,
+ * "run" and "stop" work the simulator, and anything else goes to the AI helper as an idea. The
+ * helper answers aloud, and reads its own lines while it builds. It stops listening while it
+ * talks, so it never hears itself.
+ * The sentence is understood by code (lib/voice/commands.ts), so it needs no AI and no network
+ * of ours; the listening itself is the browser's (lib/voice/speech.ts).
+ */
+export function VoiceControl({
+  slot,
+  parts,
+  typeOf,
+  onRun,
+  onStop,
+  onIdea,
+}: {
+  /** Where the bar is shown: an element at the bottom of the lab, outside the AI tab. */
+  slot: HTMLElement | null;
+  parts: ReadonlyMap<string, WorkspacePart>;
+  typeOf: PinTypeOf;
+  onRun: () => void;
+  onStop: () => void;
+  /** A sentence that is not a command. Answers false when no new idea can start now. */
+  onIdea: (idea: string) => boolean;
+}) {
+  const t = useTranslations("voice");
+  const tAi = useTranslations("workspace.ai");
+  const locale = useLocale() === "ur" ? "ur" : "en";
+  // Only the browser knows. On the server (if this is ever rendered there) the answer is "no".
+  const supported = useSyncExternalStore(noChange, canListen, () => false);
+  /** The microphone is open: it listens for sentence after sentence. */
+  const [on, setOn] = useState(false);
+  /** The browser is listening right now (not while the helper talks). */
+  const [listening, setListening] = useState(false);
+  /** The words of the sentence being said, and the last whole sentence. */
+  const [heard, setHeard] = useState("");
+  const [said, setSaid] = useState("");
+  const [reply, setReply] = useState<string | null>(null);
+  /** Kept in the store, so the 3D lab's buddy knows whether to say its hello aloud. */
+  const loud = useVoice((v) => v.loud);
+  const [used, setUsed] = useState(false);
+  const [noVoice, setNoVoice] = useState(false);
+  const stopListening = useRef<(() => void) | null>(null);
+  const lastHeard = useRef("");
+  /** Same as `on`, for the browser's callbacks. */
+  const wanted = useRef(false);
+  /** We stopped this sentence ourselves (mic tapped off, or the helper began to talk): drop it. */
+  const cut = useRef(false);
+  const again = useRef<number | null>(null);
+  /** How many times in a row listening ended at once with nothing: a browser that cannot. */
+  const dead = useRef(0);
+  /** The bench before each change made by voice, for "undo". */
+  const before = useRef<Netlist[]>([]);
+
+  // The 3D lab's buddy leans in while the student speaks (not all the time the mic is open:
+  // it would never come to rest).
+  const hearing = listening && heard !== "";
+  useEffect(() => {
+    useVoice.setState({ listening: hearing });
+    return () => useVoice.setState({ listening: false });
+  }, [hearing]);
+
+  useEffect(() => {
+    prepareListening(locale);
+    return () => {
+      wanted.current = false;
+      if (again.current !== null) window.clearTimeout(again.current);
+      stopListening.current?.();
+      hush();
+    };
+  }, [locale]);
+
+  /** Reads a line aloud if the voice is on. Answers false when this device cannot say it. */
+  const aloud = useCallback((line: string) => !loud || speak(line, locale), [loud, locale]);
+  const answer = useCallback(
+    (line: string) => {
+      setReply(line);
+      // The 3D lab's buddy shows the answer in its speech bubble.
+      useVoice.setState((s) => ({ line: { text: line, n: (s.line?.n ?? 0) + 1 } }));
+      if (!aloud(line)) setNoVoice(true);
+    },
+    [aloud],
+  );
+
+  // The AI helper's own lines, read aloud as they arrive. A wire's reason is skipped while
+  // something is still being said: wires land faster than anyone can talk.
+  const items = useAgentRun((s) => s.items);
+  const spokenUpTo = useRef(0);
+  useEffect(() => {
+    for (const item of items) {
+      if (item.id <= spokenUpTo.current) continue;
+      spokenUpTo.current = item.id;
+      if (!used) continue;
+      if (item.kind === "say") aloud(item.text);
+      else if (item.kind === "lab") {
+        if (!isTalking()) aloud(item.text);
+      } else if (item.kind === "test") aloud(t(item.passed ? "testPassed" : "testFailed"));
+      else aloud(tAi(`note.${item.note}`));
+    }
+  }, [items, used, aloud, t, tAi]);
+
+  // And the question it asks, once it has stopped working.
+  const question = useAgentRun((s) => (s.running === null ? (s.choice?.id ?? null) : null));
+  useEffect(() => {
+    if (question && used) aloud(`${tAi(`choice.${question}.question`)} ${t("sayYes")}`);
+  }, [question, used, aloud, t, tAi]);
+
+  const handle = useCallback(
+    (text: string) => {
+      const lab = useWorkspace.getState();
+      const run = useAgentRun.getState();
+      const command = parseCommand(text, { parts: [...parts.values()], netlist: lab.netlist });
+      const nameOf = (end: Endpoint) => {
+        if (end.c === BOARD_ID)
+          return /^D\d+$/.test(end.pin) ? t("boardPin", { n: end.pin.slice(1) }) : end.pin;
+        const part = lab.netlist.components.find((c) => c.id === end.c)?.part;
+        return (part && parts.get(part)?.name) ?? end.c;
+      };
+      const building = run.running !== null;
+      const change = (apply: () => void) => {
+        onStop();
+        before.current.push(lab.netlist);
+        apply();
+      };
+
+      switch (command.kind) {
+        case "addPart": {
+          if (building) return answer(t("busy"));
+          const part = parts.get(command.slug);
+          if (!part) return answer(t("unclear.noPart"));
+          change(() =>
+            lab.addPart(part.slug, voiceSpot(lab.netlist.components.length), part.defaultProps),
+          );
+          return answer(t("added", { part: part.name }));
+        }
+        case "connect": {
+          if (building) return answer(t("busy"));
+          if (hasWire(lab.netlist, command.a, command.b)) return answer(t("alreadyConnected"));
+          change(() => lab.connect(command.a, command.b, typeOf));
+          return answer(t("connected", { a: nameOf(command.a), b: nameOf(command.b) }));
+        }
+        case "removePart": {
+          if (building) return answer(t("busy"));
+          const part = nameOf({ c: command.id, pin: "" });
+          change(() => lab.removePart(command.id));
+          return answer(t("removed", { part }));
+        }
+        case "run":
+          onRun();
+          return answer(t("running"));
+        case "stop":
+          onStop();
+          return answer(t("stopped"));
+        case "undo": {
+          const last = before.current.pop();
+          if (!last) return answer(t("nothingToUndo"));
+          onStop();
+          lab.replaceNetlist(last);
+          return answer(t("undone"));
+        }
+        case "yes":
+          // "Okay" said to someone else in the room: nothing was asked, so nothing happens.
+          if (!run.choice || building) return;
+          setReply(null);
+          return run.choose(run.choice.recommended);
+        case "idea":
+          // The microphone is always open: talk that does not ask for anything is left alone.
+          if (!asksToBuild(command.text)) return;
+          if (run.idea) return answer(t("notUnderstood"));
+          return answer(onIdea(command.text.slice(0, 300)) ? t("ideaHeard") : t("notUnderstood"));
+        case "unclear":
+          return answer(t(`unclear.${command.why}`));
+      }
+    },
+    [parts, typeOf, onRun, onStop, onIdea, answer, t],
+  );
+
+  const off = () => {
+    wanted.current = false;
+    setOn(false);
+    if (again.current !== null) window.clearTimeout(again.current);
+    again.current = null;
+    if (stopListening.current) {
+      cut.current = true;
+      stopListening.current();
+    }
+  };
+
+  /** Listens for the next sentence, a moment from now. */
+  const later = () => {
+    if (!wanted.current) return;
+    if (again.current !== null) window.clearTimeout(again.current);
+    again.current = window.setTimeout(() => latest.current.begin(), AGAIN_MS);
+  };
+
+  const begin = () => {
+    // Not while the helper talks: it would hear itself. It listens again when the voice ends.
+    if (!wanted.current || stopListening.current || isTalking()) return;
+    lastHeard.current = "";
+    cut.current = false;
+    setListening(true);
+    const began = Date.now();
+    stopListening.current = listen(locale, {
+      heard: (text, final) => {
+        if (cut.current) return;
+        dead.current = 0;
+        lastHeard.current = final ? "" : text;
+        setHeard(final ? "" : text);
+        if (!final) return;
+        // A whole sentence: act on it now. The microphone stays open for the next one.
+        setSaid(text);
+        latest.current.handle(text);
+      },
+      done: (problem: ListenProblem | null) => {
+        setListening(false);
+        setHeard("");
+        stopListening.current = null;
+        // Words the browser never marked as a whole sentence still count as one.
+        const text = cut.current ? "" : lastHeard.current;
+        lastHeard.current = "";
+        if (text) {
+          setSaid(text);
+          latest.current.handle(text);
+        } else if (problem && problem !== "silence") {
+          off();
+          return latest.current.answer(t(`problem.${problem}`));
+        } else if (!problem && !cut.current && Date.now() - began < 1000 && ++dead.current >= 3) {
+          // It ends at once every time, with no words and no reason: stop asking.
+          off();
+          return latest.current.answer(t("problem.unavailable"));
+        }
+        later();
+      },
+    });
+  };
+
+  const toggle = () => {
+    if (wanted.current) return off();
+    hush();
+    setUsed(true);
+    setReply(null);
+    dead.current = 0;
+    wanted.current = true;
+    setOn(true);
+    begin();
+  };
+
+  // The newest of each, for callbacks that outlive a render (a session can last minutes).
+  const latest = useRef({ toggle, begin, later, handle, answer });
+  useEffect(() => {
+    latest.current = { toggle, begin, later, handle, answer };
+  });
+  useEffect(
+    () =>
+      useVoice.subscribe((s, was) => {
+        // A tap on the buddy in the 3D lab is a tap on the microphone.
+        if (s.taps !== was.taps && canListen()) latest.current.toggle();
+        if (s.talking === was.talking) return;
+        if (!s.talking) return latest.current.later();
+        // The helper began to talk: stop listening until it has finished.
+        if (stopListening.current) {
+          cut.current = true;
+          stopListening.current();
+        }
+      }),
+    [],
+  );
+
+  // The helper's voice is on, so the wave can show when it speaks.
+  const talking = useVoice((v) => v.talking);
+
+  if (!supported) return <p className="order-last text-xs text-ws-muted">{t("unsupported")}</p>;
+
+  const speaker = (
+    <button
+      type="button"
+      onClick={() => {
+        if (loud) hush();
+        useVoice.setState({ loud: !loud });
+      }}
+      aria-pressed={loud}
+      aria-label={t(loud ? "voiceOff" : "voiceOn")}
+      className="grid size-11 shrink-0 place-items-center rounded-full text-ws-muted hover:text-ws-text"
+    >
+      {loud ? (
+        <Volume2 className="size-5" aria-hidden="true" />
+      ) : (
+        <VolumeX className="size-5" aria-hidden="true" />
+      )}
+    </button>
+  );
+
+  // Closed: one small pill at the bottom of the lab. Open: a bar with the sound wave, the words
+  // as they are heard, and the helper's answer.
+  const bar = !on ? (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={false}
+      data-testid="voice-mic"
+      data-listening={false}
+      className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border border-ws-line bg-lime ps-4 pe-5 text-sm font-semibold text-ink shadow-lg"
+    >
+      <Mic className="size-5" aria-hidden="true" />
+      {t("open")}
+    </button>
+  ) : (
+    <div
+      data-testid="voice-bar"
+      className="pointer-events-auto flex w-full max-w-xl animate-[rise-in_0.25s_ease-out] flex-col gap-2 motion-reduce:animate-none"
+    >
+      {/* Said the first time it opens: a child should know where their voice goes. */}
+      {(!said || noVoice) && (
+        <p className="rounded-card border border-ws-line bg-ws-panel-2 px-4 py-2 text-xs text-ws-muted">
+          {noVoice ? t("noVoice") : t("privacy")}
+        </p>
+      )}
+      <div className="flex items-center gap-2 rounded-full border border-lime bg-ws-panel-2 p-1.5 shadow-[0_0_28px_-6px_var(--color-lime)]">
+        <Wave mode={hearing ? "hearing" : listening ? "waiting" : talking ? "talking" : "still"} />
+        <div className="min-w-0 flex-1">
+          {said && !heard && (
+            <p className="truncate text-xs text-ws-muted" dir="auto" data-testid="voice-heard">
+              {t("youSaid", { words: said })}
+            </p>
+          )}
+          {/* Nothing said yet: two things to try, one for the bench and one for the AI. */}
+          {!said && !heard && !reply && (
+            <p className="truncate text-xs text-ws-muted">{t("try")}</p>
+          )}
+          <p className="line-clamp-2 text-sm text-ws-text" aria-live="polite" dir="auto">
+            {heard || reply || t("listening")}
+          </p>
+        </div>
+        {speaker}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={true}
+          aria-label={t("stop")}
+          data-testid="voice-mic"
+          data-listening={listening}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-led-on text-ink"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+
+  // In the AI tab: one line, before the first tap, so a child knows where their voice goes.
+  // Everything else is in the bar.
+  return (
+    <>
+      {!used && (
+        <p className="order-last flex items-start gap-2 text-xs text-ws-muted" data-testid="voice">
+          <Mic className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {t("privacy")}
+        </p>
+      )}
+      {slot && createPortal(bar, slot)}
+    </>
+  );
+}

@@ -41,14 +41,60 @@ opens it straight in 3D.
 - Both lights are laid over the finished picture, so a Blink sketch or a printing one does not
   start the picture over every second.
 - With a part chosen, F goes close to it.
-- A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
-  a change made by the AI is easy to follow.
+- The AI helper has a body: a small robot buddy that waits beside the circuit, and it does the
+  building. It carries each new part over in a beam of light and sets it down, and it lays each
+  new wire: one plug in, along the path, the other plug in. This is the same for a change the AI
+  makes and one the student makes (by voice, or with Add a part), so "the AI and the student
+  build together" is something a child can watch.
+- Changes wait their turn. The buddy works faster when more are waiting, so it stays about a
+  second behind the AI at most. More than 6 new things at once (a project started again, a big
+  undo) are not carried one by one: they land together and the buddy only comes to look.
+- What the helper says is shown in a speech bubble over the buddy, in the page's language: the
+  reason for each change, the test results, and its answers to the student's voice
+  ([voice.md](voice.md)). Its mouth moves while a line is read aloud. The bubble is a thick card:
+  it leans back, turns to the middle of the picture, pops out of its tail for each new line and
+  stays clear of the floating panels (CSS on three spans, `BUBBLE` and `BUBBLE_CARD` in
+  `lab-3d.tsx`; the scene sets `--tail` and `--turn`). The hello is also said aloud.
+- While the circuit is tested it hovers over it and sweeps a line of light across it. When every
+  test passes it spins, smiles and throws confetti; when one fails it hangs its head and shakes
+  it. It waves when the student first sees it.
+- A tap on the buddy is a tap on the microphone (when the browser
+  can listen). A part or a wire that is taken away leaves a small amber puff.
+- It is a cartoon robot from simple shapes on purpose: a realistic person would cost a model, a
+  download and animation work, and a child should see a buddy, not a boss. When it has nothing
+  to do it holds perfectly still, so the still picture can go on getting sharper.
 
 Students who ask their device for less motion get the same information without the movement.
 
 Not built: turning a part round (the circuit format has no rotation) and a review of the Urdu
 strings by a native speaker. One finger moves a part and a second finger does
 not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
+
+## The lab on a wide screen: the bench is the screen
+
+Built on 2026-12-26 (asked for by a human: "what would this lab look like in 2050", simple enough
+for a child, every feature kept). From 1024 px wide (`lg`) the lab is no longer three columns.
+The circuit fills the screen and everything else floats over its edges as dark glass. A phone
+keeps its four tabs. Both layouts are the same components; only the classes differ.
+
+| Where                 | What floats there                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Top                   | Three pills: back and the project's name, the four steps, and sound with Run.                                 |
+| Under the top, middle | What is chosen (name, Connect pins, Remove) and the 2D / 3D switch.                                           |
+| Start side            | A rail of the parts as pictures, Add a part, and a badge: "All good" or how many things to fix.               |
+| The badge, opened     | The circuit check and the safety check, each line with "Show on the board". Opens by itself when not safe.    |
+| End side              | One sheet for the code (with what it prints under it) and the AI helper. It can be put away and brought back. |
+| Bottom, middle        | A slider strip for each sensor (only when the board has one), and the voice pill under it.                    |
+
+- In 3D the bench is drawn edge to edge, under the glass. The scene is told how much of each edge
+  is covered (`LabScene.setInsets`), moves the picture so the circuit's middle is the middle of
+  the free part, and fits the circuit to that part. Putting the sheet away gives the bench the
+  whole width, and the view glides to fit.
+- In 2D the drawing sits in the free part.
+- "Show on the board" chooses the part, and in 3D the view also goes close to it.
+- The numbers live in one place: the `--hud-*` values on the lab's outer element in
+  `workspace.tsx`. The glass is the `hud-glass` utility in `app/globals.css`.
+- The serial monitor moved under the code, on phones too: it shows what the code prints.
 
 ## How it is built
 
@@ -64,6 +110,9 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
 | `lib/canvas3d/stage.ts`           | The desk, the mat, the lamps and what shiny things reflect.            |
 | `lib/canvas3d/pipeline.ts`        | How a picture reaches the screen, and which devices get the full one.  |
 | `lib/canvas3d/flow.ts`            | Which wires carry current, and which way. Pure, with a unit test.      |
+| `lib/canvas3d/buddy.ts`           | The AI helper's robot: its shapes, its moves and its face.             |
+| `lib/canvas3d/assembly.ts`        | The buddy's building jobs: carry a part, lay a wire, in turn.          |
+| `lib/canvas3d/fx.ts`              | Short effects: landing ring, plug spark, wire glint, confetti.         |
 | `lib/canvas3d/textures.ts`        | Turns a part's SVG drawing into a bitmap, once per part.               |
 | `components/workspace/lab-3d.tsx` | The React side: canvas, buttons, keyboard, token colours, store.       |
 
@@ -160,7 +209,14 @@ picture, so it was not committed.
 
 ## What three.js's documentation says
 
-three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
+three.js 0.187.0, pinned. Read on 2026-12-24, 2026-12-25 and 2026-12-26.
+
+- `PerspectiveCamera.setViewOffset(fullWidth, fullHeight, x, y, width, height)` (installed source,
+  2026-12-26): renders the part of a larger picture that starts at (x, y), and sets `aspect` to
+  `fullWidth / fullHeight`; `clearViewOffset()` turns it off. With the full size equal to the
+  canvas it moves the whole picture left by x and up by y. The lab uses it to centre the circuit in
+  the part of the screen its floating panels leave free; the refining pass, which already used
+  it, now adds its own small shifts on top (`Pipeline.setShift`).
 
 - OrbitControls page (threejs.org/docs/pages/OrbitControls.html): the constructor takes the camera
   and the element; `update()` is needed after moving the camera by hand; it emits `change`,
@@ -176,6 +232,11 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
     `enabled` is false (`examples/jsm/controls/OrbitControls.js`, `onPointerDown`). Our own
     `pointerdown` listener is added before the controls are made, so it can switch them off for a
     drag that starts on a part.
+  - `SphereGeometry(radius, widthSegments, heightSegments, phiStart, phiLength, thetaStart,
+thetaLength)` puts a vertex at `x = -r cos(phi) sin(theta)`, `y = r cos(theta)`,
+    `z = r sin(theta) sin(phi)` (`src/geometries/SphereGeometry.js`), so a patch around
+    `phi = π/2` faces +z: the buddy's visor. `CapsuleGeometry`'s `height` is the middle section
+    only (`src/geometries/CapsuleGeometry.js`).
   - `PMREMGenerator.fromScene(scene, sigma)` returns a render target that the caller must dispose;
     the generator's own `dispose()` does not free it (`src/extras/PMREMGenerator.js`). The
     softboxes are our own small scene, made the way `RoomEnvironment` makes its lamps
@@ -226,6 +287,25 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
 
 ## How it was checked
 
+On 2026-12-26, the buddy's spoken hello, the 3D bubble and the shorter AI helper tab, in headless
+Chrome by script with a pretend voice (pictures looked at, no page errors): the hello is said as
+3D opens; with nothing touched yet it is not said, then said with the first click and the bubble
+shows again; the bubble in English at 1440 by 900 and in Urdu at 1280 by 800 (no longer under
+the side sheet); the tab on a wide screen and a 360 px phone. Typecheck and lint pass; the 314
+unit tests pass (with a 120 s limit on a busy machine). Playwright (the two lab files, installed
+Chrome) was stopped part-way by a human: of the 27 results it reached, 23 passed. Two failed
+because the compile service was not reachable from the app, one checked a sentence this change
+reworded (fixed, not run again), and the phone "LED only when the soil is dry" test failed once
+on a loaded machine and passed on desktop. Not tried: a real voice, a real browser's own rule
+about speaking before a tap.
+
+On 2026-12-26, the wide-screen layout, in headless Chrome by script (pictures looked at, no page
+errors): 1440 by 900, 1366 by 768 in Urdu, 1024 by 700 and a 360 px phone; 2D and 3D; the sheet
+put away and brought back; Add a part, the checks card, Connect pins; Run with the slider moved
+(the LED lit, the serial monitor filled); the whole spoken Thirsty Plant Alarm build in 3D.
+Typecheck and lint pass. Not run after this change: the unit tests and Playwright (two lab tests
+were changed for the badge and one added for the sheet).
+
 On 2026-12-25, on an Intel MacBook Pro, in the Chrome already on the machine (real graphics card,
 no window).
 
@@ -272,6 +352,18 @@ no window).
   is still this laptop's. Of that start-up, building the part models is 0.3 s for the starter
   project and 0.7 s for 13 parts; the Uno is 0.25 s of it, 0.08 s more than before its standing
   parts became real shapes on the plain tier.
+- The robot buddy, by script with a pretend microphone and voice, looked at frame by frame: it
+  flies in and waves; carries a part and lays a wire for voice commands; builds the whole
+  recorded Thirsty Plant Alarm (4 parts, 10 wires) with a bubble for each reason; scans during
+  the test; is sorry at the failed test, takes the wrong wire off, lays the right one, and
+  celebrates the pass; a tap on it starts the microphone and leaves the camera alone. Also seen:
+  a circuit built behind 2D is complete when 3D opens, 8 things at once land together, the
+  less-motion setting puts everything in place with no movement, the Urdu bubble, and 360 px.
+  After each of these the page asks for no more pictures (0 animation frames a second).
+- `tests/unit/assembly.test.ts`: the build queue (hidden until carried, order, hurry, finishing
+  at once, forgetting what went away).
+- Not checked for the buddy: a real voice driving the mouth, a real phone, a Playwright test, a
+  student dragging a part while the buddy is carrying it.
 - Not checked: a real phone, a graphics card weaker than this laptop's, browsers other than
   Chrome.
 

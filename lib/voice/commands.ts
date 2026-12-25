@@ -1,0 +1,297 @@
+// Turns a spoken sentence into one thing to do in the lab: add a part, join two pins, take a
+// part away, run, stop, undo, say yes, or hand the sentence to the AI helper as an idea.
+// Pure and Zod-free (no browser, no React), so it is unit-tested and the lab imports it.
+//
+// shortcut: fixed sentence shapes and a word list, not real understanding. "Add a red LED" and
+// "connect pin 13 to the LED" work; "put the light where the button was" does not. Upgrade to a
+// Claude call with the lab's tools (lib/agents/tools.ts) when live mode is in use.
+import type { PinTypeLite } from "@/lib/netlist/bindings";
+import { BOARD_ID } from "@/lib/netlist/graph";
+import type { Endpoint, Netlist } from "@/lib/netlist/schema";
+
+/** What the parser needs of a part. The lab's `WorkspacePart` fits. */
+export type VoicePart = {
+  slug: string;
+  /** In the student's language, as the lab shows it. */
+  name: string;
+  pins: readonly { id: string; type: PinTypeLite; label: string }[];
+};
+
+export type VoiceContext = { parts: readonly VoicePart[]; netlist: Netlist };
+
+/** Why a sentence that looked like a command could not be done. */
+export type Unclear = "noPart" | "notOnBench" | "noPin" | "sameEnd";
+
+export type VoiceCommand =
+  | { kind: "addPart"; slug: string }
+  | { kind: "connect"; a: Endpoint; b: Endpoint }
+  | { kind: "removePart"; id: string }
+  | { kind: "run" }
+  | { kind: "stop" }
+  | { kind: "undo" }
+  | { kind: "yes" }
+  | { kind: "idea"; text: string }
+  | { kind: "unclear"; why: Unclear };
+
+/** Other words students use for a part, by slug. The first part listed wins a tie. */
+const ALIASES: Record<string, string> = {
+  "led-red": "led lead light lamp bulb red",
+  "led-green": "led lead light lamp bulb green",
+  "piezo-buzzer": "buzzer beeper speaker alarm sound",
+  "push-button": "button switch",
+  resistor: "resistor resistance",
+  ldr: "light sensor brightness ldr",
+  potentiometer: "knob dial pot potentiometer",
+  "lcd-16x2-i2c": "screen display lcd",
+  "hc-sr04": "distance ultrasonic sensor",
+  dht11: "temperature humidity heat sensor",
+  "servo-sg90": "servo motor",
+  "soil-moisture-capacitive": "soil moisture plant sensor",
+  "water-level-sensor": "water level sensor",
+  "relay-module": "relay",
+};
+
+/** Words that say nothing about which part or pin is meant. */
+const FILLER = new Set(
+  (
+    "a an the one another new please some my me of on in at its it s leg pin wire side end part " +
+    "board bench circuit arduino uno ایک کا کی کے کو پر میں والا والی ٹانگ تار"
+  ).split(" "),
+);
+
+const NUMBER_WORDS: Record<string, string> = {
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  eleven: "11",
+  twelve: "12",
+  thirteen: "13",
+};
+
+/**
+ * Lower case, no vowel marks or punctuation, Western digits, "LED's" as "led s". NFC, not NFKD:
+ * it keeps Urdu letters such as ؤ whole, so the Urdu patterns below match what was said.
+ */
+export function tidy(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/(\d)\.(\d)/g, "$1point$2")
+    .replace(/[^\p{L}\p{N}+\-\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const words = (text: string) => text.split(" ").filter((w) => w && !FILLER.has(w));
+const singular = (w: string) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+
+/** The part whose names share the most words with what was said, among `parts`. */
+function bestPart(said: string, parts: readonly VoicePart[]): VoicePart | null {
+  const asked = words(said).map(singular);
+  const order = Object.keys(ALIASES);
+  const rank = (p: VoicePart) => {
+    const i = order.indexOf(p.slug);
+    return i < 0 ? order.length : i;
+  };
+  let best: VoicePart | null = null;
+  let bestScore = 0;
+  for (const part of [...parts].sort((a, b) => rank(a) - rank(b))) {
+    const names = new Set(
+      words(tidy(`${part.name} ${part.slug.replaceAll("-", " ")} ${ALIASES[part.slug] ?? ""}`)).map(
+        singular,
+      ),
+    );
+    const score = asked.filter((w) => names.has(w)).length;
+    if (score > bestScore) {
+      best = part;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+const NUMBER = `\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")}`;
+// `\b` only knows Latin letters and digits, so the Urdu words stand outside it.
+const BOARD_PINS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
+  [/\b3point3\b|\b3v3\b|\bthree point three\b/, () => "3V3"],
+  [/\b(?:5|five)\s*(?:v|volt|volts)\b|\b5\s*وولٹ|\bpower\b|بجلی/, () => "5V"],
+  [/(?:\ba|\banalog|\banalogue|اے)\s*([0-5])\b/, (m) => `A${m[1]}`],
+  [
+    new RegExp(`(?:\\bdigital pin|\\bdigital|\\bpin|\\bd|پن)\\s*(${NUMBER})\\b`),
+    (m) => {
+      const n = Number(NUMBER_WORDS[m[1] ?? ""] ?? m[1]);
+      return Number.isInteger(n) && n >= 0 && n <= 13 ? `D${n}` : null;
+    },
+  ],
+  [/\b(?:ground|gnd|earth|minus|negative)\b|گراؤنڈ|منفی/, () => "GND"],
+];
+
+function boardPin(said: string): string | null {
+  for (const [re, pin] of BOARD_PINS) {
+    const m = said.match(re);
+    const found = m && pin(m);
+    if (found) return found;
+  }
+  return null;
+}
+
+const POSITIVE = /\b(?:long|longer|positive|plus|anode|red)\b|لمبی|مثبت/;
+const NEGATIVE = /\b(?:short|shorter|negative|minus|cathode|ground|gnd|black)\b|چھوٹی|منفی|گراؤنڈ/;
+const POWER = /\b(?:power|vcc|5v)\b|\b(?:5|five)\s*(?:v|volt|volts)\b/;
+const SIGNAL = /\b(?:signal|data|out|output|reading)\b|سگنل/;
+const SIGNALS = new Set<PinTypeLite>(["digital", "analog", "pwm", "i2c"]);
+
+/** The pin of a part on the bench that the words (or, failing that, the other end) point at. */
+function partPin(
+  said: string,
+  id: string,
+  part: VoicePart,
+  netlist: Netlist,
+  other: string | null,
+): string | null {
+  const free = (pin: string) =>
+    !netlist.wires.some(
+      (w) => (w.from.c === id && w.from.pin === pin) || (w.to.c === id && w.to.pin === pin),
+    );
+  // A free pin first, so "connect the resistor" twice uses both of its ends.
+  const pick = (ok: (p: VoicePart["pins"][number]) => boolean) =>
+    (part.pins.find((p) => ok(p) && free(p.id)) ?? part.pins.find(ok))?.id ?? null;
+
+  // A pin named out loud: "trigger", "echo", "SDA", "signal".
+  const asked = words(said);
+  const named = pick((p) =>
+    words(tidy(`${p.id} ${p.label}`)).some(
+      (w) =>
+        w.length >= 3 && asked.some((a) => a.length >= 3 && (a.startsWith(w) || w.startsWith(a))),
+    ),
+  );
+  if (named) return named;
+  if (SIGNAL.test(said)) return pick((p) => SIGNALS.has(p.type));
+  if (NEGATIVE.test(said)) return pick((p) => p.type === "ground");
+  if (POWER.test(said)) return pick((p) => p.type === "power");
+  if (POSITIVE.test(said)) return pick((p) => p.type !== "ground");
+  // Nothing said about the pin: let the other end choose.
+  if (other === "GND") return pick((p) => p.type === "ground") ?? pick(() => true);
+  if (other === "5V" || other === "3V3") return pick((p) => p.type === "power") ?? pick(() => true);
+  return pick((p) => SIGNALS.has(p.type)) ?? pick((p) => p.type === "passive") ?? pick(() => true);
+}
+
+type End =
+  | { kind: "board"; pin: string }
+  | { kind: "part"; id: string; part: VoicePart }
+  | { kind: "none"; why: Unclear };
+
+/** One side of "connect X to Y": a part on the bench, else a pin of the Uno. */
+function findEnd(said: string, ctx: VoiceContext): End {
+  const onBench = ctx.parts.filter((p) => ctx.netlist.components.some((c) => c.part === p.slug));
+  const part = bestPart(said, onBench);
+  if (part) {
+    // The newest one: "the LED" is the one just added.
+    const id = ctx.netlist.components.filter((c) => c.part === part.slug).at(-1)?.id;
+    if (id) return { kind: "part", id, part };
+  }
+  const pin = boardPin(said);
+  if (pin) return { kind: "board", pin };
+  return { kind: "none", why: bestPart(said, ctx.parts) ? "notOnBench" : "noPart" };
+}
+
+function connect(left: string, right: string, ctx: VoiceContext): VoiceCommand {
+  const a = findEnd(left, ctx);
+  const b = findEnd(right, ctx);
+  if (a.kind === "none") return { kind: "unclear", why: a.why };
+  if (b.kind === "none") return { kind: "unclear", why: b.why };
+  const end = (me: End & { kind: "board" | "part" }, said: string, other: End): Endpoint | null => {
+    if (me.kind === "board") return { c: BOARD_ID, pin: me.pin };
+    const pin = partPin(
+      said,
+      me.id,
+      me.part,
+      ctx.netlist,
+      other.kind === "board" ? other.pin : null,
+    );
+    return pin ? { c: me.id, pin } : null;
+  };
+  const from = end(a, left, b);
+  const to = end(b, right, a);
+  if (!from || !to) return { kind: "unclear", why: "noPin" };
+  if (from.c === to.c && (from.c === BOARD_ID || from.pin === to.pin))
+    return { kind: "unclear", why: "sameEnd" };
+  return { kind: "connect", a: from, b: to };
+}
+
+const RUN =
+  /^(?:run|start|play|go|simulate|test)(?: it| the (?:circuit|code|simulation|program))?$/;
+const RUN_UR = /^(?:اسے )?(?:چلاؤ|چلائیں|چلا دو|شروع کرو|شروع کریں)$/;
+const STOP = /^(?:stop|pause|halt)(?: it| the (?:circuit|code|simulation|program))?$/;
+const STOP_UR = /^(?:اسے )?(?:روکو|روکیں|روک دو|بند کرو|بند کریں)$/;
+const UNDO = /^(?:undo|go back|take that back)(?: that| it)?$|^واپس(?: کرو| کریں)?$/;
+const YES =
+  /^(?:yes|yeah|yep|ok|okay|sure|do it|go ahead|sounds good|build it|let s build it)(?: please)?$|^(?:ہاں|جی ہاں|ٹھیک ہے|بنا دو|بنائیں)$/;
+const ADD = /^(?:add|place|put|insert|drop)\s+(.+)$/;
+const ADD_UR = /^(.+?)\s+(?:لگاؤ|لگائیں|لگا دو|شامل کرو|شامل کریں|رکھو|رکھیں)$/;
+const JOIN =
+  "^(?:connect|wire|attach|join|link|plug|hook)(?: up)?\\s+(?:(?:a |the )?wire\\s+)?(?:from\\s+)?";
+// "to" first: "the temperature and humidity sensor to pin 2" must not be cut at "and".
+const CONNECT = new RegExp(`${JOIN}(.+?)\\s+(?:to|into|with)\\s+(.+)$`);
+const CONNECT_AND = new RegExp(`${JOIN}(.+?)\\s+and\\s+(.+)$`);
+const CONNECT_UR = /^(.+?)\s+کو\s+(.+?)\s+(?:سے|کے ساتھ)\s+(?:جوڑو|جوڑیں|جوڑ دو|لگاؤ|لگائیں)$/;
+const REMOVE = /^(?:remove|delete|take away|take off|take out|get rid of)\s+(.+)$/;
+const REMOVE_UR = /^(.+?)\s+(?:ہٹاؤ|ہٹائیں|ہٹا دو|نکالو|نکالیں)$/;
+
+const ASK =
+  /^(?:(?:please|can you|could you|let s|let us|help me|i want to|i would like to|i need to)\s+)*(?:build|make|create|design|invent|add)\b|^i (?:want|need|would like)\b/;
+const ASK_UR = /(?:بناؤ|بنائیں|بنا دو|بنانا|چاہیے|چاہیئے)/;
+
+/**
+ * Whether a sentence asks for something to be built ("build an alarm for my plant", "I want a
+ * night light"). The microphone stays open, so other talk in the room must not start a project.
+ */
+export function asksToBuild(heard: string): boolean {
+  const said = tidy(heard);
+  return ASK.test(said) || ASK_UR.test(said);
+}
+
+/** A sentence this long after "add" is an idea for the AI helper, not the name of a part. */
+const MAX_PART_WORDS = 4;
+
+export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
+  const said = tidy(heard).replace(/^(?:please|can you|could you|now|and|then)\s+/, "");
+  if (RUN.test(said) || RUN_UR.test(said)) return { kind: "run" };
+  if (STOP.test(said) || STOP_UR.test(said)) return { kind: "stop" };
+  if (UNDO.test(said)) return { kind: "undo" };
+  if (YES.test(said)) return { kind: "yes" };
+
+  const join = said.match(CONNECT) ?? said.match(CONNECT_AND) ?? said.match(CONNECT_UR);
+  if (join?.[1] && join[2]) return connect(join[1], join[2], ctx);
+
+  const remove = said.match(REMOVE) ?? said.match(REMOVE_UR);
+  if (remove?.[1]) {
+    const end = findEnd(remove[1], ctx);
+    if (end.kind === "part") return { kind: "removePart", id: end.id };
+    return { kind: "unclear", why: end.kind === "none" ? end.why : "noPart" };
+  }
+
+  const add = said.match(ADD) ?? said.match(ADD_UR);
+  if (add?.[1] && words(add[1]).length <= MAX_PART_WORDS) {
+    const part = bestPart(add[1], ctx.parts);
+    return part ? { kind: "addPart", slug: part.slug } : { kind: "unclear", why: "noPart" };
+  }
+  return { kind: "idea", text: heard.trim() };
+}
+
+/** Where the n-th part added by voice lands: rows above the Uno, then below it, never stacked. */
+export function voiceSpot(count: number): { x: number; y: number } {
+  const rows = [20, 130, 470, 580];
+  return { x: 20 + (count % 4) * 140, y: rows[Math.floor(count / 4) % rows.length] ?? 20 };
+}

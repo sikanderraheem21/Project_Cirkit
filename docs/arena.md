@@ -31,6 +31,25 @@ each wire, then the program. Nothing is ready-made.
   stage of these builds runs in the browser (`ringTest` in `lib/agents/run-store.ts`), because
   that is where the arena is; the server refuses to "pass" them on pins.
 
+## Ready-made, from Home
+
+Added on 2026-12-26. Home's "Ready-made projects" button opens `/projects`: three cards, numbered
+1 to 3 (Thirsty Plant Alarm, Sumo Robot, Drone). A card opens the lab at `/workspace/sumo-robot`
+or `/workspace/drone` with every part and wire in place and the program written, like a starter
+project. Run says "Into the ring" or "Take off", and the round or the flight takes the bench's
+place.
+
+- The two circuits are `data/builds/sumo-robot.json` and `drone.json`: each recorded build played
+  to its end, with its wiring mistake fixed. `lib/arena/ready.ts` checks them with Zod when the
+  lab page loads. A unit test (`agent-loop.test.ts`) compares each with its recorded build, so a
+  change to one without the other fails.
+- They are not starter projects (`data/projects`): they have no pin tests, no impact tag and no
+  entry in the database seed.
+- Checked on 2026-12-26 in headless Chrome at 1440 by 900 (pictures looked at, no page errors):
+  the chooser; the robot opens with 7 parts and 24 wires and wins its match 2 to 0; the drone
+  opens with 10 parts and 31 wires, takes off and holds 50 cm level. Not run: the unit tests, the
+  browser tests, a phone, Urdu.
+
 ## The practice pages
 
 `/arena/sumo` and `/arena/drone` are the same machines ready-wired, for working on the program alone.

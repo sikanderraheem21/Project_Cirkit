@@ -7,6 +7,7 @@ import { DEMO_RUNS, DRONE_RUNS, runStage, SUMO_RUNS } from "@/lib/agents/orchest
 import type { AgentEvent, Plan, RunRequest, RunStage } from "@/lib/agents/run-schema";
 import { applyChange } from "@/lib/agents/tools";
 import { DRONE_BUILD, SUMO_BUILD } from "@/lib/arena/builds";
+import { getReadyBuild } from "@/lib/arena/ready";
 import droneSketch from "@/data/sketches/arena-drone-v2.json";
 import sumoSketch from "@/data/sketches/arena-sumo-v3.json";
 import { DRONE_KIT, droneWiring, SUMO_KIT, sumoWiring } from "@/lib/arena/wiring";
@@ -15,6 +16,15 @@ import { layoutFor } from "@/lib/canvas/layout";
 
 const project = getStarterProject("thirsty-plant-alarm")!;
 const empty = (): Netlist => ({ board: "arduino-uno", components: [], wires: [] });
+
+/** The ready-made copy of a build (data/builds) is the recorded build played to its end. */
+function expectReadyBuild(slug: string, built: { netlist: Netlist; code: string }) {
+  const ready = getReadyBuild(slug)!;
+  const wires = (n: Netlist) => new Set(n.wires.map((w) => JSON.stringify(w)));
+  expect(ready.code).toBe(built.code);
+  expect(ready.netlist.components).toEqual(built.netlist.components);
+  expect(wires(ready.netlist)).toEqual(wires(built.netlist));
+}
 
 /** A lab that applies streamed events the way the client does. */
 function lab(locale: "en" | "ur" = "en", mode: "build" | "guide" = "build") {
@@ -216,6 +226,7 @@ describe("sumo robot build (assembled in the lab, tested in the ring)", () => {
 
     expect(last(await run("fix"))).toEqual({ type: "done", next: "test", attempt: 1 });
     expect(sumoWiring(state.netlist)).toEqual(SUMO_KIT);
+    expectReadyBuild(SUMO_BUILD, state);
     // Nothing left to fix: the recorded fix is not replayed onto a circuit without the mistake.
     expect((await run("fix"))[0]).toEqual({ type: "error", reason: "demoOnly" });
   });
@@ -237,6 +248,7 @@ describe("sumo robot build (assembled in the lab, tested in the ring)", () => {
     expect((await run("test"))[0]).toEqual({ type: "error", reason: "invalid" });
     expect(last(await run("fix"))).toEqual({ type: "done", next: "test", attempt: 1 });
     expect(droneWiring(state.netlist)).toEqual(DRONE_KIT);
+    expectReadyBuild(DRONE_BUILD, state);
     expect((await run("fix"))[0]).toEqual({ type: "error", reason: "demoOnly" });
   });
 

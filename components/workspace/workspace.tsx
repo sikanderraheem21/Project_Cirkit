@@ -2,10 +2,14 @@
 
 import {
   ArrowLeft,
+  Code2,
   Drone,
   Loader2,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
   Swords,
   Volume2,
@@ -29,7 +33,7 @@ import type { CompileDiagnostic } from "@/lib/compile/schema";
 import type { Netlist } from "@/lib/netlist/schema";
 import type { AskReason } from "@/lib/mentor/limits";
 import { checkSafety } from "@/lib/safety/checker";
-import { circuitChecks, outputStates } from "@/lib/workspace/circuit";
+import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circuit";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
@@ -159,6 +163,8 @@ export function Workspace({
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew ? "help" : "code");
   const [muted, setMuted] = useState(false);
+  // Wide screens: the code and the AI helper share one floating sheet, which can be put away.
+  const [sheetOpen, setSheetOpen] = useState(true);
   // 2D is the default. 3D shows the same circuit and changes it through the same store.
   const linked3d = useSyncExternalStore(never, startsIn3d, () => false);
   const [chosen3d, setChosen3d] = useState<boolean | null>(null);
@@ -327,6 +333,7 @@ export function Workspace({
   const askMentor = (reason: AskReason) => {
     setAskRequest({ reason, at: Date.now() });
     chooseView("help");
+    setSheetOpen(true);
   };
 
   const resetCircuit = () => {
@@ -347,38 +354,58 @@ export function Workspace({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const panel = (v: View, extra = "") => `${view === v ? "flex" : "hidden"} lg:flex ${extra}`;
+  const [voiceSlot, setVoiceSlot] = useState<HTMLDivElement | null>(null);
+  const hasSensors = netlist.components.some((c) => {
+    const part = partMap.get(c.part);
+    return part?.slider !== undefined && SENSOR_MODELS.has(part.simModel);
+  });
+  /** "Show on the board": the part is chosen, and the 3D view goes close to it. */
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
+  /** One view at a time on a phone; on a wide screen every view is on show (`wide` says how). */
+  const panel = (v: View, wide: string) => `${view === v ? "flex" : "hidden"} ${wide}`;
   const diagnostics = problem?.kind === "compile" ? problem.diagnostics : [];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ws-bg text-ws-text lg:h-dvh">
+    // A phone shows one view at a time, under tabs. A wide screen is the bench itself: the
+    // circuit fills it and everything else floats over its edges as glass. The --hud-* values
+    // say how much of each edge the floating parts cover, so the circuit is framed in what is left.
+    <div
+      className={`flex min-h-dvh flex-col bg-ws-bg pb-20 text-ws-text lg:relative lg:block lg:h-dvh lg:overflow-hidden lg:pb-0 lg:[--hud-start:7.5rem] lg:[--hud-top:8.5rem] lg:[--sheet:22.5rem] xl:[--sheet:26.25rem] ${
+        sheetOpen ? "lg:[--hud-end:calc(var(--sheet)+1.5rem)]" : "lg:[--hud-end:5.5rem]"
+      } ${hasSensors ? "lg:[--hud-bottom:9.75rem]" : "lg:[--hud-bottom:5rem]"}`}
+    >
       {/* Top bar */}
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ws-line bg-ws-panel px-3 py-2 sm:px-4">
-        <Link
-          href="/"
-          aria-label={t("back")}
-          className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text"
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ws-line bg-ws-panel px-3 py-2 sm:px-4 lg:pointer-events-none lg:absolute lg:inset-x-3 lg:top-3 lg:z-30 lg:flex-nowrap lg:justify-between lg:gap-3 lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="contents lg:pointer-events-auto lg:flex lg:min-w-0 lg:items-center lg:gap-1 lg:rounded-full lg:py-1 lg:ps-1 lg:pe-5 lg:hud-glass">
+          <Link
+            href="/"
+            aria-label={t("back")}
+            className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text lg:rounded-full"
+          >
+            <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+          </Link>
+          <LogoMark size={36} onDark />
+          <h1 className="order-last min-w-0 basis-full truncate font-display text-lg sm:order-none sm:flex-1 sm:basis-auto lg:ms-2 lg:max-w-72 lg:flex-none">
+            {project.title}
+          </h1>
+        </div>
+        <nav
+          aria-label={t("stepsLabel")}
+          className="hidden lg:pointer-events-auto lg:rounded-full lg:p-1.5 lg:hud-glass xl:block"
         >
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" />
-        </Link>
-        <LogoMark size={36} onDark />
-        <h1 className="order-last min-w-0 basis-full truncate font-display text-lg sm:order-none sm:flex-1 sm:basis-auto">
-          {project.title}
-        </h1>
-        <nav aria-label={t("stepsLabel")} className="hidden xl:block">
           <ol className="flex items-center gap-1 text-sm">
             {(["plan", "learn", "make", "build"] as const).map((step) => (
               <li
                 key={step}
                 aria-current={step === "make" ? "step" : undefined}
-                className={`rounded-full px-3 py-1 ${step === "make" ? "bg-lime font-semibold text-ink" : "text-ws-muted"}`}
+                className={`rounded-full px-3 py-1.5 ${step === "make" ? "bg-lime font-semibold text-ink" : "text-ws-muted"}`}
               >
                 {t(`steps.${step}`)}
               </li>
             ))}
           </ol>
         </nav>
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:ps-3 lg:hud-glass">
           {(running || status === "paused") && frame && (
             <span
               className="hidden font-mono text-xs text-ws-muted sm:inline"
@@ -395,7 +422,7 @@ export function Workspace({
             aria-label={muted ? t("unmute") : t("mute")}
             title={muted ? t("unmute") : t("mute")}
             aria-pressed={muted}
-            className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text"
+            className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text lg:rounded-full"
           >
             {muted ? (
               <VolumeX className="size-5" aria-hidden="true" />
@@ -407,7 +434,7 @@ export function Workspace({
             <button
               type="button"
               onClick={stop}
-              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-text px-4 text-sm font-semibold"
+              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-text px-4 text-sm font-semibold lg:rounded-full lg:px-5"
             >
               <Square className="size-4" aria-hidden="true" />
               {t("stop")}
@@ -417,7 +444,7 @@ export function Workspace({
               type="button"
               onClick={run}
               disabled={compiling || !code.trim() || !ready}
-              className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-button bg-lime px-4 text-sm font-semibold text-ink disabled:opacity-50 lg:rounded-full lg:px-5 lg:shadow-[0_0_28px_-6px_var(--color-lime)]"
             >
               {compiling ? (
                 <Loader2
@@ -443,7 +470,11 @@ export function Workspace({
         </div>
       </header>
 
-      {problem && <ProblemBanner problem={problem} />}
+      {problem && (
+        <div className="lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[var(--hud-top)] lg:z-30 lg:flex lg:justify-center">
+          <ProblemBanner problem={problem} />
+        </div>
+      )}
 
       {/* Phone and tablet: one view at a time */}
       <div
@@ -469,11 +500,12 @@ export function Workspace({
         ))}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)_360px] xl:grid-cols-[260px_minmax(0,1fr)_420px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:contents">
+        {/* Wide screens: a rail of the parts at the side of the bench */}
         <aside
           id="ws-view-parts"
           aria-labelledby="ws-tab-parts"
-          className={panel("parts", "flex-col overflow-y-auto border-ws-line p-4 lg:border-e")}
+          className={panel("parts", "lg:contents") + " flex-col overflow-y-auto p-4"}
         >
           <PartsPanel
             parts={partMap}
@@ -482,31 +514,43 @@ export function Workspace({
             onAskMentor={() => askMentor("safety")}
             onShowPart={(id) => {
               useWorkspace.getState().select({ kind: "component", id });
+              setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }));
               chooseView("circuit");
             }}
           />
         </aside>
 
+        {/* Wide screens: the bench, edge to edge, behind everything else */}
         <main
           id="ws-view-circuit"
           aria-labelledby="ws-tab-circuit"
-          className={panel("circuit", "min-h-0 min-w-0 flex-col gap-3 p-3")}
+          className={
+            panel("circuit", "lg:block") +
+            " min-h-0 min-w-0 flex-col gap-3 p-3 lg:absolute lg:inset-0 lg:p-0"
+          }
         >
-          {ring && <LabRing request={ring} onResult={onRingResult} onClose={closeRing} />}
+          {/* A round or a flight takes the bench's place: wide screens, the part the panels leave free. */}
+          {ring && (
+            <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[4.75rem] lg:bottom-[4.5rem] lg:z-20 lg:rounded-3xl lg:p-3 lg:hud-glass">
+              <LabRing request={ring} onResult={onRingResult} onClose={closeRing} />
+            </div>
+          )}
           <div
-            className={`${ring ? "hidden" : "flex"} min-h-11 flex-wrap items-center justify-between gap-2`}
+            className={`${ring ? "hidden" : "flex"} min-h-11 flex-wrap items-center justify-between gap-2 lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[4.75rem] lg:z-20 lg:flex-nowrap lg:items-start`}
           >
-            <SelectionBar
-              parts={partMap}
-              boardPins={board?.pins.map((p) => p.id) ?? []}
-              typeOf={typeOf}
-              hint={show3d ? t("canvas.hint3d") : undefined}
-            />
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="lg:pointer-events-auto lg:min-w-0 lg:rounded-3xl lg:px-4 lg:py-1 lg:hud-glass">
+              <SelectionBar
+                parts={partMap}
+                boardPins={board?.pins.map((p) => p.id) ?? []}
+                typeOf={typeOf}
+                hint={show3d ? t("canvas.hint3d") : undefined}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 lg:pointer-events-auto lg:shrink-0 lg:flex-nowrap lg:rounded-full lg:p-1 lg:hud-glass">
               <div
                 role="group"
                 aria-label={t("canvas.viewLabel")}
-                className="inline-flex rounded-input border border-ws-line"
+                className="inline-flex rounded-input border border-ws-line lg:rounded-full lg:border-0"
               >
                 {[false, true].map((is3d) => (
                   <button
@@ -517,7 +561,7 @@ export function Workspace({
                       setChosen3d(is3d);
                       if (!is3d) setClosed3d(true);
                     }}
-                    className={`min-h-11 min-w-11 rounded-input px-3 text-sm font-medium ${
+                    className={`min-h-11 min-w-11 rounded-input px-3 text-sm font-medium lg:rounded-full ${
                       show3d === is3d ? "bg-lime text-ink" : "text-ws-muted hover:text-ws-text"
                     }`}
                   >
@@ -528,7 +572,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={resetCircuit}
-                className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
+                className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text lg:rounded-full lg:pe-3"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("canvas.resetCircuit")}
@@ -536,54 +580,101 @@ export function Workspace({
             </div>
           </div>
           {ready && (show3d || (ahead && !closed3d)) && (
-            // `contents`: the view sits in the column as if this wrapper were not here.
-            <div className={show3d && !ring ? "contents" : "hidden"}>
+            // Wide screens: the 3D bench is the whole screen.
+            <div
+              className={
+                show3d && !ring ? "flex min-h-0 flex-1 flex-col lg:absolute lg:inset-0" : "hidden"
+              }
+            >
               <Lab3D
                 parts={partMap}
                 outputs={outputs}
                 pin13={status === "running" ? (frame?.pins.D13?.duty ?? 0) : 0}
                 typeOf={typeOf}
                 shown={show3d && !ring}
+                focus={focus}
               />
             </div>
           )}
           {ready && !show3d && !ring && (
-            <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+            // Wide screens: the flat drawing sits in the part the floating panels leave free.
+            <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[var(--hud-top)] lg:bottom-[var(--hud-bottom)]">
+              <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+            </div>
           )}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
-            <WorldInputs parts={partMap} bindings={bindings} />
-            <SerialMonitor />
-          </div>
+          {/* Not during a round or a flight: the ring is there instead. */}
+          {!ring && (
+            <div className="lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:bottom-[4.75rem] lg:z-20 lg:flex lg:justify-center">
+              <WorldInputs parts={partMap} bindings={bindings} />
+            </div>
+          )}
         </main>
 
+        {/* Wide screens: the code and the AI helper, on one sheet that can be put away */}
         <aside
           aria-label={t("side.label")}
-          className={`${view === "code" || view === "help" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-3 overflow-y-auto border-ws-line p-4 lg:flex lg:border-s`}
+          className={`${view === "code" || view === "help" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-4 lg:absolute lg:end-3 lg:top-[4.75rem] lg:z-20 lg:flex lg:overflow-hidden lg:rounded-3xl lg:hud-glass ${
+            sheetOpen ? "lg:bottom-3 lg:w-[var(--sheet)]" : "lg:p-1.5"
+          }`}
         >
-          {/* Wide screens: one switch between the code and the AI helper */}
-          <div role="tablist" aria-label={t("side.label")} className="hidden gap-1 lg:flex">
-            {(["code", "help"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                id={`ws-side-${v}`}
-                aria-selected={side === v}
-                aria-controls={`ws-view-${v}`}
-                onClick={() => setSide(v)}
-                className={`min-h-11 flex-1 rounded-full text-sm font-medium ${
-                  side === v ? "bg-ws-text text-ws-bg" : "text-ws-muted hover:text-ws-text"
-                }`}
-              >
-                {t(`views.${v}`)}
-              </button>
-            ))}
+          <div
+            role="tablist"
+            aria-label={t("side.label")}
+            className={`hidden gap-1 lg:flex ${sheetOpen ? "" : "lg:flex-col"}`}
+          >
+            {(["code", "help"] as const).map((v) => {
+              const Icon = v === "code" ? Code2 : Sparkles;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  id={`ws-side-${v}`}
+                  aria-selected={sheetOpen && side === v}
+                  aria-controls={`ws-view-${v}`}
+                  aria-label={t(`views.${v}`)}
+                  title={sheetOpen ? undefined : t(`views.${v}`)}
+                  onClick={() => {
+                    setSide(v);
+                    setSheetOpen(true);
+                  }}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-medium ${
+                    sheetOpen ? "flex-1" : "w-11"
+                  } ${
+                    sheetOpen && side === v
+                      ? "bg-ws-text text-ws-bg"
+                      : "text-ws-muted hover:text-ws-text"
+                  }`}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {sheetOpen && t(`views.${v}`)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setSheetOpen((o) => !o)}
+              aria-expanded={sheetOpen}
+              aria-label={t(sheetOpen ? "side.hide" : "side.show")}
+              title={t(sheetOpen ? "side.hide" : "side.show")}
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ws-muted hover:text-ws-text"
+            >
+              {sheetOpen ? (
+                <PanelRightClose className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+              ) : (
+                <PanelRightOpen className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+              )}
+            </button>
           </div>
           <div
             id="ws-view-code"
             role="tabpanel"
             aria-labelledby="ws-tab-code"
-            className={side === "code" ? "flex min-h-0 flex-1" : "hidden"}
+            className={
+              side === "code"
+                ? `flex min-h-0 flex-1 flex-col gap-3 ${sheetOpen ? "" : "lg:hidden"}`
+                : "hidden"
+            }
           >
             <CodePanel
               projectSlug={project.slug}
@@ -591,17 +682,26 @@ export function Workspace({
               diagnostics={diagnostics}
               onRun={run}
             />
+            {/* What the code prints, under the code that prints it. */}
+            <SerialMonitor />
           </div>
           <div
             id="ws-view-help"
             role="tabpanel"
             aria-labelledby="ws-tab-help"
-            className={side === "help" ? "flex flex-col gap-4" : "hidden"}
+            className={
+              side === "help"
+                ? `flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${sheetOpen ? "" : "lg:hidden"}`
+                : "hidden"
+            }
           >
             <AiPanel
+              voiceSlot={voiceSlot}
               canBuildHere={isNew}
               parts={partMap}
+              typeOf={typeOf}
               onStartHere={startFresh}
+              onRun={run}
               onStop={stop}
               onShowCircuit={() => chooseView("circuit")}
               onRingTest={ringTest}
@@ -611,6 +711,11 @@ export function Workspace({
           </div>
         </aside>
       </div>
+      {/* The voice bar floats here, at the bottom of the bench, whichever view is open. */}
+      <div
+        ref={setVoiceSlot}
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:px-0"
+      />
     </div>
   );
 }
@@ -628,7 +733,7 @@ function ProblemBanner({ problem }: { problem: SimProblem }) {
     <div
       role="alert"
       data-testid="problem-banner"
-      className="border-b border-ws-line bg-warn-bg px-4 py-2 text-sm text-warn-fg"
+      className="border-b border-ws-line bg-warn-bg px-4 py-2 text-sm text-warn-fg lg:pointer-events-auto lg:max-w-2xl lg:rounded-card lg:border lg:shadow-lg"
     >
       <p className="font-medium">{text}</p>
       {problem.kind === "compile" && problem.diagnostics.length > 0 && (

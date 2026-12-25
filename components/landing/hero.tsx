@@ -97,7 +97,7 @@ export function Hero() {
                 {t("ideaCta")}
                 <ButtonArrow />
               </a>
-              <Link href="/workspace/thirsty-plant-alarm" className={buttonClasses("secondary")}>
+              <Link href="/projects" className={buttonClasses("secondary")}>
                 {t("tryCta")}
               </Link>
             </div>

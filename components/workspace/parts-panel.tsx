@@ -1,19 +1,24 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Plus, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, OctagonAlert, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { SafetyResult } from "@/lib/safety/checker";
 import type { CheckItem } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
-import { SafetyCheck } from "./safety-check";
+import { Health, problemCount } from "./health";
 
 /** New parts land in a free-ish spot near the top left, stepping so they don't stack exactly. */
 function dropPoint(count: number) {
   return { x: 30 + (count % 5) * 45, y: 30 + Math.floor(count / 5) * 40 };
 }
 
+/**
+ * The parts on the board, the list to add one from, and the checks. On a phone it is one page.
+ * On a wide screen the parts are a narrow rail of pictures at the side of the bench, with a
+ * badge at its foot that says how many things still need fixing.
+ */
 export function PartsPanel({
   parts,
   checks,
@@ -32,6 +37,9 @@ export function PartsPanel({
   const selection = useWorkspace((s) => s.selection);
   const { select, addPart } = useWorkspace.getState();
   const [adding, setAdding] = useState(false);
+  // The checks stay put away until asked for, except when something is not safe to build:
+  // that comes to the student by itself (until they close it).
+  const [wantChecks, setWantChecks] = useState<boolean | null>(null);
   const placeable = [...parts.values()].filter(
     (p) => p.simModel !== "board" && p.simModel !== "none",
   );
@@ -39,15 +47,21 @@ export function PartsPanel({
     const c = netlist.components.find((k) => k.id === id);
     return c ? `${id} (${parts.get(c.part)?.name ?? c.part})` : id;
   };
+  const toFix = problemCount(checks, safety);
+  const blocked = safety.status === "block";
+  const showChecks = wantChecks ?? blocked;
 
   return (
-    <div className="flex flex-col gap-5">
-      <section aria-labelledby="ws-parts-title">
-        <h2 id="ws-parts-title" className="eyebrow !text-ws-muted">
+    <div className="flex flex-col gap-5 lg:contents">
+      <section
+        aria-labelledby="ws-parts-title"
+        className="lg:absolute lg:start-3 lg:top-[4.75rem] lg:z-20 lg:flex lg:max-h-[calc(100dvh-5.5rem)] lg:w-24 lg:flex-col lg:rounded-3xl lg:p-1.5 lg:hud-glass"
+      >
+        <h2 id="ws-parts-title" className="eyebrow !text-ws-muted lg:sr-only">
           {t("parts.title")}
         </h2>
-        <ul className="mt-2 flex flex-col gap-1">
-          <li className="px-2 py-1.5 text-sm text-ws-muted">{t("parts.board")}</li>
+        <ul className="mt-2 flex flex-col gap-1 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <li className="px-2 py-1.5 text-sm text-ws-muted lg:hidden">{t("parts.board")}</li>
           {netlist.components.map((c) => {
             const info = parts.get(c.part);
             const selected = selection?.kind === "component" && selection.id === c.id;
@@ -57,17 +71,25 @@ export function PartsPanel({
                   type="button"
                   onClick={() => select({ kind: "component", id: c.id })}
                   aria-pressed={selected}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-input px-2 text-start text-sm ${
-                    selected ? "bg-ws-line text-ws-text" : "text-ws-text hover:bg-ws-panel-2"
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-input px-2 text-start text-sm lg:flex-col lg:gap-1 lg:rounded-2xl lg:px-1 lg:py-2 lg:text-center lg:text-[11px] lg:leading-tight ${
+                    selected
+                      ? "bg-ws-line text-ws-text lg:ring-1 lg:ring-lime lg:ring-inset"
+                      : "text-ws-text hover:bg-ws-panel-2"
                   }`}
                 >
                   {info && (
                     // eslint-disable-next-line @next/next/no-img-element -- static SVG, works offline
-                    <img src={info.image} alt="" className="size-8 shrink-0 object-contain" />
+                    <img
+                      src={info.image}
+                      alt=""
+                      className="size-8 shrink-0 object-contain lg:size-10"
+                    />
                   )}
-                  <span className="min-w-0">
-                    <span className="block truncate">{info?.name ?? c.part}</span>
-                    <span className="font-mono text-xs text-ws-muted" dir="ltr">
+                  <span className="min-w-0 lg:w-full">
+                    <span className="block truncate lg:line-clamp-2 lg:whitespace-normal">
+                      {info?.name ?? c.part}
+                    </span>
+                    <span className="font-mono text-xs text-ws-muted lg:text-[10px]" dir="ltr">
                       {c.id}
                     </span>
                   </span>
@@ -77,7 +99,9 @@ export function PartsPanel({
           })}
         </ul>
         {netlist.components.length === 0 && (
-          <p className="mt-2 text-sm text-ws-muted">{t("parts.empty")}</p>
+          <p className="mt-2 text-sm text-ws-muted lg:mt-0 lg:p-1 lg:text-center lg:text-[11px] lg:leading-tight">
+            {t("parts.empty")}
+          </p>
         )}
 
         <button
@@ -85,78 +109,69 @@ export function PartsPanel({
           onClick={() => setAdding((a) => !a)}
           aria-expanded={adding}
           aria-controls="ws-add-part"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button border border-ws-line text-sm font-semibold text-ws-text hover:bg-ws-panel-2"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button border border-ws-line text-sm font-semibold text-ws-text hover:bg-ws-panel-2 lg:mt-1.5 lg:flex-col lg:gap-0.5 lg:rounded-2xl lg:border-dashed lg:border-lime lg:px-1 lg:py-2 lg:text-[11px] lg:leading-tight"
         >
           {adding ? (
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-4 lg:size-5" aria-hidden="true" />
           ) : (
-            <Plus className="size-4" aria-hidden="true" />
+            <Plus className="size-4 lg:size-5" aria-hidden="true" />
           )}
           {adding ? t("parts.closeAdd") : t("parts.add")}
         </button>
-        {adding && (
-          <div id="ws-add-part" className="mt-3">
-            <p className="text-sm text-ws-muted">{t("parts.addHint")}</p>
-            <ul className="mt-2 grid grid-cols-2 gap-2">
-              {placeable.map((p) => (
-                <li key={p.slug}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addPart(p.slug, dropPoint(netlist.components.length), p.defaultProps);
-                      setAdding(false);
-                    }}
-                    className="flex min-h-11 w-full flex-col items-center gap-1 rounded-input border border-ws-line bg-ws-panel-2 p-2 text-center text-xs text-ws-text hover:border-ws-muted"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, works offline */}
-                    <img src={p.image} alt="" className="h-10 w-full object-contain" />
-                    {p.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+
+        {/* Wide screens: how many things still need fixing. It opens the checks. */}
+        <button
+          type="button"
+          onClick={() => setWantChecks(!showChecks)}
+          aria-expanded={showChecks}
+          aria-controls="ws-health"
+          data-testid="health-badge"
+          className={`mt-1.5 hidden min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] leading-tight font-semibold lg:flex ${
+            showChecks ? "bg-ws-line" : "hover:bg-ws-panel-2"
+          } ${toFix === 0 ? "text-lime" : blocked ? "text-led-on" : "text-wire-power"}`}
+        >
+          {toFix === 0 ? (
+            <CheckCircle2 className="size-5" aria-hidden="true" />
+          ) : blocked ? (
+            <OctagonAlert className="size-5" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="size-5" aria-hidden="true" />
+          )}
+          {toFix === 0 ? t("checks.ready") : t("checks.toFix", { count: toFix })}
+        </button>
       </section>
 
-      <section aria-labelledby="ws-checks-title">
-        <h2 id="ws-checks-title" className="eyebrow !text-ws-muted">
-          {t("checks.title")}
-        </h2>
-        <ul className="mt-2 flex flex-col gap-2" aria-live="polite">
-          {/* A short is shown once, in the safety check below. */}
-          {checks
-            .filter((item) => item.kind !== "short")
-            .map((item, i) => {
-              const ok = item.kind === "allGood";
-              const text =
-                item.kind === "allGood"
-                  ? t("checks.allGood")
-                  : t(`checks.${item.kind}`, {
-                      part: nameOf(item.component),
-                      pin: "pin" in item ? item.pin : "",
-                    });
-              return (
-                <li
-                  key={i}
-                  className={`flex gap-2 rounded-input p-2.5 text-sm ${
-                    ok ? "bg-ws-panel-2 text-ws-text" : "bg-warn-bg text-warn-fg"
-                  }`}
+      {adding && (
+        <div
+          id="ws-add-part"
+          className="-mt-2 lg:absolute lg:start-[var(--hud-start)] lg:top-[4.75rem] lg:z-40 lg:mt-0 lg:max-h-[70dvh] lg:w-80 lg:overflow-y-auto lg:rounded-3xl lg:p-4 lg:hud-glass"
+        >
+          <p className="text-sm text-ws-muted">{t("parts.addHint")}</p>
+          <ul className="mt-2 grid grid-cols-2 gap-2">
+            {placeable.map((p) => (
+              <li key={p.slug}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    addPart(p.slug, dropPoint(netlist.components.length), p.defaultProps);
+                    setAdding(false);
+                  }}
+                  className="flex min-h-11 w-full flex-col items-center gap-1 rounded-input border border-ws-line bg-ws-panel-2 p-2 text-center text-xs text-ws-text hover:border-ws-muted"
                 >
-                  {ok ? (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" aria-hidden="true" />
-                  ) : (
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{text}</span>
-                </li>
-              );
-            })}
-        </ul>
-      </section>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, works offline */}
+                  <img src={p.image} alt="" className="h-10 w-full object-contain" />
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-      <SafetyCheck
-        result={safety}
+      <Health
+        open={showChecks}
+        checks={checks}
+        safety={safety}
         nameOf={nameOf}
         onShowPart={onShowPart}
         onAskMentor={onAskMentor}

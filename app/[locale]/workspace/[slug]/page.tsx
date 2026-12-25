@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Workspace } from "@/components/workspace/workspace";
 import blankSketch from "@/data/sketches/blank.json";
+import { READY_BUILDS, getReadyBuild } from "@/lib/arena/ready";
 import { pick } from "@/lib/i18n/localized";
 import { PARTS } from "@/lib/parts";
 import { STARTER_PROJECTS, getStarterProject } from "@/lib/projects";
@@ -16,6 +17,7 @@ const BLANK_SLUG = "blank";
 export function generateStaticParams() {
   return [
     ...STARTER_PROJECTS.map((p) => ({ slug: p.slug })),
+    ...READY_BUILDS.map((b) => ({ slug: b.slug })),
     { slug: BLANK_SLUG },
     { slug: NEW_SLUG },
   ];
@@ -32,7 +34,8 @@ export async function generateMetadata({
   ];
   if (slug === BLANK_SLUG) return { title: t("metaTitle", { project: t("blankTitle") }) };
   if (slug === NEW_SLUG) return { title: t("metaTitle", { project: t("newTitle") }) };
-  return project ? { title: t("metaTitle", { project: pick(project.title, locale) }) } : {};
+  const title = (project ?? getReadyBuild(slug))?.title;
+  return title ? { title: t("metaTitle", { project: pick(title, locale) }) } : {};
 }
 
 /** Only what the workspace needs, localised here so the browser gets plain strings. */
@@ -82,6 +85,15 @@ async function WorkspaceLoader({
     const t = await getTranslations("workspace");
     const title = slug === NEW_SLUG ? t("newTitle") : t("blankTitle");
     data = { slug, title, code: blankSketch.code, netlist: empty };
+  } else if (getReadyBuild(slug)) {
+    // The sumo robot or the drone, ready-wired: Run takes it to the ring or into the air.
+    const build = getReadyBuild(slug)!;
+    data = {
+      slug: build.slug,
+      title: pick(build.title, locale),
+      code: build.code,
+      netlist: build.netlist,
+    };
   } else {
     const project = getStarterProject(slug);
     if (!project) notFound();

@@ -167,6 +167,7 @@ export class Pipeline {
   private glintKey = -1;
   private w = 1;
   private h = 1;
+  private shift = { x: 0, y: 0 };
   private right = new Vector3();
   private up = new Vector3();
   private home = new Vector3();
@@ -469,13 +470,40 @@ export class Pipeline {
     const focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
     const jx = (halton(i, 5) - 0.5) / ratio;
     const jy = (halton(i, 7) - 0.5) / ratio;
-    camera.setViewOffset(w, h, jx - (lx * focal) / distance, jy + (ly * focal) / distance, w, h);
+    camera.setViewOffset(
+      w,
+      h,
+      this.shift.x + jx - (lx * focal) / distance,
+      this.shift.y + jy + (ly * focal) / distance,
+      w,
+      h,
+    );
   }
 
   private lookStraight() {
     this.camera.position.copy(this.home);
-    this.camera.clearViewOffset();
+    this.rest();
     this.camera.updateMatrixWorld();
+  }
+
+  /**
+   * Move the whole picture by this many CSS pixels (right and down are positive), so its middle
+   * sits in the part of the view that the lab's floating panels leave free.
+   */
+  setShift(x: number, y: number) {
+    this.shift = { x, y };
+    this.rest();
+  }
+
+  /** The camera as it is between pictures: only the standing shift, if there is one. */
+  private rest() {
+    const { camera, w, h, shift } = this;
+    if (shift.x || shift.y) camera.setViewOffset(w, h, shift.x, shift.y, w, h);
+    else {
+      camera.clearViewOffset();
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
   }
 
   /** While the picture moves, time it: a device that cannot keep up gets a lighter moving picture. */

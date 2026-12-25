@@ -205,3 +205,34 @@
     scale: 0.99;
   }
 }
+
+/* The lab's voice bar. One bar of its sound wave, growing and shrinking between --lo and --hi. */
+@keyframes voice-bar {
+  0%,
+  100% {
+    scale: 1 var(--lo, 0.25);
+  }
+  50% {
+    scale: 1 var(--hi, 1);
+  }
+}
+
+/* The lab on wide screens: its panels float over the bench as dark glass. */
+@utility hud-glass {
+  border: 1px solid color-mix(in oklab, var(--color-ws-line) 85%, transparent);
+  background: color-mix(in oklab, var(--color-ws-panel) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.75);
+}
+
+/* The lab buddy's speech bubble pops out of its tail (the 3D view). */
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.06;
+  }
+}

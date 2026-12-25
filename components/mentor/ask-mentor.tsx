@@ -135,26 +135,26 @@ export function AskMentor({
     <section
       ref={cardRef}
       aria-labelledby="ws-mentor-title"
-      className="flex scroll-mt-4 flex-col gap-3 rounded-input border border-ws-line bg-ws-panel p-3 text-ws-text"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-input border border-ws-line bg-ws-panel p-3 text-ws-text lg:mt-auto"
       data-testid="ask-mentor"
     >
-      <h2 id="ws-mentor-title" className="flex items-center gap-2 text-base font-semibold">
-        <MessageCircleQuestion className="size-5 text-lime" aria-hidden="true" />
-        {t("title")}
-      </h2>
-
-      {listed.state === "signedOut" && (
-        <>
-          <p className="text-sm text-ws-muted">{t("signIn")}</p>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="ws-mentor-title" className="flex items-center gap-2 text-base font-semibold">
+          <MessageCircleQuestion className="size-5 text-lime" aria-hidden="true" />
+          {t("title")}
+        </h2>
+        {listed.state === "signedOut" && (
           <Link
             href="/sign-in"
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-button bg-lime px-4 text-sm font-semibold text-ink"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-button border border-ws-line px-4 text-sm font-semibold hover:bg-ws-panel-2"
           >
             <LogIn className="size-4 rtl:-scale-x-100" aria-hidden="true" />
             {t("signInLink")}
           </Link>
-        </>
-      )}
+        )}
+      </div>
+
+      {listed.state === "signedOut" && <p className="text-xs text-ws-muted">{t("signIn")}</p>}
       {listed.state === "notStudent" && <p className="text-sm text-ws-muted">{t("notStudent")}</p>}
       {listed.state === "offline" && <p className="text-sm text-ws-muted">{t("error.offline")}</p>}
 

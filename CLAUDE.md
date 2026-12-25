@@ -256,7 +256,10 @@ reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with 
 is built but untested against the real API. M5 safety is done: the lab's live Safety check and safety in the agent loop.
 M6 sign-in for students and volunteers is done (teacher view, guardian consent, saved projects and
 "Build for real" approval are not). M7 is done: Ask a mentor in the lab, volunteer ID checks on `/admin`,
-the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`).
+the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`), and
+voice: a voice bar at the bottom of the lab (an open microphone) and a robot buddy that builds in 3D
+and says hello aloud (`docs/voice.md`). On a wide screen the bench fills the screen and the tools float
+over it (FR-3.6).
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -316,6 +319,15 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   file. `@prisma/adapter-libsql` and `@libsql/client` were added for it (approved by a human). Local
   development keeps the SQLite file; the schema and migrations are the same for both. Photos on Vercel
   still need file storage (not decided).
+- 2026-12-26 · Voice in the lab uses the browser's own speech (Web Speech API): no dependency, no key,
+  no call to our server, and commands are understood by code, not AI. One tap opens the microphone and
+  it stays open; a project starts only from a sentence that asks for one. The browser may send the
+  sound to its maker's speech service, and the card says so before the first tap (shipped by a human's
+  request; the team may still limit it to on-device listening). Details in `docs/voice.md`.
+- 2026-12-26 · On a wide screen (1024 px and up) the lab is the bench itself: the circuit fills the
+  screen and the tools float over it as glass panels (a parts rail, one sheet for the code and the AI
+  helper, a sensor strip, the voice pill at the bottom). Phones keep the four tabs. Asked for and
+  approved by a human. Details in `docs/lab-3d.md`.
 
 ## Who is on what
 
