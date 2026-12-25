@@ -11,7 +11,7 @@ type Voice = {
   line: { text: string; n: number } | null;
   /** Counts taps on the buddy: the microphone card starts or stops listening on each. */
   taps: number;
-  /** The helper reads its lines aloud (the speaker button on the voice bar turns it off). */
+  /** The helper reads its lines aloud (off until the student taps the speaker button on the voice bar). */
   loud: boolean;
 };
 
@@ -20,5 +20,5 @@ export const useVoice = create<Voice>(() => ({
   listening: false,
   line: null,
   taps: 0,
-  loud: true,
+  loud: false,
 }));
