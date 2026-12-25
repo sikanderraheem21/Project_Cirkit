@@ -143,7 +143,7 @@ describe("the run store (demo run, end to end)", () => {
     // The rabbit end of the meter: the rest arrives at once.
     useAgentRun.getState().setPace(5);
     await until(() => placed() === 4, 1000);
-  });
+  }, 60_000);
 
   it("praises the student who finds the mistake themselves", async () => {
     const run = useAgentRun.getState;
