@@ -329,5 +329,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · Voice bar: the microphone moves to a bar at the bottom of the lab
-  (`components/voice`, FR-4.12) · since 2026-12-26
+- harisshakeel · The lab screen's layout (`components/workspace`: the bench fills the screen, the
+  panels float over it) and the voice bar (`components/voice`, FR-4.12) · since 2026-12-26
