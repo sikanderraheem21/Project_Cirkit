@@ -51,11 +51,14 @@ opens it straight in 3D.
   undo) are not carried one by one: they land together and the buddy only comes to look.
 - What the helper says is shown in a speech bubble over the buddy, in the page's language: the
   reason for each change, the test results, and its answers to the student's voice
-  ([voice.md](voice.md)). Its mouth moves while a line is read aloud.
+  ([voice.md](voice.md)). Its mouth moves while a line is read aloud. The bubble is a thick card:
+  it leans back, turns to the middle of the picture, pops out of its tail for each new line and
+  stays clear of the floating panels (CSS on three spans, `BUBBLE` and `BUBBLE_CARD` in
+  `lab-3d.tsx`; the scene sets `--tail` and `--turn`). The hello is also said aloud.
 - While the circuit is tested it hovers over it and sweeps a line of light across it. When every
   test passes it spins, smiles and throws confetti; when one fails it hangs its head and shakes
   it. It waves when the student first sees it.
-- A tap on the buddy is a tap on the microphone (when the AI helper tab is open and the browser
+- A tap on the buddy is a tap on the microphone (when the browser
   can listen). A part or a wire that is taken away leaves a small amber puff.
 - It is a cartoon robot from simple shapes on purpose: a realistic person would cost a model, a
   download and animation work, and a child should see a buddy, not a boss. When it has nothing
@@ -66,6 +69,32 @@ Students who ask their device for less motion get the same information without t
 Not built: turning a part round (the circuit format has no rotation) and a review of the Urdu
 strings by a native speaker. One finger moves a part and a second finger does
 not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
+
+## The lab on a wide screen: the bench is the screen
+
+Built on 2026-12-26 (asked for by a human: "what would this lab look like in 2050", simple enough
+for a child, every feature kept). From 1024 px wide (`lg`) the lab is no longer three columns.
+The circuit fills the screen and everything else floats over its edges as dark glass. A phone
+keeps its four tabs. Both layouts are the same components; only the classes differ.
+
+| Where                 | What floats there                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Top                   | Three pills: back and the project's name, the four steps, and sound with Run.                                 |
+| Under the top, middle | What is chosen (name, Connect pins, Remove) and the 2D / 3D switch.                                           |
+| Start side            | A rail of the parts as pictures, Add a part, and a badge: "All good" or how many things to fix.               |
+| The badge, opened     | The circuit check and the safety check, each line with "Show on the board". Opens by itself when not safe.    |
+| End side              | One sheet for the code (with what it prints under it) and the AI helper. It can be put away and brought back. |
+| Bottom, middle        | A slider strip for each sensor (only when the board has one), and the voice pill under it.                    |
+
+- In 3D the bench is drawn edge to edge, under the glass. The scene is told how much of each edge
+  is covered (`LabScene.setInsets`), moves the picture so the circuit's middle is the middle of
+  the free part, and fits the circuit to that part. Putting the sheet away gives the bench the
+  whole width, and the view glides to fit.
+- In 2D the drawing sits in the free part.
+- "Show on the board" chooses the part, and in 3D the view also goes close to it.
+- The numbers live in one place: the `--hud-*` values on the lab's outer element in
+  `workspace.tsx`. The glass is the `hud-glass` utility in `app/globals.css`.
+- The serial monitor moved under the code, on phones too: it shows what the code prints.
 
 ## How it is built
 
@@ -180,7 +209,14 @@ picture, so it was not committed.
 
 ## What three.js's documentation says
 
-three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
+three.js 0.187.0, pinned. Read on 2026-12-24, 2026-12-25 and 2026-12-26.
+
+- `PerspectiveCamera.setViewOffset(fullWidth, fullHeight, x, y, width, height)` (installed source,
+  2026-12-26): renders the part of a larger picture that starts at (x, y), and sets `aspect` to
+  `fullWidth / fullHeight`; `clearViewOffset()` turns it off. With the full size equal to the
+  canvas it moves the whole picture left by x and up by y. The lab uses it to centre the circuit in
+  the part of the screen its floating panels leave free; the refining pass, which already used
+  it, now adds its own small shifts on top (`Pipeline.setShift`).
 
 - OrbitControls page (threejs.org/docs/pages/OrbitControls.html): the constructor takes the camera
   and the element; `update()` is needed after moving the camera by hand; it emits `change`,
@@ -250,6 +286,25 @@ thetaLength)` puts a vertex at `x = -r cos(phi) sin(theta)`, `y = r cos(theta)`,
   That number is for `main`; the branch's bundle has not been measured.
 
 ## How it was checked
+
+On 2026-12-26, the buddy's spoken hello, the 3D bubble and the shorter AI helper tab, in headless
+Chrome by script with a pretend voice (pictures looked at, no page errors): the hello is said as
+3D opens; with nothing touched yet it is not said, then said with the first click and the bubble
+shows again; the bubble in English at 1440 by 900 and in Urdu at 1280 by 800 (no longer under
+the side sheet); the tab on a wide screen and a 360 px phone. Typecheck and lint pass; the 314
+unit tests pass (with a 120 s limit on a busy machine). Playwright (the two lab files, installed
+Chrome) was stopped part-way by a human: of the 27 results it reached, 23 passed. Two failed
+because the compile service was not reachable from the app, one checked a sentence this change
+reworded (fixed, not run again), and the phone "LED only when the soil is dry" test failed once
+on a loaded machine and passed on desktop. Not tried: a real voice, a real browser's own rule
+about speaking before a tap.
+
+On 2026-12-26, the wide-screen layout, in headless Chrome by script (pictures looked at, no page
+errors): 1440 by 900, 1366 by 768 in Urdu, 1024 by 700 and a 360 px phone; 2D and 3D; the sheet
+put away and brought back; Add a part, the checks card, Connect pins; Run with the slider moved
+(the LED lit, the serial monitor filled); the whole spoken Thirsty Plant Alarm build in 3D.
+Typecheck and lint pass. Not run after this change: the unit tests and Playwright (two lab tests
+were changed for the badge and one added for the sheet).
 
 On 2026-12-25, on an Intel MacBook Pro, in the Chrome already on the machine (real graphics card,
 no window).

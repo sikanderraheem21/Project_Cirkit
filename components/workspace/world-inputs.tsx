@@ -15,7 +15,10 @@ const TONE_CLASS = {
   neutral: "bg-ws-line text-ws-text",
 } as const;
 
-/** "Fake the real world": one slider per sensor on the board. */
+/**
+ * "Fake the real world": one slider per sensor on the board. On a wide screen it is a slim strip
+ * that floats at the bottom of the bench, and it is not there until the board has a sensor.
+ */
 export function WorldInputs({
   parts,
   bindings,
@@ -40,13 +43,15 @@ export function WorldInputs({
   return (
     <section
       aria-labelledby="ws-world-title"
-      className="rounded-input border border-ws-line bg-ws-panel p-3"
+      className={`rounded-input border border-ws-line bg-ws-panel p-3 lg:pointer-events-auto lg:w-full lg:max-w-xl lg:rounded-3xl lg:px-5 lg:py-2 lg:hud-glass ${
+        sensors.length === 0 ? "lg:hidden" : ""
+      }`}
     >
-      <h2 id="ws-world-title" className="eyebrow !text-ws-muted">
+      <h2 id="ws-world-title" className="eyebrow !text-ws-muted lg:sr-only">
         {t("title")}
       </h2>
       {sensors.length === 0 && <p className="mt-2 text-sm text-ws-muted">{t("empty")}</p>}
-      <div className="mt-2 flex flex-col gap-4">
+      <div className="mt-2 flex flex-col gap-4 lg:mt-0 lg:gap-2">
         {sensors.map(({ c, part, binding }) => {
           const s = part!.slider!;
           const value = values[c.id] ?? s.initial;
@@ -54,14 +59,21 @@ export function WorldInputs({
           const range = s.ranges.find((r) => value <= r.max) ?? s.ranges.at(-1);
           const labelId = `ws-slider-${c.id}`;
           return (
-            <div key={c.id}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span id={labelId} className="text-sm font-medium text-ws-text">
+            // Wide screens: one row. Name, "wet", the slider, "dry", how it is now; the reading below.
+            <div
+              key={c.id}
+              className="lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-3"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 lg:contents">
+                <span
+                  id={labelId}
+                  className="text-sm font-medium text-ws-text lg:col-start-1 lg:row-start-1"
+                >
                   {s.label} <span className="font-mono text-xs text-ws-muted">({c.id})</span>
                 </span>
                 {range && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE_CLASS[range.tone]}`}
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium lg:col-start-5 lg:row-start-1 ${TONE_CLASS[range.tone]}`}
                   >
                     {range.label}
                   </span>
@@ -74,7 +86,7 @@ export function WorldInputs({
                 step={s.step}
                 value={[value]}
                 onValueChange={([v]) => v !== undefined && setValue(c.id, v)}
-                className="relative mt-2 flex h-11 touch-none items-center"
+                className="relative mt-2 flex h-11 touch-none items-center lg:col-start-3 lg:row-start-1 lg:mt-0"
                 aria-labelledby={labelId}
               >
                 <Slider.Track className="relative h-1.5 grow rounded-full bg-ws-line">
@@ -86,11 +98,11 @@ export function WorldInputs({
                   className="block size-6 rounded-full border-2 border-ws-bg bg-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
               </Slider.Root>
-              <div className="flex justify-between text-xs text-ws-muted">
-                <span>{s.minLabel}</span>
-                <span>{s.maxLabel}</span>
+              <div className="flex justify-between text-xs text-ws-muted lg:contents">
+                <span className="lg:col-start-2 lg:row-start-1">{s.minLabel}</span>
+                <span className="lg:col-start-4 lg:row-start-1">{s.maxLabel}</span>
               </div>
-              <p className="mt-1 text-xs text-ws-muted">
+              <p className="mt-1 text-xs text-ws-muted lg:col-span-5 lg:row-start-2 lg:-mt-1.5 lg:text-center">
                 {pin ? t("reads", { value, pin }) : t("notWired", { part: c.id })}
               </p>
             </div>

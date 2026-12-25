@@ -37,6 +37,7 @@ const RETRYABLE = new Set(["offline", "busy", "badReply", "compile"]);
  * and one clear next step (a choice with a recommended option, or "Test again").
  */
 export function AiPanel({
+  voiceSlot,
   canBuildHere,
   parts,
   typeOf,
@@ -46,6 +47,8 @@ export function AiPanel({
   onShowCircuit,
   onAskMentor,
 }: {
+  /** Where the voice bar is shown: at the bottom of the lab, outside this tab. */
+  voiceSlot: HTMLElement | null;
   /** Only a new project is built in place; elsewhere the idea opens a new project. */
   canBuildHere: boolean;
   parts: Map<string, WorkspacePart>;
@@ -113,6 +116,7 @@ export function AiPanel({
   const voice = (
     <VoiceControl
       key="voice"
+      slot={voiceSlot}
       parts={parts}
       typeOf={typeOf}
       onRun={onRun}
@@ -126,8 +130,6 @@ export function AiPanel({
       <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
         <Header />
         {voice}
-        <p className="text-sm text-ws-muted">{t("intro")}</p>
-        {!canBuildHere && <p className="text-sm text-ws-muted">{t("newProjectNote")}</p>}
         <IdeaForm
           tone="dark"
           label={t("ideaLabel")}
@@ -135,6 +137,7 @@ export function AiPanel({
           submitLabel={canBuildHere ? t("start") : t("startNew")}
           onSubmit={startIdea}
         />
+        {!canBuildHere && <p className="text-xs text-ws-muted">{t("newProjectNote")}</p>}
       </section>
     );
   }
@@ -298,11 +301,15 @@ export function AiPanel({
   );
 }
 
+/** The tab above already says "AI helper", so the title is for screen readers only. */
 function Header({ children }: { children?: React.ReactNode }) {
   const t = useTranslations("workspace.ai");
   return (
-    <div className="flex items-center justify-between gap-2">
-      <h2 id="ai-title" className="flex items-center gap-2 font-display text-lg text-ws-text">
+    <div className={`flex items-center gap-2 ${children ? "justify-end" : "sr-only"}`}>
+      <h2
+        id="ai-title"
+        className={`flex items-center gap-2 font-display text-lg text-ws-text ${children ? "sr-only" : ""}`}
+      >
         <Sparkles className="size-5 text-lime" aria-hidden="true" />
         {t("title")}
       </h2>

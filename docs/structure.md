@@ -23,7 +23,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `components/auth/`              | Sign-in form, the header's account area and sign-out button.                                  |
 | `components/mentor/`            | Mentor threads (lab and `/mentor`), Ask a mentor card, the project view, report and AI check. |
 | `components/admin/`             | The admin page's action buttons.                                                              |
-| `components/voice/`             | The lab's microphone card: talk to the AI helper and it talks back ([voice.md](voice.md)).    |
+| `components/voice/`             | The lab's voice bar: talk to the AI helper and it talks back ([voice.md](voice.md)).          |
 | `components/editor/`            | The CodeMirror code editor (loaded lazily) and its Arduino highlighting and suggestions.      |
 | `components/landing/`           | Home: the scroll story (hero, page thread, How it works demos, closing card) and its hooks.   |
 | `lib/<area>/`                   | Logic with no React. `schema.ts` holds the Zod schemas; the other files hold the work.        |

@@ -293,6 +293,8 @@
     },
     "checks": {
       "title": "Circuit check",
+      "ready": "All good",
+      "toFix": "{count} to fix",
       "allGood": "Every part has power, ground and a signal wire.",
       "short": "5V is wired straight to GND. This is a short circuit: it can damage the board. Remove that wire.",
       "notPowered": "{part} has no power. Wire its power pin to 5V, or it cannot work.",
@@ -442,17 +444,18 @@
     "blankTitle": "My project",
     "newTitle": "New project",
     "side": {
-      "label": "Side panel"
+      "label": "Side panel",
+      "hide": "Put the panel away",
+      "show": "Bring the panel back"
     },
     "ai": {
       "title": "AI helper",
-      "intro": "Tell me what you want to build. I make a plan, put the parts in and test it with you.",
       "ideaLabel": "What do you want to build?",
       "ideaPlaceholder": "For example: tell me when my plant needs water",
       "start": "Plan it with me",
       "startNew": "Start a new project with the AI",
       "clearConfirm": "Start again? This clears the circuit and the code in this project.",
-      "newProjectNote": "The AI builds in a new project, so this circuit stays as it is.",
+      "newProjectNote": "The circuit you have here stays as it is.",
       "yourIdea": "Your idea",
       "stage": {
         "plan": "Making a plan…",
@@ -851,13 +854,12 @@
   },
   "voice": {
     "buddyHello": "Hi! I am your lab buddy. Tell me what to build, and I will put it together with you.",
-    "talk": "Talk to the AI helper",
     "stop": "Stop listening",
     "listening": "Listening…",
-    "hint": "Tap the microphone and tell me what to do. I keep listening until you tap it again.",
+    "open": "Talk to me",
     "youSaid": "You said: {words}",
-    "examples": "Try: “add a red LED”, “connect pin 13 to the LED”, “run”. Or start with “build”: “build an alarm for my thirsty plant”.",
-    "privacy": "Your browser turns your voice into words. It may send the sound to its own speech service to do that. Cirkit does not record or keep your voice.",
+    "try": "Try “add a red LED” or “build an alarm for my plant”.",
+    "privacy": "When you talk, your browser may send the sound to its own speech service to turn it into words. Cirkit never keeps your voice.",
     "unsupported": "This browser cannot listen yet. You can still type your idea below.",
     "voiceOn": "Read answers aloud",
     "voiceOff": "Stop reading answers aloud",

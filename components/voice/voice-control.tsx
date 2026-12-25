@@ -1,8 +1,9 @@
 "use client";
 
-import { Mic, Square, Volume2, VolumeX } from "lucide-react";
+import { Mic, Volume2, VolumeX, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useAgentRun } from "@/lib/agents/run-store";
 import { hasWire, type PinTypeOf } from "@/lib/netlist/edit";
 import { BOARD_ID } from "@/lib/netlist/graph";
@@ -25,6 +26,42 @@ const noChange = () => () => {};
 
 /** A pause before listening again, so the helper's own voice has left the room. */
 const AGAIN_MS = 300;
+/** How tall each bar of the sound wave gets, as a share of the tallest. */
+const WAVE = [0.5, 0.85, 1, 0.7, 0.45];
+
+/**
+ * The bar's sound wave. Lime and quick while words come in, lime and slow while it waits, blue
+ * while the helper talks, still otherwise.
+ * shortcut: the bars do not follow the real sound level (that needs a second microphone stream
+ * through Web Audio). Upgrade if the wave should match the voice.
+ */
+function Wave({ mode }: { mode: "hearing" | "waiting" | "talking" | "still" }) {
+  const beat = mode === "hearing" ? "0.5s" : mode === "talking" ? "0.8s" : "1.6s";
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-11 w-14 shrink-0 items-center justify-center gap-1 rounded-full bg-ws-bg"
+    >
+      {WAVE.map((hi, i) => (
+        <span
+          key={i}
+          style={{
+            ["--hi" as string]: mode === "waiting" ? hi * 0.5 : hi,
+            ["--beat" as string]: beat,
+            animationDelay: `${i * -0.17}s`,
+          }}
+          className={`h-7 w-1 scale-y-25 rounded-full ${
+            mode === "talking" ? "bg-wire-data" : "bg-lime"
+          } ${
+            mode === "still"
+              ? ""
+              : "animate-[voice-bar_var(--beat)_ease-in-out_infinite] motion-reduce:animate-none"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
 
 /**
  * Talk to the lab. One tap opens the microphone and it stays open, sentence after sentence, until
@@ -36,12 +73,15 @@ const AGAIN_MS = 300;
  * of ours; the listening itself is the browser's (lib/voice/speech.ts).
  */
 export function VoiceControl({
+  slot,
   parts,
   typeOf,
   onRun,
   onStop,
   onIdea,
 }: {
+  /** Where the bar is shown: an element at the bottom of the lab, outside the AI tab. */
+  slot: HTMLElement | null;
   parts: ReadonlyMap<string, WorkspacePart>;
   typeOf: PinTypeOf;
   onRun: () => void;
@@ -62,7 +102,8 @@ export function VoiceControl({
   const [heard, setHeard] = useState("");
   const [said, setSaid] = useState("");
   const [reply, setReply] = useState<string | null>(null);
-  const [loud, setLoud] = useState(true);
+  /** Kept in the store, so the 3D lab's buddy knows whether to say its hello aloud. */
+  const loud = useVoice((v) => v.loud);
   const [used, setUsed] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
   const stopListening = useRef<(() => void) | null>(null);
@@ -81,9 +122,9 @@ export function VoiceControl({
   // it would never come to rest).
   const hearing = listening && heard !== "";
   useEffect(() => {
-    useVoice.setState({ on, listening: hearing, heard });
-    return () => useVoice.setState({ on: false, listening: false, heard: "" });
-  }, [on, hearing, heard]);
+    useVoice.setState({ listening: hearing });
+    return () => useVoice.setState({ listening: false });
+  }, [hearing]);
 
   useEffect(() => {
     prepareListening(locale);
@@ -291,60 +332,98 @@ export function VoiceControl({
     [],
   );
 
-  if (!supported) return <p className="text-xs text-ws-muted">{t("unsupported")}</p>;
+  // The helper's voice is on, so the wave can show when it speaks.
+  const talking = useVoice((v) => v.talking);
 
-  return (
-    <div
-      className="flex flex-col gap-2 rounded-input border border-ws-line bg-ws-panel-2 p-3"
-      data-testid="voice"
+  if (!supported) return <p className="order-last text-xs text-ws-muted">{t("unsupported")}</p>;
+
+  const speaker = (
+    <button
+      type="button"
+      onClick={() => {
+        if (loud) hush();
+        useVoice.setState({ loud: !loud });
+      }}
+      aria-pressed={loud}
+      aria-label={t(loud ? "voiceOff" : "voiceOn")}
+      className="grid size-11 shrink-0 place-items-center rounded-full text-ws-muted hover:text-ws-text"
     >
-      <div className="flex items-center gap-3">
+      {loud ? (
+        <Volume2 className="size-5" aria-hidden="true" />
+      ) : (
+        <VolumeX className="size-5" aria-hidden="true" />
+      )}
+    </button>
+  );
+
+  // Closed: one small pill at the bottom of the lab. Open: a bar with the sound wave, the words
+  // as they are heard, and the helper's answer.
+  const bar = !on ? (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={false}
+      data-testid="voice-mic"
+      data-listening={false}
+      className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border border-ws-line bg-lime ps-4 pe-5 text-sm font-semibold text-ink shadow-lg"
+    >
+      <Mic className="size-5" aria-hidden="true" />
+      {t("open")}
+    </button>
+  ) : (
+    <div
+      data-testid="voice-bar"
+      className="pointer-events-auto flex w-full max-w-xl animate-[rise-in_0.25s_ease-out] flex-col gap-2 motion-reduce:animate-none"
+    >
+      {/* Said the first time it opens: a child should know where their voice goes. */}
+      {(!said || noVoice) && (
+        <p className="rounded-card border border-ws-line bg-ws-panel-2 px-4 py-2 text-xs text-ws-muted">
+          {noVoice ? t("noVoice") : t("privacy")}
+        </p>
+      )}
+      <div className="flex items-center gap-2 rounded-full border border-lime bg-ws-panel-2 p-1.5 shadow-[0_0_28px_-6px_var(--color-lime)]">
+        <Wave mode={hearing ? "hearing" : listening ? "waiting" : talking ? "talking" : "still"} />
+        <div className="min-w-0 flex-1">
+          {said && !heard && (
+            <p className="truncate text-xs text-ws-muted" dir="auto" data-testid="voice-heard">
+              {t("youSaid", { words: said })}
+            </p>
+          )}
+          {/* Nothing said yet: two things to try, one for the bench and one for the AI. */}
+          {!said && !heard && !reply && (
+            <p className="truncate text-xs text-ws-muted">{t("try")}</p>
+          )}
+          <p className="line-clamp-2 text-sm text-ws-text" aria-live="polite" dir="auto">
+            {heard || reply || t("listening")}
+          </p>
+        </div>
+        {speaker}
         <button
           type="button"
           onClick={toggle}
-          aria-pressed={on}
-          aria-label={t(on ? "stop" : "talk")}
+          aria-pressed={true}
+          aria-label={t("stop")}
           data-testid="voice-mic"
           data-listening={listening}
-          className={`grid size-12 shrink-0 place-items-center rounded-full text-ink ${
-            on ? "bg-led-on" : "bg-lime"
-          } ${listening ? "animate-pulse motion-reduce:animate-none" : ""}`}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-led-on text-ink"
         >
-          {on ? (
-            <Square className="size-5" aria-hidden="true" />
-          ) : (
-            <Mic className="size-5" aria-hidden="true" />
-          )}
-        </button>
-        <p className="min-w-0 flex-1 text-sm text-ws-text" aria-live="polite" dir="auto">
-          {heard || reply || t(on ? "listening" : "hint")}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            if (loud) hush();
-            setLoud(!loud);
-          }}
-          aria-pressed={loud}
-          aria-label={t(loud ? "voiceOff" : "voiceOn")}
-          className="grid size-11 shrink-0 place-items-center rounded-input text-ws-muted hover:text-ws-text"
-        >
-          {loud ? (
-            <Volume2 className="size-5" aria-hidden="true" />
-          ) : (
-            <VolumeX className="size-5" aria-hidden="true" />
-          )}
+          <X className="size-5" aria-hidden="true" />
         </button>
       </div>
-      {said && (
-        <p className="text-xs text-ws-muted" dir="auto" data-testid="voice-heard">
-          {t("youSaid", { words: said })}
+    </div>
+  );
+
+  // In the AI tab: one line, before the first tap, so a child knows where their voice goes.
+  // Everything else is in the bar.
+  return (
+    <>
+      {!used && (
+        <p className="order-last flex items-start gap-2 text-xs text-ws-muted" data-testid="voice">
+          <Mic className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {t("privacy")}
         </p>
       )}
-      <p className="text-xs text-ws-muted">{t("examples")}</p>
-      {/* Said before the first tap: a child should know where their voice goes. */}
-      {!used && <p className="text-xs text-ws-muted">{t("privacy")}</p>}
-      {noVoice && <p className="text-xs text-ws-muted">{t("noVoice")}</p>}
-    </div>
+      {slot && createPortal(bar, slot)}
+    </>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
-import { Grid2x2, Maximize2, Mic, Minus, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Grid2x2, Maximize2, Minus, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAgentRun } from "@/lib/agents/run-store";
 import { originOf } from "@/lib/canvas/layout";
 import { pickTier } from "@/lib/canvas3d/pipeline";
 import { LabScene, type LabTheme } from "@/lib/canvas3d/scene";
 import type { PinTypeOf } from "@/lib/netlist/edit";
+import { speak, type VoiceLocale } from "@/lib/voice/speech";
 import { useVoice } from "@/lib/voice/store";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
@@ -17,9 +18,15 @@ import { IconButton } from "./circuit-canvas";
 const LABEL =
   "absolute start-0 top-0 rounded-sm bg-ws-bg/70 px-1 font-mono text-[10px] whitespace-nowrap";
 const PIN_TAG = `${LABEL} z-10 border border-lime bg-ws-bg text-xs text-ws-text`;
-/** The buddy's speech bubble, with a small tail that points down at it. */
-const BUBBLE =
-  "absolute start-0 top-0 z-20 max-w-40 rounded-2xl bg-paper px-3 py-1.5 text-center text-xs leading-snug sm:max-w-52 sm:text-sm text-ink shadow-signature after:absolute after:top-full after:start-[var(--tail,50%)] after:-ms-1.5 after:border-x-[6px] after:border-t-[7px] after:border-x-transparent after:border-t-paper after:content-['']";
+/** Where the buddy's speech bubble sits. The scene moves it, and sets --tail and --turn. */
+const BUBBLE = "absolute start-0 top-0 z-20 [perspective:420px]";
+/**
+ * The bubble itself: a thick card that leans back, turns to the middle of the picture and pops
+ * out of its tail, which points down at the buddy. The two drop shadows follow the card and the
+ * tail together: a hard one for the card's edge, a soft one for the shadow it casts.
+ */
+const BUBBLE_CARD =
+  "relative block max-w-40 rounded-2xl bg-paper px-3 py-1.5 text-center text-xs leading-snug text-ink sm:max-w-52 sm:text-sm [transform-origin:var(--tail,50%)_100%] [transform:rotateX(10deg)_rotateY(var(--turn,0deg))] [filter:drop-shadow(0_5px_0_var(--color-lime))_drop-shadow(0_16px_10px_rgb(0_0_0/0.45))] animate-[bubble-pop_0.35s_ease-out] motion-reduce:animate-none after:absolute after:top-full after:start-[var(--tail,50%)] after:-ms-1.5 after:border-x-[6px] after:border-t-[7px] after:border-x-transparent after:border-t-paper after:content-['']";
 /** A line stays up long enough to read: longer for a longer line. */
 const readingMs = (text: string) => Math.min(8000, 2200 + text.length * 55);
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const;
@@ -87,6 +94,7 @@ export function Lab3D({
   pin13 = 0,
   typeOf,
   shown = true,
+  focus = null,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
@@ -95,35 +103,37 @@ export function Lab3D({
   typeOf: PinTypeOf;
   /** False while the view is built ahead of time behind 2D: it is kept ready, not animated. */
   shown?: boolean;
+  /** A part to go close to ("Show on the board"); `n` counts the asks. */
+  focus?: { id: string; n: number } | null;
 }) {
   const t = useTranslations("workspace.canvas");
   const tVoice = useTranslations("voice");
   const tAi = useTranslations("workspace.ai");
+  const locale: VoiceLocale = useLocale() === "ur" ? "ur" : "en";
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
   const sensorValues = useWorkspace((s) => s.sensorValues);
   const talking = useVoice((s) => s.talking);
   const listening = useVoice((s) => s.listening);
-  const micOn = useVoice((s) => s.on);
-  const words = useVoice((s) => s.heard);
   const stage = useAgentRun((s) => s.running);
   const lastItem = useAgentRun((s) => s.items.at(-1));
   const answer = useVoice((s) => s.line);
 
   const frame = useRef<HTMLDivElement>(null);
+  const free = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const scene = useRef<LabScene | null>(null);
   // The scene is made once, so what it calls back into reads the newest props from here.
-  const latest = useRef({ parts, typeOf });
+  const latest = useRef({ parts, typeOf, locale });
   const hello = useRef(tVoice("buddyHello"));
   const seenAtStart = useRef(0);
   const [supported, setSupported] = useState(hasWebGL);
 
   useEffect(() => {
-    latest.current = { parts, typeOf };
-  }, [parts, typeOf]);
+    latest.current = { parts, typeOf, locale };
+  }, [parts, typeOf, locale]);
   useEffect(() => {
     hello.current = tVoice("buddyHello");
   }, [tVoice]);
@@ -134,6 +144,8 @@ export function Lab3D({
   useEffect(() => {
     if (!frame.current || !canvas.current || !labels.current) return;
     const store = useWorkspace.getState;
+    /** Ends the wait for a first tap (see `onHello`). */
+    const waiting = new AbortController();
     let lab: LabScene;
     try {
       lab = new LabScene(canvas.current, labels.current, readTheme(canvas.current), {
@@ -143,6 +155,31 @@ export function Lab3D({
         activeLabelClass: `${LABEL} text-lime`,
         pinTagClass: PIN_TAG,
         bubbleClass: BUBBLE,
+        bubbleCardClass: BUBBLE_CARD,
+        // The buddy says its hello aloud as it arrives, unless the speaker is turned off.
+        // A browser may refuse to speak before the student has touched the page: MDN's
+        // "SpeechSynthesisErrorEvent: error" has `not-allowed` ("The operation's start was not
+        // allowed"), though "SpeechSynthesis: speak()" does not say when (read 2026-12-26). So
+        // if nothing has been touched yet, the hello waits for the first tap or key and is
+        // shown again with it. `navigator.userActivation.hasBeenActive` is true once "the
+        // current window has sticky user activation"; the events that give it are keydown
+        // (not Esc), mousedown, pointerdown from a mouse, pointerup from a finger or pen, and
+        // touchend (MDN "UserActivation: hasBeenActive" and "User activation", read 2026-12-26).
+        onHello: () => {
+          const text = hello.current;
+          const aloud = () => {
+            if (useVoice.getState().loud) speak(text, latest.current.locale);
+          };
+          if (navigator.userActivation?.hasBeenActive !== false) return aloud();
+          const first = () => {
+            if (!navigator.userActivation.hasBeenActive) return;
+            waiting.abort();
+            lab.say(text, readingMs(text));
+            aloud();
+          };
+          for (const type of ["pointerdown", "pointerup", "keydown"] as const)
+            window.addEventListener(type, first, { capture: true, signal: waiting.signal });
+        },
         // A tap on the buddy: it says hello, and the microphone (if it is on the page) listens.
         onBuddy: () => {
           lab.say(hello.current, readingMs(hello.current));
@@ -169,11 +206,25 @@ export function Lab3D({
     const unsubscribe = useWorkspace.subscribe((s, before) => {
       if (s.frame !== before.frame && s.frame?.serial) lab.blinkBoard();
     });
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) lab.resize(entry.contentRect.width, entry.contentRect.height);
-    });
+    // On a wide screen the lab's panels float over the edges of the view: `free` marks the part
+    // they leave, and the scene frames the circuit there.
+    const measure = () => {
+      const all = frame.current?.getBoundingClientRect();
+      const open = free.current?.getBoundingClientRect();
+      if (!all || !open || all.width < 1) return;
+      lab.resize(all.width, all.height);
+      lab.setInsets(
+        Math.max(0, open.left - all.left),
+        Math.max(0, all.right - open.right),
+        Math.max(0, open.top - all.top),
+        Math.max(0, all.bottom - open.bottom),
+      );
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(frame.current);
+    if (free.current) observer.observe(free.current);
     return () => {
+      waiting.abort();
       observer.disconnect();
       unsubscribe();
       lab.dispose();
@@ -184,6 +235,9 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setShown(shown);
   }, [shown]);
+  useEffect(() => {
+    if (focus && shown) scene.current?.focusOn(focus.id);
+  }, [focus, shown]);
   // The buddy shows what the helper is doing, and says the helper's lines in a bubble.
   useEffect(() => {
     scene.current?.setBuddyMood({
@@ -277,24 +331,8 @@ export function Lab3D({
     // has a fixed height and the view takes what is left, like the 2D canvas, so it never pushes
     // the bar above it out of shape.
     <div className="relative flex min-h-96 flex-1 flex-col lg:min-h-0">
-      {/* The open microphone, and the words as they are heard. For the eye only: the microphone
-          card in the AI helper tab is what a screen reader hears. */}
-      {micOn && (
-        <p
-          aria-hidden="true"
-          data-testid="voice-caption"
-          className={`pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto flex w-fit max-w-[90%] items-center gap-2 rounded-full bg-paper px-3 py-1.5 text-sm text-ink shadow-signature ${
-            talking ? "opacity-50" : ""
-          }`}
-        >
-          <Mic className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate" dir="auto">
-            {words || tVoice("listening")}
-          </span>
-        </p>
-      )}
       {supported && (
-        <div className="absolute end-2 top-2 z-10 flex gap-1">
+        <div className="absolute end-[calc(var(--hud-end,0px)+0.5rem)] top-[calc(var(--hud-top,0px)+0.5rem)] z-10 flex gap-1">
           <IconButton label={t("viewAbove")} onClick={() => scene.current?.viewFromAbove()}>
             <Grid2x2 className="size-4" aria-hidden="true" />
           </IconButton>
@@ -312,7 +350,7 @@ export function Lab3D({
       <div
         ref={frame}
         dir="ltr"
-        className="relative min-h-0 flex-1 overflow-hidden rounded-input border border-ws-line bg-ws-bg"
+        className="relative min-h-0 flex-1 overflow-hidden rounded-input border border-ws-line bg-ws-bg lg:rounded-none lg:border-0"
       >
         {supported ? (
           <>
@@ -332,11 +370,19 @@ export function Lab3D({
             />
           </>
         ) : (
-          <p role="status" className="p-4 text-sm text-ws-muted">
+          <p
+            role="status"
+            className="p-4 text-sm text-ws-muted lg:ps-[var(--hud-start)] lg:pt-[var(--hud-top)]"
+          >
             {t("unsupported3d")}
           </p>
         )}
       </div>
+      <div
+        ref={free}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute start-[var(--hud-start,0px)] end-[var(--hud-end,0px)] top-[var(--hud-top,0px)] bottom-[var(--hud-bottom,0px)]"
+      />
     </div>
   );
 }
