@@ -305,6 +305,14 @@
       "pinConflict": "{part} pin {pin} reaches two Uno pins. Keep one wire, so the signal goes to one place."
     },
     "safety": {
+      "review": {
+        "safe": "Safety checked",
+        "unsafeTitle": "Our safety reviewer found a problem",
+        "unsureTitle": "We are not sure this is safe to build",
+        "unsureNoReason": "We could not finish the safety check this time.",
+        "unsafeNext": "You can still run it on screen. Change the design, then test it again.",
+        "unsureNext": "You can still run it on screen, but do not build it yet. A mentor can check it for you."
+      },
       "title": "Safety check",
       "statusPass": "Safe to build. No safety problems found.",
       "statusWarn": "Safe, but check these first.",

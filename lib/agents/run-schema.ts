@@ -6,6 +6,7 @@ import {
   EndpointSchema,
 } from "@/lib/netlist/schema";
 import { TestScenarioSchema } from "@/lib/projects/schema";
+import { SafetyReviewSchema } from "@/lib/guard/schema";
 import type { SafetyRule, SafetyStatus } from "@/lib/safety/checker";
 import { CHOICE_OPTIONS } from "./choices";
 
@@ -145,6 +146,11 @@ export const SafetyReportSchema = z.object({
       }),
     )
     .max(20),
+  /**
+   * The AI safety reviewers' verdict (lib/guard), when the design passed its tests and the code
+   * checker. It can only add a problem, never remove one.
+   */
+  review: SafetyReviewSchema.optional(),
 });
 export type SafetyReport = z.infer<typeof SafetyReportSchema>;
 

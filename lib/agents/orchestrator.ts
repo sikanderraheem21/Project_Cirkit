@@ -7,6 +7,8 @@ import sumoUr from "@/fixtures/demo/agent-run/sumo-robot.ur.json";
 import runUr from "@/fixtures/demo/agent-run/thirsty-plant-alarm.ur.json";
 import { DRONE_BUILD, isRingBuild, SUMO_BUILD } from "@/lib/arena/builds";
 import { compileSketch } from "@/lib/compile/compile";
+import { combineReviews, NO_ANSWER, type SafetyReview } from "@/lib/guard/policy";
+import { DEMO_REVIEW, reviewDesign } from "@/lib/guard/review";
 import { unsafeIdea } from "@/lib/safety/idea";
 import { hasWire } from "@/lib/netlist/edit";
 import { z } from "zod";
@@ -89,6 +91,8 @@ export type OrchestratorEnv = {
   /** Pause between recorded events, so the student can watch the lab fill in. */
   pauseMs?: number;
   compile?: typeof compileSketch;
+  /** The AI safety review (lib/guard). Tests pass a fake. */
+  review?: typeof reviewDesign;
   signal?: AbortSignal;
 };
 
@@ -193,19 +197,51 @@ async function runTestStage(req: RunRequest, env: OrchestratorEnv, emit: Emit) {
     emit({ type: "error", reason: run.reason });
     return done();
   }
+
+  // Two independent AI reviewers look at a design once it works and the code checker is happy
+  // (a failing or blocked design is not finished yet). They can only add a problem.
+  // The stage always ends: the review has firm time limits, and anything unexpected counts as
+  // "unsure" (never "safe"), so the test result and "done" are always sent.
+  let review: SafetyReview | undefined;
+  if (run.passed && run.safety.status !== "block") {
+    try {
+      review = env.demoMode
+        ? DEMO_REVIEW
+        : await (env.review ?? reviewDesign)(
+            {
+              idea: req.idea,
+              plan: req.plan!,
+              netlist: req.netlist,
+              code: req.code,
+              locale: req.locale,
+              checker: run.safety,
+            },
+            undefined,
+            env.signal,
+          );
+    } catch (error) {
+      console.error("[guard] review failed:", error instanceof Error ? error.message : error);
+      review = combineReviews(NO_ANSWER, null, 0);
+    }
+    if (env.signal?.aborted) return;
+  }
+  const unsafe = review?.verdict === "unsafe";
+  const passed = run.passed && !unsafe;
   emit({
     type: "test",
     results: run.results,
-    passed: run.passed,
-    safety: safetyReport(run.safety),
+    passed,
+    safety: { ...safetyReport(run.safety), review },
   });
 
   if (req.mode === "build") {
-    if (run.passed && req.attempt > 0)
+    if (passed && req.attempt > 0)
       emit({ type: "choice", id: "approveFix", recommended: "approve" });
-    // After 3 tries the lab suggests asking a mentor (M7) instead of trying again.
-    if (!run.passed && req.attempt < MAX_FIX_ATTEMPTS) {
-      emit({ type: "choice", id: "helpFind", recommended: "aiFix" });
+    // After 3 tries the lab suggests asking a mentor (M7) instead of trying again. When only the AI
+    // reviewers objected, looking yourself is recommended: the AI that fixes circuits does not
+    // see the reviewers' reason (yet), but the student does, in the safety note.
+    if (!passed && req.attempt < MAX_FIX_ATTEMPTS) {
+      emit({ type: "choice", id: "helpFind", recommended: unsafe ? "iLook" : "aiFix" });
     }
   }
   return done();

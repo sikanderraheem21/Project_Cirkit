@@ -60,7 +60,7 @@ makes admin accounts (`pnpm admin:create`).
 
 Areas in `lib/` today: `parts`, `projects`, `netlist`, `sim`, `compile`, `canvas`, `canvas3d` (the lab in
 3D, three.js, loaded only when opened: see [lab-3d.md](lab-3d.md)), `schematic` (the circuit
-diagram's symbols and tidy layout), `workspace`, `i18n`,
+diagram's symbols and tidy layout), `guard` (the two AI safety reviewers after the code checker), `workspace`, `i18n`,
 `agents` (the tutor in `tutor.ts`; the agent loop: protocol `run-schema.ts`, tools `tools.ts`, Claude
 stages `live.ts`, `orchestrator.ts`, and the lab's client store `run-store.ts`; the Claude client in
 `claude.ts`, prompts in `prompts/`), `http`

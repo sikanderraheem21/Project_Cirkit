@@ -365,6 +365,15 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   netlist, so it always matches. View only: tapping a part selects it in every view; changes are made in 2D
   or 3D. 5V and GND are drawn as power and ground symbols; a wire that would cross the board becomes a name
   tag at each end. Plain SVG, no new dependency. `?view=diagram` opens it.
+- 2026-12-26 · AI safety guardrails (asked for by a human): after the simulator and the code checker pass a
+  design, two AI reviewers that are different models from the designer check it (`lib/guard`): Claude Haiku
+  5.5 every time, Claude Opus 5.5 only when Haiku is not sure or sees a problem (`GUARD_MODEL_FAST` /
+  `GUARD_MODEL_DEEP`; the server refuses a reviewer equal to `AGENT_MODEL_MAIN`). The stricter answer wins
+  and AI can never loosen the code checker; no answer or a refusal counts as unsure (no model fallback, so
+  the designer can never review itself). Unsafe fails the test; unsure keeps simulating but offers a
+  mentor. The student sees one line; models and verdicts stay on the server. Demo mode replays a recorded
+  verdict. It never loops: at most two model calls per test, no retries, 20 s and 40 s limits, stopped when
+  the student leaves, and any error is "unsure"; the stage always ends, and AI fixes stay capped at 3.
 
 ## Who is on what
 
