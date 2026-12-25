@@ -1,0 +1,100 @@
+{
+  "slug": "line-sensor-tcrt5000",
+  "name": {
+    "en": "Line sensor (TCRT5000)",
+    "ur": "لائن سینسر (TCRT5000)"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Looks at the floor: tells a white line from a dark surface.",
+    "ur": "فرش کو دیکھتا ہے: سفید لکیر اور گہری سطح میں فرق بتاتا ہے۔"
+  },
+  "description": {
+    "en": "It shines a light you cannot see (infrared) at the floor and measures how much bounces back. White bounces a lot of light back, black almost none, so the reading changes when the sensor crosses a line. It works best a few millimetres above the floor (2.5 mm is best, up to about 15 mm). A sumo robot uses two of them to find the white edge of the ring."
+  },
+  "image": "/parts/line-sensor-tcrt5000.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "AO",
+      "label": "AO",
+      "type": "analog",
+      "description": {
+        "en": "The reading. Connect to an analog pin (A0 to A5)."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "analog-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Mounting it too high. More than about 15 mm from the floor it sees almost nothing."
+    },
+    {
+      "en": "Guessing the number for white. Print analogRead() over white and over black first, then pick a number between them."
+    }
+  ],
+  "codeExample": "const int LINE = A0;\nconst int WHITE = 300;  // below this, the sensor is over white\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int reading = analogRead(LINE);\n  if (reading < WHITE) {\n    Serial.println(\"White line!\");\n  }\n  delay(200);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "What is under the sensor",
+      "ur": "سینسر کے نیچے کیا ہے"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 0,
+    "max": 1023,
+    "step": 1,
+    "initial": 900,
+    "minLabel": {
+      "en": "White line",
+      "ur": "سفید لکیر"
+    },
+    "maxLabel": {
+      "en": "Black floor",
+      "ur": "کالا فرش"
+    },
+    "ranges": [
+      {
+        "max": 300,
+        "label": {
+          "en": "White: the edge!",
+          "ur": "سفید: کنارہ!"
+        },
+        "tone": "warn"
+      },
+      {
+        "max": 1023,
+        "label": {
+          "en": "Black: safe",
+          "ur": "کالا: محفوظ"
+        },
+        "tone": "success"
+      }
+    ],
+    "visual": "none"
+  }
+}

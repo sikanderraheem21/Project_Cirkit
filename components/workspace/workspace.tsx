@@ -1,11 +1,28 @@
 "use client";
 
-import { ArrowLeft, Loader2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  Drone,
+  Loader2,
+  Play,
+  RotateCcw,
+  Square,
+  Swords,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { RingRequest, RingResult } from "@/components/arena/lab-ring";
 import { LogoMark } from "@/components/layout/logo";
 import { Link } from "@/i18n/navigation";
+import type { PlanTest } from "@/lib/agents/run-schema";
+import type { RingOutcome } from "@/lib/agents/run-store";
+import { judgeRing } from "@/lib/arena/builds";
+import { useArena } from "@/lib/arena/store";
+import type { Machine } from "@/lib/arena/machines";
+import { benchMachine } from "@/lib/arena/wiring";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
@@ -33,6 +50,12 @@ const AskMentor = dynamic(() => import("@/components/mentor/ask-mentor").then((m
 });
 const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) => m.AiPanel), {
   ssr: false,
+});
+// The sumo ring, for a robot built on the bench (docs/arena.md). Loaded when a round is played.
+const loadRing = () => import("@/components/arena/lab-ring");
+const LabRing = dynamic(() => loadRing().then((m) => m.LabRing), {
+  ssr: false,
+  loading: Lab3DLoading,
 });
 
 // three.js is big, so the 3D view stays out of first-load JavaScript. Its code is fetched in the
@@ -207,9 +230,81 @@ export function Workspace({
   );
   useBuzzerSound(loudest, muted);
 
-  const { run, stop } = useSimulation(code, bindings);
-  const running = status === "running";
-  const compiling = status === "compiling";
+  const { run: runPins, stop: stopPins } = useSimulation(code, bindings);
+
+  // A robot or a drone on the bench runs in the arena, not on the pin simulator: its motors, its
+  // rival and the air are there. The arena takes the place of the circuit while a round is on.
+  const machine = useMemo(() => benchMachine(netlist), [netlist]);
+  const isRobot = machine !== null;
+  const [ring, setRing] = useState<RingRequest | null>(null);
+  // Fetch the ring's code as soon as there is a robot, so the first round starts at once.
+  useEffect(() => {
+    if (isRobot) void loadRing().catch(() => undefined);
+  }, [isRobot]);
+  const ringStatus = useArena((s) => s.status);
+  const ringWaiter = useRef<((result: RingResult) => void) | null>(null);
+  const playRing = useCallback((on: Machine, test: boolean) => {
+    ringWaiter.current?.({ kind: "stopped" });
+    const result = new Promise<RingResult>((resolve) => {
+      ringWaiter.current = resolve;
+    });
+    setRing((r) => ({ id: (r?.id ?? 0) + 1, machine: on, test }));
+    setView("circuit");
+    return result;
+  }, []);
+  const onRingResult = useCallback((result: RingResult) => {
+    ringWaiter.current?.(result);
+    ringWaiter.current = null;
+  }, []);
+  const closeRing = useCallback(() => {
+    onRingResult({ kind: "stopped" });
+    setRing(null);
+  }, [onRingResult]);
+  /** The AI's test of a robot or drone: one round or flight, judged by code, plus the safety check. */
+  const ringTest = useCallback(
+    async (tests: PlanTest[]): Promise<RingOutcome> => {
+      const on = benchMachine(useWorkspace.getState().netlist);
+      if (!on) return { ok: false, reason: "invalid" };
+      const result = await playRing(on, true);
+      if (!("machine" in result)) {
+        const reason =
+          result.kind === "compile" || result.kind === "offline" || result.kind === "busy"
+            ? result.kind
+            : "invalid";
+        return { ok: false, reason };
+      }
+      const results = judgeRing(result, tests);
+      const check = checkSafety(useWorkspace.getState().netlist, (slug) => partMap.get(slug));
+      // On a phone the AI tab is its own view: go back to it for the result.
+      setView("help");
+      return {
+        ok: true,
+        results,
+        passed: results.every((r) => r.passed) && check.status !== "block",
+        safety: {
+          status: check.status,
+          issues: check.issues.map(({ rule, level, componentIds, values }) => ({
+            rule,
+            level,
+            componentIds,
+            values,
+          })),
+        },
+      };
+    },
+    [playRing, partMap],
+  );
+
+  const run = useCallback(() => {
+    if (machine) void playRing(machine, false);
+    else runPins();
+  }, [machine, playRing, runPins]);
+  const stop = useCallback(() => {
+    stopPins();
+    if (useArena.getState().status !== "idle") closeRing();
+  }, [stopPins, closeRing]);
+  const running = status === "running" || (ring !== null && ringStatus === "running");
+  const compiling = status === "compiling" || (ring !== null && ringStatus === "compiling");
 
   /** The AI is about to build a new idea here: start from an empty lab (asks if it is not empty). */
   const startFresh = () => {
@@ -329,10 +424,20 @@ export function Workspace({
                   className="size-4 animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
+              ) : machine === "sumo" ? (
+                <Swords className="size-4" aria-hidden="true" />
+              ) : machine === "drone" ? (
+                <Drone className="size-4" aria-hidden="true" />
               ) : (
                 <Play className="size-4" aria-hidden="true" />
               )}
-              {compiling ? t("compiling") : t("run")}
+              {compiling
+                ? t("compiling")
+                : machine === "sumo"
+                  ? t("runRing")
+                  : machine === "drone"
+                    ? t("runFlight")
+                    : t("run")}
             </button>
           )}
         </div>
@@ -387,7 +492,10 @@ export function Workspace({
           aria-labelledby="ws-tab-circuit"
           className={panel("circuit", "min-h-0 min-w-0 flex-col gap-3 p-3")}
         >
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          {ring && <LabRing request={ring} onResult={onRingResult} onClose={closeRing} />}
+          <div
+            className={`${ring ? "hidden" : "flex"} min-h-11 flex-wrap items-center justify-between gap-2`}
+          >
             <SelectionBar
               parts={partMap}
               boardPins={board?.pins.map((p) => p.id) ?? []}
@@ -429,17 +537,19 @@ export function Workspace({
           </div>
           {ready && (show3d || (ahead && !closed3d)) && (
             // `contents`: the view sits in the column as if this wrapper were not here.
-            <div className={show3d ? "contents" : "hidden"}>
+            <div className={show3d && !ring ? "contents" : "hidden"}>
               <Lab3D
                 parts={partMap}
                 outputs={outputs}
                 pin13={status === "running" ? (frame?.pins.D13?.duty ?? 0) : 0}
                 typeOf={typeOf}
-                shown={show3d}
+                shown={show3d && !ring}
               />
             </div>
           )}
-          {ready && !show3d && <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />}
+          {ready && !show3d && !ring && (
+            <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+          )}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
             <WorldInputs parts={partMap} bindings={bindings} />
             <SerialMonitor />
@@ -494,6 +604,7 @@ export function Workspace({
               onStartHere={startFresh}
               onStop={stop}
               onShowCircuit={() => chooseView("circuit")}
+              onRingTest={ringTest}
               onAskMentor={() => askMentor("failedFixes")}
             />
             <AskMentor request={askRequest} safety={safety} fallbackIdea={project.title} />

@@ -1,0 +1,764 @@
+{
+  "project": "sumo-robot",
+  "locale": "en",
+  "notThisIdea": "Demo mode builds the Sumo Robot.",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "A robot that pushes other robots out of a ring. That is robot sumo, and we can build one!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "I picked 7 parts from our checked parts list. The motors get their own 6 V battery pack. Everything is low voltage, so it is safe to touch."
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "sumo-robot",
+          "title": "Sumo Robot",
+          "sense": "Two line sensors watch for the white edge of the ring. An ultrasonic sensor looks for the other robot.",
+          "decide": "The Uno asks many times a second: am I at the edge? Can I see the other robot?",
+          "alert": "Two motors turn the wheels: back away from the edge, spin to look around, and charge when it sees the rival.",
+          "parts": [
+            {
+              "part": "hc-sr04",
+              "qty": 1,
+              "job": "Its eyes: measures how far away the other robot is."
+            },
+            {
+              "part": "line-sensor-tcrt5000",
+              "qty": 2,
+              "job": "Look at the floor to find the white edge of the ring."
+            },
+            {
+              "part": "gear-motor-tt",
+              "qty": 2,
+              "job": "Turn the two wheels."
+            },
+            {
+              "part": "motor-driver-l298n",
+              "qty": 1,
+              "job": "Gives the motors battery power when the Uno says so."
+            },
+            {
+              "part": "battery-pack-4aa",
+              "qty": 1,
+              "job": "6 V for the motors."
+            }
+          ],
+          "tests": [
+            {
+              "label": "Stays in the ring by itself",
+              "scenario": {
+                "name": "ring-stays",
+                "inputs": {},
+                "runMs": 1000,
+                "expect": {}
+              }
+            },
+            {
+              "label": "Pushes Bulldozer out of the ring",
+              "scenario": {
+                "name": "ring-wins",
+                "inputs": {},
+                "runMs": 1000,
+                "expect": {}
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "Putting the parts on the bench, one by one."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "driver",
+            "part": "motor-driver-l298n",
+            "x": 330,
+            "y": 40,
+            "props": {}
+          }
+        },
+        "reason": "The motor driver. An Uno pin is far too weak for a motor, so this board switches battery power for it."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "leftmotor",
+            "part": "gear-motor-tt",
+            "x": 120,
+            "y": 50,
+            "props": {}
+          }
+        },
+        "reason": "The left wheel's motor. Its gears make it slow but strong: good for pushing."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "rightmotor",
+            "part": "gear-motor-tt",
+            "x": 540,
+            "y": 50,
+            "props": {}
+          }
+        },
+        "reason": "The right wheel's motor. With two wheels the robot can drive and turn."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "battery",
+            "part": "battery-pack-4aa",
+            "x": -40,
+            "y": 160,
+            "props": {}
+          }
+        },
+        "reason": "Four AA cells: 6 V, only for the motors."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "eyes",
+            "part": "hc-sr04",
+            "x": 600,
+            "y": 150,
+            "props": {}
+          }
+        },
+        "reason": "The eyes: an ultrasonic sensor that measures how far away the rival is."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "leftline",
+            "part": "line-sensor-tcrt5000",
+            "x": 680,
+            "y": 300,
+            "props": {}
+          }
+        },
+        "reason": "A line sensor for the front left corner. It sees the white edge of the ring."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "rightline",
+            "part": "line-sensor-tcrt5000",
+            "x": 680,
+            "y": 370,
+            "props": {}
+          }
+        },
+        "reason": "And one for the front right corner."
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "Now the wires. Each wire has a job."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "battery",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "12V"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Battery power goes into the driver, never into the Uno."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "battery",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The battery's way back."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The Uno and the driver share a ground, so they understand each other's signals."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "5V"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "5 V for the driver's own chip. Its 5V jumper is taken off."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT2"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "The left motor's red wire goes to the driver."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT1"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "And its black wire."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "rightmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT3"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "The right motor's red wire, on the driver's other side."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "rightmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT4"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "And its black wire."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D2"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN1"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 2 tells the left motor: go forward."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D3"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN2"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 3 tells it: go backward."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D5"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "ENA"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 5 sets how fast the left motor turns."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D4"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN3"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 4 tells the right motor: go forward."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D7"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN4"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 7 tells it: go backward."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D6"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "ENB"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 6 sets the right motor's speed."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the eyes, from the 5V pin."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "Ground for the eyes."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D9"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "TRIG"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 9 sends out a sound ping."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "ECHO"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 8 hears the echo come back."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the left line sensor."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "Its ground."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "AO"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "Its reading goes to pin A0."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the right line sensor."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "Its ground."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "A1"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "AO"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "Its reading goes to pin A1."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// My sumo robot, third try.\n// New: the eyes (an ultrasonic sensor) look for the other robot.\n// See it: charge at full power. See nothing: spin and look around.\n\nconst int LEFT_FWD = 2;     // left motor: HIGH turns it forward (driver IN1)\nconst int LEFT_BACK = 3;    // left motor: HIGH turns it backward (driver IN2)\nconst int RIGHT_FWD = 4;    // right motor: HIGH turns it forward (driver IN3)\nconst int LEFT_SPEED = 5;   // left motor: how fast, 0 to 255 (driver ENA)\nconst int RIGHT_SPEED = 6;  // right motor: how fast, 0 to 255 (driver ENB)\nconst int RIGHT_BACK = 7;   // right motor: HIGH turns it backward (driver IN4)\nconst int EYES_ECHO = 8;    // eyes: the echo comes back on this pin\nconst int EYES_TRIG = 9;    // eyes: send a sound \"ping\" from this pin\nconst int SPOTTED = 13;     // the board's own light: on when it sees the rival\nconst int LINE_LEFT = A0;   // line sensor under the front left corner\nconst int LINE_RIGHT = A1;  // line sensor under the front right corner\n\n// The black ring reads about 900. The white edge reads about 70.\nconst int WHITE = 300;\n\n// Turn the wheels. 255 is full speed forward, -255 is full speed back, 0 stops.\nvoid drive(int left, int right) {\n  digitalWrite(LEFT_FWD, left > 0 ? HIGH : LOW);\n  digitalWrite(LEFT_BACK, left < 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_FWD, right > 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_BACK, right < 0 ? HIGH : LOW);\n  analogWrite(LEFT_SPEED, abs(left));\n  analogWrite(RIGHT_SPEED, abs(right));\n}\n\n// How far away is the thing in front, in centimetres? 0 means nothing there.\nint lookAhead() {\n  digitalWrite(EYES_TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(EYES_TRIG, LOW);\n  // Sound takes 58 millionths of a second to go 1 cm and come back.\n  long echo = pulseIn(EYES_ECHO, HIGH, 5000);\n  return echo / 58;\n}\n\nvoid setup() {\n  pinMode(LEFT_FWD, OUTPUT);\n  pinMode(LEFT_BACK, OUTPUT);\n  pinMode(RIGHT_FWD, OUTPUT);\n  pinMode(RIGHT_BACK, OUTPUT);\n  pinMode(LEFT_SPEED, OUTPUT);\n  pinMode(RIGHT_SPEED, OUTPUT);\n  pinMode(EYES_TRIG, OUTPUT);\n  pinMode(EYES_ECHO, INPUT);\n  pinMode(SPOTTED, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Sumo robot ready!\");\n}\n\nvoid loop() {\n  bool edgeOnLeft = analogRead(LINE_LEFT) < WHITE;\n  bool edgeOnRight = analogRead(LINE_RIGHT) < WHITE;\n\n  if (edgeOnLeft || edgeOnRight) {\n    drive(-255, -255);  // back away from the edge\n    delay(180);\n    if (edgeOnLeft) {\n      drive(220, -220);  // the edge was on the left: turn right\n    } else {\n      drive(-220, 220);  // the edge was on the right: turn left\n    }\n    delay(160);\n    return;\n  }\n\n  int cm = lookAhead();\n  if (cm > 0 && cm < 60) {\n    digitalWrite(SPOTTED, HIGH);\n    drive(255, 255);  // I see you: charge!\n  } else {\n    digitalWrite(SPOTTED, LOW);\n    drive(190, -190);  // nobody in front: spin and look around\n  }\n}\n"
+        },
+        "reason": "The program: back away from the white edge, spin to look for the rival, charge when you see it."
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "All wired! Now the real test: a round against Bulldozer in the ring."
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Your turn! Add these parts with Add a part: a motor driver, two gear motors, a battery pack, an ultrasonic sensor and two line sensors. The first motor and the first line sensor you add are the left ones."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Power first: battery + to the driver's 12V, battery − to the driver's GND. Then the Uno's GND to the driver's GND, and the Uno's 5V to the driver's 5V."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Motors: the left motor's + to OUT1 and − to OUT2. The right motor's + to OUT3 and − to OUT4."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Control: pins 2 and 3 to IN1 and IN2, and pin 5 to ENA. Pins 4 and 7 to IN3 and IN4, and pin 6 to ENB."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Sensors: the ultrasonic sensor's TRIG to pin 9 and ECHO to pin 8. The line sensors' AO to A0 (left) and A1 (right). Every sensor also needs 5V and GND."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// My sumo robot, third try.\n// New: the eyes (an ultrasonic sensor) look for the other robot.\n// See it: charge at full power. See nothing: spin and look around.\n\nconst int LEFT_FWD = 2;     // left motor: HIGH turns it forward (driver IN1)\nconst int LEFT_BACK = 3;    // left motor: HIGH turns it backward (driver IN2)\nconst int RIGHT_FWD = 4;    // right motor: HIGH turns it forward (driver IN3)\nconst int LEFT_SPEED = 5;   // left motor: how fast, 0 to 255 (driver ENA)\nconst int RIGHT_SPEED = 6;  // right motor: how fast, 0 to 255 (driver ENB)\nconst int RIGHT_BACK = 7;   // right motor: HIGH turns it backward (driver IN4)\nconst int EYES_ECHO = 8;    // eyes: the echo comes back on this pin\nconst int EYES_TRIG = 9;    // eyes: send a sound \"ping\" from this pin\nconst int SPOTTED = 13;     // the board's own light: on when it sees the rival\nconst int LINE_LEFT = A0;   // line sensor under the front left corner\nconst int LINE_RIGHT = A1;  // line sensor under the front right corner\n\n// The black ring reads about 900. The white edge reads about 70.\nconst int WHITE = 300;\n\n// Turn the wheels. 255 is full speed forward, -255 is full speed back, 0 stops.\nvoid drive(int left, int right) {\n  digitalWrite(LEFT_FWD, left > 0 ? HIGH : LOW);\n  digitalWrite(LEFT_BACK, left < 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_FWD, right > 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_BACK, right < 0 ? HIGH : LOW);\n  analogWrite(LEFT_SPEED, abs(left));\n  analogWrite(RIGHT_SPEED, abs(right));\n}\n\n// How far away is the thing in front, in centimetres? 0 means nothing there.\nint lookAhead() {\n  digitalWrite(EYES_TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(EYES_TRIG, LOW);\n  // Sound takes 58 millionths of a second to go 1 cm and come back.\n  long echo = pulseIn(EYES_ECHO, HIGH, 5000);\n  return echo / 58;\n}\n\nvoid setup() {\n  pinMode(LEFT_FWD, OUTPUT);\n  pinMode(LEFT_BACK, OUTPUT);\n  pinMode(RIGHT_FWD, OUTPUT);\n  pinMode(RIGHT_BACK, OUTPUT);\n  pinMode(LEFT_SPEED, OUTPUT);\n  pinMode(RIGHT_SPEED, OUTPUT);\n  pinMode(EYES_TRIG, OUTPUT);\n  pinMode(EYES_ECHO, INPUT);\n  pinMode(SPOTTED, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Sumo robot ready!\");\n}\n\nvoid loop() {\n  bool edgeOnLeft = analogRead(LINE_LEFT) < WHITE;\n  bool edgeOnRight = analogRead(LINE_RIGHT) < WHITE;\n\n  if (edgeOnLeft || edgeOnRight) {\n    drive(-255, -255);  // back away from the edge\n    delay(180);\n    if (edgeOnLeft) {\n      drive(220, -220);  // the edge was on the left: turn right\n    } else {\n      drive(-220, 220);  // the edge was on the right: turn left\n    }\n    delay(160);\n    return;\n  }\n\n  int cm = lookAhead();\n  if (cm > 0 && cm < 60) {\n    digitalWrite(SPOTTED, HIGH);\n    drive(255, 255);  // I see you: charge!\n  } else {\n    digitalWrite(SPOTTED, LOW);\n    drive(190, -190);  // nobody in front: spin and look around\n  }\n}\n"
+        },
+        "reason": "I wrote the program for you. Read it, then test your robot in the ring."
+      }
+    ],
+    "fix": [
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "problem",
+        "text": "The robot never turned to look for Bulldozer. It drove backwards, straight off the ring."
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "I found it: to spin, the left wheel must go forward and the right one backward. But the left wheel went backward too. I put the left motor's two wires on the driver the wrong way round. My mistake!"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "leftmotor",
+            "pin": "+"
+          },
+          "to": {
+            "c": "driver",
+            "pin": "OUT2"
+          }
+        },
+        "reason": "Taking the left motor's red wire off OUT2."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "leftmotor",
+            "pin": "-"
+          },
+          "to": {
+            "c": "driver",
+            "pin": "OUT1"
+          }
+        },
+        "reason": "And its black wire off OUT1."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT1"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "The red wire goes on OUT1."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT2"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The black wire goes on OUT2. Now forward means forward. No code change needed."
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "Back into the ring!"
+      }
+    ]
+  }
+}

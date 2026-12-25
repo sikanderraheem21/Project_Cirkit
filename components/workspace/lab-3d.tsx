@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { originOf } from "@/lib/canvas/layout";
 import { pickTier } from "@/lib/canvas3d/pipeline";
-import { LabScene, type LabTheme } from "@/lib/canvas3d/scene";
+import { LabScene } from "@/lib/canvas3d/scene";
+import { hasWebGL, readQuality, readTheme } from "@/lib/canvas3d/theme";
 import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
@@ -19,37 +20,6 @@ const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const;
 type Arrow = (typeof ARROWS)[number];
 const isArrow = (key: string): key is Arrow => (ARROWS as readonly string[]).includes(key);
 
-/** The scene's colours come from the design tokens, so 2D and 3D always match. */
-function readTheme(el: Element): LabTheme {
-  const css = getComputedStyle(el);
-  const token = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
-  return {
-    bg: token("ws-bg"),
-    desk: token("ws-panel-2"),
-    dot: token("ws-line"),
-    lime: token("lime"),
-    pin: token("ws-text"),
-    ledOn: token("led-on"),
-    ledOff: token("led-off"),
-    wire: {
-      signal: token("wire-signal"),
-      power: token("wire-power"),
-      data: token("wire-data"),
-      analog: token("wire-analog"),
-      ground: token("wire-ground"),
-    },
-  };
-}
-
-/**
- * `?gfx=high` or `?gfx=low` on the page's address forces how rich the picture is; without it the
- * scene chooses by the device.
- */
-function readQuality(): "high" | "low" | "auto" {
-  const asked = new URLSearchParams(window.location.search).get("gfx");
-  return asked === "high" || asked === "low" ? asked : "auto";
-}
-
 /**
  * Whether this device should build the 3D view ahead of time, hidden behind 2D, so that opening
  * it is instant. Only where the full picture runs (a laptop or desktop): its many shaders are
@@ -58,15 +28,6 @@ function readQuality(): "high" | "low" | "auto" {
 export function buildsAhead(): boolean {
   const asked = readQuality();
   return (asked === "auto" ? pickTier() : asked) === "high";
-}
-
-/** three.js needs WebGL 2. Old or locked-down devices may not have it. */
-function hasWebGL(): boolean {
-  try {
-    return document.createElement("canvas").getContext("webgl2") !== null;
-  } catch {
-    return false;
-  }
 }
 
 /**

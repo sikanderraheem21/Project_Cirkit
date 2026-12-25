@@ -1,6 +1,11 @@
 import "server-only";
 import runEn from "@/fixtures/demo/agent-run/thirsty-plant-alarm.en.json";
+import droneEn from "@/fixtures/demo/agent-run/drone.en.json";
+import droneUr from "@/fixtures/demo/agent-run/drone.ur.json";
+import sumoEn from "@/fixtures/demo/agent-run/sumo-robot.en.json";
+import sumoUr from "@/fixtures/demo/agent-run/sumo-robot.ur.json";
 import runUr from "@/fixtures/demo/agent-run/thirsty-plant-alarm.ur.json";
+import { DRONE_BUILD, isRingBuild, SUMO_BUILD } from "@/lib/arena/builds";
 import { compileSketch } from "@/lib/compile/compile";
 import { unsafeIdea } from "@/lib/safety/idea";
 import { hasWire } from "@/lib/netlist/edit";
@@ -24,6 +29,8 @@ import { runTests, safetyReport, searchStarterProjects } from "./tools";
  *
  * Tests never use the AI: they compile the code and run the simulator through the real wiring.
  * Demo mode replays a recorded run of the Thirsty Plant Alarm, but still compiles and tests for real.
+ * An idea about a robot replays the recorded Sumo Robot build instead; its test is a round in the
+ * ring, which the lab runs itself where the student can watch (lib/arena/builds.ts).
  */
 
 export const DEMO_PROJECT = "thirsty-plant-alarm";
@@ -35,7 +42,7 @@ const AiEvent = AgentEventSchema.refine(
   },
 );
 const DemoRunSchema = z.object({
-  project: z.literal(DEMO_PROJECT),
+  project: z.enum([DEMO_PROJECT, SUMO_BUILD, DRONE_BUILD]),
   locale: z.enum(["en", "ur"]),
   notThisIdea: z.string().min(1),
   stages: z.object({
@@ -54,6 +61,28 @@ export const DEMO_RUNS: Record<"en" | "ur", DemoRun> = {
   ur: DemoRunSchema.parse(runUr),
 };
 
+/** The recorded Sumo Robot build: parts and wires one by one, then a fix found in the ring. */
+export const SUMO_RUNS: Record<"en" | "ur", DemoRun> = {
+  en: DemoRunSchema.parse(sumoEn),
+  ur: DemoRunSchema.parse(sumoUr),
+};
+/** The drone, assembled in the lab and flown there (docs/arena.md). */
+export const DRONE_RUNS: Record<"en" | "ur", DemoRun> = {
+  en: DemoRunSchema.parse(droneEn),
+  ur: DemoRunSchema.parse(droneUr),
+};
+const RUNS: Record<string, Record<"en" | "ur", DemoRun>> = {
+  [DEMO_PROJECT]: DEMO_RUNS,
+  [SUMO_BUILD]: SUMO_RUNS,
+  [DRONE_BUILD]: DRONE_RUNS,
+};
+
+/** Ideas the Sumo Robot answers: a robot, a ring, a fight. English, Urdu and Roman Urdu. */
+const ROBOT_IDEA = /sumo|robot|wrestl|fight|battle|\bring\b|سومو|روبوٹ|کشتی|رِنگ|لڑ/i;
+
+/** Ideas the drone answers: something that flies. English and Urdu. */
+const DRONE_IDEA = /drone|copter|\bfl(y|ies|ying)\b|ڈرون|اُڑ|اڑن|اڑت/i;
+
 export type OrchestratorEnv = {
   demoMode: boolean;
   runner?: AgentRunner;
@@ -70,9 +99,19 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener("abort", () => (clearTimeout(t), resolve()), { once: true });
   });
 
-/** The demo bug the recorded fix repairs: the LED wired to D7 while the code uses D8. */
-const demoBugPresent = (req: RunRequest) =>
-  hasWire(req.netlist, { c: "uno", pin: "D7" }, { c: "led1", pin: "A" });
+/**
+ * The bug each recorded fix repairs. Plant alarm: the LED wired to D7 while the code uses D8.
+ * Sumo robot: the left motor's two wires the wrong way round on the driver.
+ * Drone: the back-left motor's signal wire on D12 while the code drives D11.
+ */
+const DEMO_BUGS: Record<string, (req: RunRequest) => boolean> = {
+  [DRONE_BUILD]: (req) =>
+    hasWire(req.netlist, { c: "uno", pin: "D12" }, { c: "switches", pin: "IN4" }),
+  [DEMO_PROJECT]: (req) => hasWire(req.netlist, { c: "uno", pin: "D7" }, { c: "led1", pin: "A" }),
+  [SUMO_BUILD]: (req) =>
+    hasWire(req.netlist, { c: "leftmotor", pin: "+" }, { c: "driver", pin: "OUT2" }) &&
+    hasWire(req.netlist, { c: "leftmotor", pin: "-" }, { c: "driver", pin: "OUT1" }),
+};
 
 export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit): Promise<void> {
   const fail = (reason: RunErrorReason) => {
@@ -86,13 +125,23 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
   if (req.stage === "plan" && unsafeIdea(req.idea)) return fail("unsafeIdea");
 
   if (env.demoMode) {
-    const run = DEMO_RUNS[req.locale];
-    if (req.stage !== "plan" && req.plan?.basedOn !== DEMO_PROJECT) {
-      return fail("demoOnly");
-    }
-    if (req.stage === "fix" && !demoBugPresent(req)) return fail("demoOnly");
+    const project =
+      req.stage === "plan"
+        ? DRONE_IDEA.test(req.idea)
+          ? DRONE_BUILD
+          : ROBOT_IDEA.test(req.idea)
+            ? SUMO_BUILD
+            : DEMO_PROJECT
+        : (req.plan?.basedOn ?? "");
+    const run = RUNS[project]?.[req.locale];
+    if (!run) return fail("demoOnly");
+    if (req.stage === "fix" && !DEMO_BUGS[project]?.(req)) return fail("demoOnly");
 
-    if (req.stage === "plan" && searchStarterProjects(req.idea)[0]?.slug !== DEMO_PROJECT) {
+    if (
+      req.stage === "plan" &&
+      project === DEMO_PROJECT &&
+      searchStarterProjects(req.idea)[0]?.slug !== DEMO_PROJECT
+    ) {
       emit({ type: "say", agent: "planner", tone: "info", text: run.notThisIdea });
     }
     for (const event of run.stages[req.stage]) {
@@ -133,6 +182,12 @@ function afterAiStage(req: RunRequest, emit: Emit) {
 
 async function runTestStage(req: RunRequest, env: OrchestratorEnv, emit: Emit) {
   const done = () => emit({ type: "done", next: null, attempt: req.attempt });
+  // A ring build is tested in the lab's ring. Its plan's tests expect nothing of the pins, so
+  // running them here would pass a robot that cannot move.
+  if (isRingBuild(req.plan!.basedOn)) {
+    emit({ type: "error", reason: "invalid" });
+    return done();
+  }
   const run = await runTests(req.netlist, req.code, req.plan!.tests, env.compile);
   if (!run.ok) {
     emit({ type: "error", reason: run.reason });

@@ -1,0 +1,147 @@
+{
+  "slug": "mosfet-switch-4ch",
+  "name": {
+    "en": "Switch board (4 transistor switches)",
+    "ur": "سوئچ بورڈ (4 ٹرانزسٹر سوئچ)"
+  },
+  "category": "motors",
+  "level": "advanced",
+  "job": {
+    "en": "Four fast switches: each lets one Uno pin run one motor from the battery.",
+    "ur": "چار تیز سوئچ: ہر ایک، اونو کے ایک پن سے ایک موٹر کو بیٹری سے چلاتا ہے۔"
+  },
+  "description": {
+    "en": "Four transistors (MOSFETs), one for each motor. A transistor is a switch with no moving parts: a small signal from an Uno pin opens the way for a big current from the battery. Switching it on and off very fast with analogWrite sets how fast the motor spins. The battery's − and the Uno's GND both go to its GND terminal."
+  },
+  "image": "/parts/mosfet-switch-4ch.svg",
+  "pins": [
+    {
+      "id": "VIN",
+      "label": "VIN",
+      "type": "passive",
+      "description": {
+        "en": "Motor power in: the battery's +. Never from an Uno pin."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "The battery's − and the Uno's GND both come here."
+      }
+    },
+    {
+      "id": "IN1",
+      "label": "IN1",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor 1. Use a PWM pin (3, 5, 6, 9, 10 or 11) and analogWrite."
+      }
+    },
+    {
+      "id": "IN2",
+      "label": "IN2",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor 2. Use a PWM pin (3, 5, 6, 9, 10 or 11) and analogWrite."
+      }
+    },
+    {
+      "id": "IN3",
+      "label": "IN3",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor 3. Use a PWM pin (3, 5, 6, 9, 10 or 11) and analogWrite."
+      }
+    },
+    {
+      "id": "IN4",
+      "label": "IN4",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor 4. Use a PWM pin (3, 5, 6, 9, 10 or 11) and analogWrite."
+      }
+    },
+    {
+      "id": "M1+",
+      "label": "1+",
+      "type": "passive",
+      "description": {
+        "en": "Motor 1, red wire."
+      }
+    },
+    {
+      "id": "M1-",
+      "label": "1−",
+      "type": "passive",
+      "description": {
+        "en": "Motor 1, black wire."
+      }
+    },
+    {
+      "id": "M2+",
+      "label": "2+",
+      "type": "passive",
+      "description": {
+        "en": "Motor 2, red wire."
+      }
+    },
+    {
+      "id": "M2-",
+      "label": "2−",
+      "type": "passive",
+      "description": {
+        "en": "Motor 2, black wire."
+      }
+    },
+    {
+      "id": "M3+",
+      "label": "3+",
+      "type": "passive",
+      "description": {
+        "en": "Motor 3, red wire."
+      }
+    },
+    {
+      "id": "M3-",
+      "label": "3−",
+      "type": "passive",
+      "description": {
+        "en": "Motor 3, black wire."
+      }
+    },
+    {
+      "id": "M4+",
+      "label": "4+",
+      "type": "passive",
+      "description": {
+        "en": "Motor 4, red wire."
+      }
+    },
+    {
+      "id": "M4-",
+      "label": "4−",
+      "type": "passive",
+      "description": {
+        "en": "Motor 4, black wire."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "motor-driver",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Using a pin that cannot do analogWrite. Then the motor is only fully on or fully off."
+    },
+    {
+      "en": "Forgetting to join the battery's − to the Uno's GND. Then the switches cannot read the Uno's signals."
+    }
+  ],
+  "codeExample": "const int MOTOR = 9;  // IN1, on a PWM pin\n\nvoid setup() {\n  pinMode(MOTOR, OUTPUT);\n}\n\nvoid loop() {\n  analogWrite(MOTOR, 120);  // about half speed (0 to 255)\n  delay(2000);\n  analogWrite(MOTOR, 0);    // stop\n  delay(2000);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

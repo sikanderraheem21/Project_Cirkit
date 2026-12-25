@@ -1,12 +1,21 @@
 import arduinoUno from "@/data/parts/arduino-uno.json";
+import batteryPack from "@/data/parts/battery-pack-4aa.json";
 import breadboard from "@/data/parts/breadboard.json";
 import dht11 from "@/data/parts/dht11.json";
+import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
 import jumperWires from "@/data/parts/jumper-wires.json";
 import lcd from "@/data/parts/lcd-16x2-i2c.json";
+import droneMotor from "@/data/parts/drone-motor.json";
+import joystick from "@/data/parts/joystick.json";
 import ldr from "@/data/parts/ldr.json";
 import ledGreen from "@/data/parts/led-green.json";
 import ledRed from "@/data/parts/led-red.json";
+import lineSensor from "@/data/parts/line-sensor-tcrt5000.json";
+import lipo from "@/data/parts/lipo-1s.json";
+import switchBoard from "@/data/parts/mosfet-switch-4ch.json";
+import motorDriver from "@/data/parts/motor-driver-l298n.json";
+import motionSensor from "@/data/parts/mpu-6050.json";
 import piezoBuzzer from "@/data/parts/piezo-buzzer.json";
 import potentiometer from "@/data/parts/potentiometer.json";
 import pushButton from "@/data/parts/push-button.json";
@@ -37,6 +46,17 @@ const RAW: unknown[] = [
   servo,
   lcd,
   relayModule,
+  // The sumo robot (docs/arena.md).
+  lineSensor,
+  motorDriver,
+  gearMotor,
+  batteryPack,
+  // The drone (docs/arena.md).
+  motionSensor,
+  joystick,
+  switchBoard,
+  droneMotor,
+  lipo,
 ];
 
 /** Every verified part, validated. Throws (and fails the build) if a data file is invalid. */

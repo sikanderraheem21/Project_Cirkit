@@ -1,0 +1,764 @@
+{
+  "project": "sumo-robot",
+  "locale": "ur",
+  "notThisIdea": "ڈیمو موڈ سومو روبوٹ بناتا ہے۔",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "ایک روبوٹ جو دوسرے روبوٹ کو رِنگ سے باہر دھکیل دے۔ اسے روبوٹ سومو کہتے ہیں، اور ہم اسے بنا سکتے ہیں!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "میں نے ہماری جانچی ہوئی فہرست سے ⁦7⁩ پرزے چنے ہیں۔ موٹروں کو اپنا ⁦6 V⁩ بیٹری پیک ملتا ہے۔ سب کچھ کم وولٹیج ہے، اس لیے چھونا محفوظ ہے۔"
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "sumo-robot",
+          "title": "سومو روبوٹ",
+          "sense": "دو لائن سینسر رِنگ کا سفید کنارہ دیکھتے ہیں۔ الٹراسونک سینسر دوسرے روبوٹ کو ڈھونڈتا ہے۔",
+          "decide": "اونو ہر سیکنڈ میں کئی بار پوچھتا ہے: کیا میں کنارے پر ہوں؟ کیا دوسرا روبوٹ نظر آ رہا ہے؟",
+          "alert": "دو موٹریں پہیے گھماتی ہیں: کنارے سے پیچھے ہٹو، گھوم کر دیکھو، اور حریف نظر آئے تو دھاوا بولو۔",
+          "parts": [
+            {
+              "part": "hc-sr04",
+              "qty": 1,
+              "job": "اس کی آنکھیں: ناپتا ہے کہ دوسرا روبوٹ کتنی دور ہے۔"
+            },
+            {
+              "part": "line-sensor-tcrt5000",
+              "qty": 2,
+              "job": "فرش کو دیکھ کر رِنگ کا سفید کنارہ ڈھونڈتے ہیں۔"
+            },
+            {
+              "part": "gear-motor-tt",
+              "qty": 2,
+              "job": "دونوں پہیے گھماتی ہیں۔"
+            },
+            {
+              "part": "motor-driver-l298n",
+              "qty": 1,
+              "job": "جب اونو کہے تو موٹروں کو بیٹری کی بجلی دیتا ہے۔"
+            },
+            {
+              "part": "battery-pack-4aa",
+              "qty": 1,
+              "job": "موٹروں کے لیے ⁦6 V⁩۔"
+            }
+          ],
+          "tests": [
+            {
+              "label": "خود رِنگ کے اندر رہتا ہے",
+              "scenario": {
+                "name": "ring-stays",
+                "inputs": {},
+                "runMs": 1000,
+                "expect": {}
+              }
+            },
+            {
+              "label": "بلڈوزر کو رِنگ سے باہر دھکیلتا ہے",
+              "scenario": {
+                "name": "ring-wins",
+                "inputs": {},
+                "runMs": 1000,
+                "expect": {}
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "پرزے ایک ایک کر کے میز پر رکھ رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "driver",
+            "part": "motor-driver-l298n",
+            "x": 330,
+            "y": 40,
+            "props": {}
+          }
+        },
+        "reason": "موٹر ڈرائیور۔ اونو کا پن موٹر کے لیے بہت کمزور ہے، اس لیے یہ بورڈ موٹر کو بیٹری کی بجلی دیتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "leftmotor",
+            "part": "gear-motor-tt",
+            "x": 120,
+            "y": 50,
+            "props": {}
+          }
+        },
+        "reason": "بائیں پہیے کی موٹر۔ گیئر اسے آہستہ مگر طاقتور بناتے ہیں: دھکیلنے کے لیے اچھا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "rightmotor",
+            "part": "gear-motor-tt",
+            "x": 540,
+            "y": 50,
+            "props": {}
+          }
+        },
+        "reason": "دائیں پہیے کی موٹر۔ دو پہیوں سے روبوٹ چل بھی سکتا ہے اور مڑ بھی سکتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "battery",
+            "part": "battery-pack-4aa",
+            "x": -40,
+            "y": 160,
+            "props": {}
+          }
+        },
+        "reason": "چار ⁦AA⁩ سیل: ⁦6 V⁩، صرف موٹروں کے لیے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "eyes",
+            "part": "hc-sr04",
+            "x": 600,
+            "y": 150,
+            "props": {}
+          }
+        },
+        "reason": "آنکھیں: الٹراسونک سینسر جو ناپتا ہے کہ حریف کتنی دور ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "leftline",
+            "part": "line-sensor-tcrt5000",
+            "x": 680,
+            "y": 300,
+            "props": {}
+          }
+        },
+        "reason": "اگلے بائیں کونے کے لیے لائن سینسر۔ یہ رِنگ کا سفید کنارہ دیکھتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "rightline",
+            "part": "line-sensor-tcrt5000",
+            "x": 680,
+            "y": 370,
+            "props": {}
+          }
+        },
+        "reason": "اور ایک اگلے دائیں کونے کے لیے۔"
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "اب تاریں۔ ہر تار کا ایک کام ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "battery",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "12V"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "بیٹری کی بجلی ڈرائیور میں جاتی ہے، اونو میں کبھی نہیں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "battery",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "بیٹری کی واپسی کا راستہ۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "اونو اور ڈرائیور کا گراؤنڈ ایک ہے، تاکہ وہ ایک دوسرے کے سگنل سمجھ سکیں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "5V"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "ڈرائیور کی اپنی چِپ کے لیے ⁦5 V⁩۔ اس کا ⁦5V⁩ جمپر اتار دیا گیا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT2"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "بائیں موٹر کی لال تار ڈرائیور میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT1"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "اور اس کی کالی تار۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "rightmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT3"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "دائیں موٹر کی لال تار، ڈرائیور کی دوسری طرف۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "rightmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT4"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "اور اس کی کالی تار۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D2"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN1"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦2⁩ بائیں موٹر کو کہتا ہے: آگے چلو۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D3"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN2"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦3⁩ اسے کہتا ہے: پیچھے چلو۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D5"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "ENA"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦5⁩ طے کرتا ہے کہ بائیں موٹر کتنی تیز گھومے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D4"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN3"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦4⁩ دائیں موٹر کو کہتا ہے: آگے چلو۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D7"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "IN4"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦7⁩ اسے کہتا ہے: پیچھے چلو۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D6"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "ENB"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦6⁩ دائیں موٹر کی رفتار طے کرتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "آنکھوں کے لیے بجلی، ⁦5V⁩ پن سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "آنکھوں کا گراؤنڈ۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D9"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "TRIG"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦9⁩ آواز کی ایک پِنگ بھیجتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "eyes",
+              "pin": "ECHO"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦8⁩ واپس آتی گونج سنتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "بائیں لائن سینسر کے لیے بجلی۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "اس کا گراؤنڈ۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "to": {
+              "c": "leftline",
+              "pin": "AO"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "اس کی ریڈنگ پن ⁦A0⁩ میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "دائیں لائن سینسر کے لیے بجلی۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "اس کا گراؤنڈ۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "A1"
+            },
+            "to": {
+              "c": "rightline",
+              "pin": "AO"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "اس کی ریڈنگ پن ⁦A1⁩ میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// My sumo robot, third try.\n// New: the eyes (an ultrasonic sensor) look for the other robot.\n// See it: charge at full power. See nothing: spin and look around.\n\nconst int LEFT_FWD = 2;     // left motor: HIGH turns it forward (driver IN1)\nconst int LEFT_BACK = 3;    // left motor: HIGH turns it backward (driver IN2)\nconst int RIGHT_FWD = 4;    // right motor: HIGH turns it forward (driver IN3)\nconst int LEFT_SPEED = 5;   // left motor: how fast, 0 to 255 (driver ENA)\nconst int RIGHT_SPEED = 6;  // right motor: how fast, 0 to 255 (driver ENB)\nconst int RIGHT_BACK = 7;   // right motor: HIGH turns it backward (driver IN4)\nconst int EYES_ECHO = 8;    // eyes: the echo comes back on this pin\nconst int EYES_TRIG = 9;    // eyes: send a sound \"ping\" from this pin\nconst int SPOTTED = 13;     // the board's own light: on when it sees the rival\nconst int LINE_LEFT = A0;   // line sensor under the front left corner\nconst int LINE_RIGHT = A1;  // line sensor under the front right corner\n\n// The black ring reads about 900. The white edge reads about 70.\nconst int WHITE = 300;\n\n// Turn the wheels. 255 is full speed forward, -255 is full speed back, 0 stops.\nvoid drive(int left, int right) {\n  digitalWrite(LEFT_FWD, left > 0 ? HIGH : LOW);\n  digitalWrite(LEFT_BACK, left < 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_FWD, right > 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_BACK, right < 0 ? HIGH : LOW);\n  analogWrite(LEFT_SPEED, abs(left));\n  analogWrite(RIGHT_SPEED, abs(right));\n}\n\n// How far away is the thing in front, in centimetres? 0 means nothing there.\nint lookAhead() {\n  digitalWrite(EYES_TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(EYES_TRIG, LOW);\n  // Sound takes 58 millionths of a second to go 1 cm and come back.\n  long echo = pulseIn(EYES_ECHO, HIGH, 5000);\n  return echo / 58;\n}\n\nvoid setup() {\n  pinMode(LEFT_FWD, OUTPUT);\n  pinMode(LEFT_BACK, OUTPUT);\n  pinMode(RIGHT_FWD, OUTPUT);\n  pinMode(RIGHT_BACK, OUTPUT);\n  pinMode(LEFT_SPEED, OUTPUT);\n  pinMode(RIGHT_SPEED, OUTPUT);\n  pinMode(EYES_TRIG, OUTPUT);\n  pinMode(EYES_ECHO, INPUT);\n  pinMode(SPOTTED, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Sumo robot ready!\");\n}\n\nvoid loop() {\n  bool edgeOnLeft = analogRead(LINE_LEFT) < WHITE;\n  bool edgeOnRight = analogRead(LINE_RIGHT) < WHITE;\n\n  if (edgeOnLeft || edgeOnRight) {\n    drive(-255, -255);  // back away from the edge\n    delay(180);\n    if (edgeOnLeft) {\n      drive(220, -220);  // the edge was on the left: turn right\n    } else {\n      drive(-220, 220);  // the edge was on the right: turn left\n    }\n    delay(160);\n    return;\n  }\n\n  int cm = lookAhead();\n  if (cm > 0 && cm < 60) {\n    digitalWrite(SPOTTED, HIGH);\n    drive(255, 255);  // I see you: charge!\n  } else {\n    digitalWrite(SPOTTED, LOW);\n    drive(190, -190);  // nobody in front: spin and look around\n  }\n}\n"
+        },
+        "reason": "پروگرام: سفید کنارے سے پیچھے ہٹو، گھوم کر حریف کو ڈھونڈو، نظر آئے تو دھاوا بولو۔"
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "ساری تاریں لگ گئیں! اب اصل ٹیسٹ: رِنگ میں بلڈوزر کے خلاف ایک راؤنڈ۔"
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "آپ کی باری! ”پرزہ شامل کریں“ سے یہ پرزے لگائیں: موٹر ڈرائیور، دو گیئر موٹریں، بیٹری پیک، الٹراسونک سینسر اور دو لائن سینسر۔ جو موٹر اور لائن سینسر پہلے لگائیں گے وہ بائیں طرف کے ہیں۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "پہلے بجلی: بیٹری کا + ڈرائیور کے ⁦12V⁩ سے، بیٹری کا − ڈرائیور کے ⁦GND⁩ سے۔ پھر اونو کا ⁦GND⁩ ڈرائیور کے ⁦GND⁩ سے، اور اونو کا ⁦5V⁩ ڈرائیور کے ⁦5V⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "موٹریں: بائیں موٹر کا + ⁦OUT1⁩ سے اور − ⁦OUT2⁩ سے۔ دائیں موٹر کا + ⁦OUT3⁩ سے اور − ⁦OUT4⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "کنٹرول: پن ⁦2⁩ اور ⁦3⁩ کو ⁦IN1⁩ اور ⁦IN2⁩ سے، اور پن ⁦5⁩ کو ⁦ENA⁩ سے۔ پن ⁦4⁩ اور ⁦7⁩ کو ⁦IN3⁩ اور ⁦IN4⁩ سے، اور پن ⁦6⁩ کو ⁦ENB⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "سینسر: الٹراسونک سینسر کا ⁦TRIG⁩ پن ⁦9⁩ سے اور ⁦ECHO⁩ پن ⁦8⁩ سے۔ لائن سینسروں کا ⁦AO⁩، ⁦A0⁩ (بایاں) اور ⁦A1⁩ (دایاں) سے۔ ہر سینسر کو ⁦5V⁩ اور ⁦GND⁩ بھی چاہیے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// My sumo robot, third try.\n// New: the eyes (an ultrasonic sensor) look for the other robot.\n// See it: charge at full power. See nothing: spin and look around.\n\nconst int LEFT_FWD = 2;     // left motor: HIGH turns it forward (driver IN1)\nconst int LEFT_BACK = 3;    // left motor: HIGH turns it backward (driver IN2)\nconst int RIGHT_FWD = 4;    // right motor: HIGH turns it forward (driver IN3)\nconst int LEFT_SPEED = 5;   // left motor: how fast, 0 to 255 (driver ENA)\nconst int RIGHT_SPEED = 6;  // right motor: how fast, 0 to 255 (driver ENB)\nconst int RIGHT_BACK = 7;   // right motor: HIGH turns it backward (driver IN4)\nconst int EYES_ECHO = 8;    // eyes: the echo comes back on this pin\nconst int EYES_TRIG = 9;    // eyes: send a sound \"ping\" from this pin\nconst int SPOTTED = 13;     // the board's own light: on when it sees the rival\nconst int LINE_LEFT = A0;   // line sensor under the front left corner\nconst int LINE_RIGHT = A1;  // line sensor under the front right corner\n\n// The black ring reads about 900. The white edge reads about 70.\nconst int WHITE = 300;\n\n// Turn the wheels. 255 is full speed forward, -255 is full speed back, 0 stops.\nvoid drive(int left, int right) {\n  digitalWrite(LEFT_FWD, left > 0 ? HIGH : LOW);\n  digitalWrite(LEFT_BACK, left < 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_FWD, right > 0 ? HIGH : LOW);\n  digitalWrite(RIGHT_BACK, right < 0 ? HIGH : LOW);\n  analogWrite(LEFT_SPEED, abs(left));\n  analogWrite(RIGHT_SPEED, abs(right));\n}\n\n// How far away is the thing in front, in centimetres? 0 means nothing there.\nint lookAhead() {\n  digitalWrite(EYES_TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(EYES_TRIG, LOW);\n  // Sound takes 58 millionths of a second to go 1 cm and come back.\n  long echo = pulseIn(EYES_ECHO, HIGH, 5000);\n  return echo / 58;\n}\n\nvoid setup() {\n  pinMode(LEFT_FWD, OUTPUT);\n  pinMode(LEFT_BACK, OUTPUT);\n  pinMode(RIGHT_FWD, OUTPUT);\n  pinMode(RIGHT_BACK, OUTPUT);\n  pinMode(LEFT_SPEED, OUTPUT);\n  pinMode(RIGHT_SPEED, OUTPUT);\n  pinMode(EYES_TRIG, OUTPUT);\n  pinMode(EYES_ECHO, INPUT);\n  pinMode(SPOTTED, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Sumo robot ready!\");\n}\n\nvoid loop() {\n  bool edgeOnLeft = analogRead(LINE_LEFT) < WHITE;\n  bool edgeOnRight = analogRead(LINE_RIGHT) < WHITE;\n\n  if (edgeOnLeft || edgeOnRight) {\n    drive(-255, -255);  // back away from the edge\n    delay(180);\n    if (edgeOnLeft) {\n      drive(220, -220);  // the edge was on the left: turn right\n    } else {\n      drive(-220, 220);  // the edge was on the right: turn left\n    }\n    delay(160);\n    return;\n  }\n\n  int cm = lookAhead();\n  if (cm > 0 && cm < 60) {\n    digitalWrite(SPOTTED, HIGH);\n    drive(255, 255);  // I see you: charge!\n  } else {\n    digitalWrite(SPOTTED, LOW);\n    drive(190, -190);  // nobody in front: spin and look around\n  }\n}\n"
+        },
+        "reason": "پروگرام میں نے لکھ دیا ہے۔ اسے پڑھیں، پھر اپنا روبوٹ رِنگ میں آزمائیں۔"
+      }
+    ],
+    "fix": [
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "problem",
+        "text": "روبوٹ بلڈوزر کو ڈھونڈنے کے لیے مڑا ہی نہیں۔ وہ الٹا چلتا ہوا سیدھا رِنگ سے باہر نکل گیا۔"
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "مل گیا: گھومنے کے لیے بایاں پہیہ آگے اور دایاں پیچھے چلنا چاہیے۔ لیکن بایاں پہیہ بھی پیچھے چلا۔ میں نے بائیں موٹر کی دونوں تاریں ڈرائیور پر الٹی لگا دی تھیں۔ میری غلطی!"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "leftmotor",
+            "pin": "+"
+          },
+          "to": {
+            "c": "driver",
+            "pin": "OUT2"
+          }
+        },
+        "reason": "بائیں موٹر کی لال تار ⁦OUT2⁩ سے ہٹا رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "removeWire",
+          "from": {
+            "c": "leftmotor",
+            "pin": "-"
+          },
+          "to": {
+            "c": "driver",
+            "pin": "OUT1"
+          }
+        },
+        "reason": "اور اس کی کالی تار ⁦OUT1⁩ سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "+"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT1"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "لال تار ⁦OUT1⁩ پر لگتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "leftmotor",
+              "pin": "-"
+            },
+            "to": {
+              "c": "driver",
+              "pin": "OUT2"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "کالی تار ⁦OUT2⁩ پر لگتی ہے۔ اب آگے کا مطلب آگے ہے۔ کوڈ بدلنے کی ضرورت نہیں۔"
+      },
+      {
+        "type": "say",
+        "agent": "test",
+        "tone": "info",
+        "text": "واپس رِنگ میں!"
+      }
+    ]
+  }
+}

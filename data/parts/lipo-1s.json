@@ -1,0 +1,48 @@
+{
+  "slug": "lipo-1s",
+  "name": {
+    "en": "Drone battery (LiPo, 3.7 V)",
+    "ur": "ڈرون بیٹری (LiPo، 3.7 V)"
+  },
+  "category": "passives",
+  "level": "advanced",
+  "job": {
+    "en": "A light battery that can give a lot of current: power for drone motors.",
+    "ur": "ہلکی بیٹری جو بہت کرنٹ دے سکتی ہے: ڈرون موٹروں کے لیے بجلی۔"
+  },
+  "description": {
+    "en": "One flat cell: 3.7 V, 4.2 V when full. It is light and strong, which is why drones use it. It also needs care: it must never be shorted, crushed, or charged without its own charger, because it can catch fire. So in Cirkit it is used on the screen only, and a real one needs a teacher."
+  },
+  "image": "/parts/lipo-1s.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red wire: 3.7 V. Goes to the switch board's VIN."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black wire. Goes to the switch board's GND."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "battery",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Letting the red and black wires touch. A LiPo gives so much current that the wires get hot at once."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

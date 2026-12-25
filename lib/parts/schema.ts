@@ -113,6 +113,12 @@ export const PartSchema = z.object({
     "servo",
     "lcd-i2c",
     "relay",
+    // The arena's machines (lib/arena/wiring.ts reads these): no model in the pin simulator.
+    "motor-driver",
+    "dc-motor",
+    "battery",
+    "motion-sensor",
+    "joystick",
   ]),
   /** Default prop values in a netlist, e.g. { "ohms": 220 }. */
   defaultProps: z.record(z.string(), z.union([z.number(), z.string()])).default({}),

@@ -1,0 +1,70 @@
+{
+  "slug": "mpu-6050",
+  "name": {
+    "en": "Motion sensor (MPU-6050)",
+    "ur": "حرکت کا سینسر (MPU-6050)"
+  },
+  "category": "sensors",
+  "level": "advanced",
+  "job": {
+    "en": "Feels which way is down and how fast it is turning.",
+    "ur": "محسوس کرتا ہے کہ نیچے کس طرف ہے اور یہ کتنی تیزی سے گھوم رہا ہے۔"
+  },
+  "description": {
+    "en": "One small chip with two senses. It feels the pull of gravity in three directions, so a program can work out how far it leans. And it feels turning, so the program knows how fast the lean is changing. It talks to the Uno over two wires called I2C: SDA on A4 and SCL on A5. A drone reads it many times a second to stay level. The pins XDA, XCL, AD0 and INT are left free."
+  },
+  "image": "/parts/mpu-6050.svg",
+  "pins": [
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "SCL",
+      "label": "SCL",
+      "type": "i2c",
+      "description": {
+        "en": "The clock wire. Connect to A5."
+      }
+    },
+    {
+      "id": "SDA",
+      "label": "SDA",
+      "type": "i2c",
+      "description": {
+        "en": "The data wire. Connect to A4."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "motion-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Swapping SDA and SCL. Then the Uno hears nothing, and every reading is zero."
+    },
+    {
+      "en": "Mounting it tilted. The drone then thinks tilted is level."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

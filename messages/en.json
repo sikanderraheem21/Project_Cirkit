@@ -269,6 +269,8 @@
       "build": "Build for real"
     },
     "run": "Run simulation",
+    "runRing": "Into the ring",
+    "runFlight": "Take off",
     "stop": "Stop",
     "compiling": "Getting your code ready…",
     "running": "Running",
@@ -550,7 +552,7 @@
       "missingSemicolon": "A line is missing a ; at the end. Look at the end of the line just before this one. Every instruction ends with ; so the Uno knows where it stops.",
       "notDeclared": "The Uno does not know the name {name}. Check the spelling, or create it first, for example: int {name} = 0;",
       "notDeclaredSuggest": "The Uno does not know {name}. Did you mean {suggestion}? Names must match exactly, capital letters too.",
-      "missingBrace": "A { has no matching }. Every { that opens a block needs a } to close it, like brackets in maths.",
+      "missingBrace": "A '{' has no matching '}'. Every '{' that opens a block needs a '}' to close it, like brackets in maths.",
       "missingParen": "A ( has no matching ). Close every ( before the ; at the end of the line.",
       "notAType": "The Uno does not understand {name} here. Check the spelling (int, not Int), and keep instructions inside setup() or loop().",
       "missingLibrary": "The library {name} is not in Cirkit. You can use Servo.h, DHT.h, Wire.h and LiquidCrystal_I2C.h.",
@@ -558,12 +560,13 @@
       "tooFewArgs": "{name}() needs more values inside its brackets. For example, pinMode needs a pin and a mode: pinMode(8, OUTPUT).",
       "tooManyArgs": "{name}() has too many values inside its brackets. Remove the extra one.",
       "strayCharacter": "There is a character the Uno cannot read, often curly quotes “ ” copied from a website or document. Type the quotes again as \" \".",
-      "outsideFunction": "There is an extra } or an instruction outside setup() and loop(). Instructions must go inside the { } of a function.",
+      "outsideFunction": "There is an extra '}' or an instruction outside setup() and loop(). Instructions must go inside the '{' '}' of a function.",
       "missingValue": "Something is missing a value, for example: int x = ; Put a number or a name where it is missing."
     }
   },
   "nav": {
     "label": "Main",
+    "arena": "Arena",
     "marketplace": "Marketplace"
   },
   "marketplace": {
@@ -847,6 +850,230 @@
       "personal": "Never ask a student's name, school, age or where they live.",
       "danger": "If something could hurt someone, say stop, and explain why in simple words.",
       "report": "If a message worries you, press Report."
+    }
+  },
+  "arena": {
+    "metaTitle": "Arena",
+    "eyebrow": "The arena",
+    "title": "Make it fly. Make it fight.",
+    "intro": "Build a sumo robot or a drone from real parts, wire by wire, with the AI. Then your own Arduino program runs it, right here on the screen: nothing breaks and nobody gets hurt.",
+    "cards": {
+      "sumo": {
+        "title": "Sumo ring",
+        "body": "Two robots, one ring. Push the other robot out before it pushes you out.",
+        "cta": "Enter the ring",
+        "build": "Build it with the AI",
+        "buildIdea": "A sumo robot that pushes other robots out of a ring",
+        "tag": "Low voltage: runs on small batteries"
+      },
+      "drone": {
+        "title": "Drone",
+        "body": "Four motors and a sensor that feels which way is up. Can your program keep it steady?",
+        "cta": "Take off",
+        "build": "Build it with the AI",
+        "buildIdea": "A drone that takes off and stays steady in the air",
+        "tag": "On the screen only, so a crash costs nothing"
+      }
+    },
+    "back": "Back to the arena",
+    "machines": {
+      "label": "Machine",
+      "sumo": "Sumo ring",
+      "drone": "Drone"
+    },
+    "run": {
+      "sumo": "Start the match",
+      "drone": "Take off"
+    },
+    "stop": "Stop",
+    "compiling": "Getting ready…",
+    "views": {
+      "label": "Views",
+      "arena": "Arena",
+      "code": "Code",
+      "helper": "AI helper",
+      "wiring": "Wiring"
+    },
+    "view3d": {
+      "label": "The arena in 3D. Drag to look around.",
+      "unsupported": "This device cannot show 3D. Try another browser or device.",
+      "loading": "Setting up the arena…",
+      "fit": "Reset the view",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "slow": "Slow motion: {pct}% speed on this device",
+    "hud": {
+      "you": "You",
+      "round": "Round {n}",
+      "go": "Go!",
+      "pointYou": "Point to you!",
+      "pointRival": "Point to {rival}",
+      "noPoint": "No point",
+      "win": "You win!",
+      "lose": "{rival} wins",
+      "score": "Score: you {you}, {rival} {them}",
+      "eyes": "Eyes",
+      "eyesNothing": "nothing",
+      "eyesCm": "{cm} cm",
+      "edge": "Edge",
+      "edgeLeft": "on the left",
+      "edgeRight": "on the right",
+      "edgeBoth": "ahead",
+      "edgeNone": "clear",
+      "height": "Height",
+      "tilt": "Lean",
+      "air": "In the air",
+      "cm": "{n} cm",
+      "degrees": "{n}°",
+      "seconds": "{n} s",
+      "crashed": "Crashed!",
+      "crashedWhy": "Nothing is broken: this is the simulator. Find what went wrong and try again.",
+      "ready": {
+        "sumo": "Press Start the match to begin.",
+        "drone": "Press Take off to begin."
+      }
+    },
+    "lab": {
+      "sumo": {
+        "title": "The sumo ring",
+        "test": "Test round: your robot against Bulldozer. First point wins.",
+        "free": "A full match against Bulldozer. First to two points wins."
+      },
+      "drone": {
+        "title": "The test flight",
+        "test": "Test flight: seven seconds in the air. Your drone must take off and stay level.",
+        "free": "Free flight. You are the pilot: use the sticks below."
+      },
+      "back": "Back to the circuit"
+    },
+    "rival": {
+      "label": "Rival",
+      "bulldozer": "Bulldozer",
+      "bulldozerHint": "Steady and slow. Good to start with.",
+      "ninja": "Ninja",
+      "ninjaHint": "Fast. Hard to beat."
+    },
+    "fly": {
+      "title": "Fly it",
+      "hint": "Arrow keys lean the drone. W and S go up and down. A and D turn it.",
+      "pad": "Lean stick: drag to lean the drone",
+      "height": "Height",
+      "wind": "Wind",
+      "windValue": "{n} m/s",
+      "calm": "calm",
+      "gust": "Gust of wind",
+      "follow": "Camera follows the drone"
+    },
+    "code": {
+      "title": "Your program",
+      "hint": "Real Arduino code. The same program runs on a real board.",
+      "editorLabel": "Arduino program",
+      "reset": "Back to the first try",
+      "resetConfirm": "Go back to the first try? Your changes will be lost."
+    },
+    "serial": {
+      "title": "What it prints",
+      "empty": "Text your program prints with Serial shows here."
+    },
+    "wiring": {
+      "title": "How it is wired",
+      "intro": "The wiring is done for you. Your program uses these pins.",
+      "pin": "Pin",
+      "part": "What is on it",
+      "sumo": {
+        "d2": "Left motor: forward",
+        "d3": "Left motor: backward",
+        "d4": "Right motor: forward",
+        "d5": "Left motor: how fast",
+        "d6": "Right motor: how fast",
+        "d7": "Right motor: backward",
+        "d8": "Eyes: the echo comes back",
+        "d9": "Eyes: sends the ping",
+        "d13": "The board's own light",
+        "a0": "Line sensor, front left",
+        "a1": "Line sensor, front right",
+        "note": "The motors run on four small batteries (6 volts). A teacher checks the robot before a real build."
+      },
+      "drone": {
+        "d3": "Motor, front left",
+        "d9": "Motor, front right",
+        "d10": "Motor, back right",
+        "d11": "Motor, back left",
+        "d7": "Height sensor: sends the ping",
+        "d8": "Height sensor: the echo comes back",
+        "a0": "Remote control: height",
+        "a1": "Remote control: lean left or right",
+        "a2": "Remote control: lean forward or back",
+        "a3": "Remote control: turn",
+        "a4": "Motion sensor (I2C data)",
+        "a5": "Motion sensor (I2C clock)",
+        "note": "The drone flies on the screen only. A real one has spinning blades and a battery that needs care, so it stays here until a teacher says yes."
+      }
+    },
+    "problems": {
+      "compile": "The code has a mistake. Look for the red marks in the code.",
+      "line": "Line {line}: {message}",
+      "offline": "This program is new and the compiler is not running, so it cannot be built right now. The ready-made programs still work.",
+      "busy": "The compiler is busy. Try again in a moment.",
+      "crash": "The simulator stopped: {message}",
+      "dismiss": "Close"
+    },
+    "coach": {
+      "title": "AI helper",
+      "recorded": "Recorded for the demo: these are saved answers, not a live AI.",
+      "intro": {
+        "sumo": "Hi! I can watch your robot in a match, find what goes wrong and suggest a fix. You decide if we use it.",
+        "drone": "Hi! I can watch your drone fly, find what goes wrong and suggest a fix. You decide if we use it."
+      },
+      "watch": {
+        "sumo": "Watch my match",
+        "drone": "Watch my flight"
+      },
+      "watching": "Watching…",
+      "idea": "My idea",
+      "changes": "What I would change",
+      "apply": "Try this fix",
+      "skip": "Not now",
+      "undo": "Undo the fix",
+      "undone": "Done. Your own program is back.",
+      "applied": "I put my version in the editor. Undo brings yours back.",
+      "you": "You",
+      "askWatch": "Watch it with me.",
+      "askApply": "OK, try your fix.",
+      "askSkip": "Not now.",
+      "askUndo": "Undo that.",
+      "sumo": {
+        "won": "Your robot won, {you} to {them}! Nice work.",
+        "lost": "I watched. Your robot lost, {you} to {them}.",
+        "v2": {
+          "saw": "I watched. Your robot drove straight off the ring, all by itself. It has no way to know where the edge is.",
+          "idea": "Use the two line sensors under the front. The ring is black and its edge is white. When a sensor sees white, back away and turn.",
+          "c1": "Read the line sensors on A0 and A1",
+          "c2": "On white: reverse, then turn away from that side",
+          "c3": "Otherwise drive forward, a little slower"
+        },
+        "v3": {
+          "saw": "Better! It stays on the ring by itself now. But it never looks for the other robot, so {rival} found it and pushed it out.",
+          "idea": "Give it eyes. The ultrasonic sensor tells how far away the thing in front is. See the rival: charge at full power. See nothing: spin and look around.",
+          "c1": "Send a ping from D9 and listen for the echo on D8",
+          "c2": "Rival closer than 60 cm: full power forward",
+          "c3": "Nobody in front: spin on the spot and look"
+        },
+        "done": "It won, {you} to {them}! It finds the rival and pushes at full power. Your turn now: change the program and make it even better. Ninja is the hard one to beat."
+      },
+      "drone": {
+        "flying": "I watched. It took off and it is holding steady. Nice work.",
+        "crashed": "I watched. It crashed after {seconds} seconds. A strong wind or a hard push on the sticks can do that. Try again, a little more gently.",
+        "v2": {
+          "saw": "I watched. It took off, then swung from side to side, more and more, and flipped over after {seconds} seconds. It pushes back too hard when it leans, and nothing calms the swing.",
+          "idea": "Push back more gently, and add a calming push that works against fast swinging. Engineers call these two numbers P and D.",
+          "c1": "PUSH_BACK: from 3.0 down to 1.6",
+          "c2": "CALM: from 0 up to 0.22",
+          "c3": "Nothing else changes: same motors, same sensors"
+        },
+        "done": "Steady! It holds its height and stays level. Now fly it with the arrow keys, and try the wind."
+      }
     }
   }
 }

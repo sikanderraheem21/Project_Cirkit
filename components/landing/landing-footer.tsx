@@ -17,6 +17,9 @@ export async function LandingFooter() {
           <Link href="/library" className={LINK}>
             {t("library")}
           </Link>
+          <Link href="/arena" className={LINK}>
+            {nav("arena")}
+          </Link>
           <Link href="/marketplace" className={LINK}>
             {nav("marketplace")}
           </Link>

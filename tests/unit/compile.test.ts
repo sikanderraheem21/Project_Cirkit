@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import blankSketch from "@/data/sketches/blank.json";
 import manifest from "@/fixtures/hex/manifest.json";
+import { ARENA_SKETCHES } from "@/lib/arena/programs";
 import { compileSketch } from "@/lib/compile/compile";
 import { parseDiagnostics } from "@/lib/compile/diagnostics";
 import { normaliseSource, sourceHash } from "@/lib/compile/hash";
@@ -30,7 +31,11 @@ describe("source hash", () => {
     }
     // Starter sketches (the blank project) are precompiled too, so they run offline.
     expect(manifest[sourceHash(blankSketch.code) as keyof typeof manifest]?.slug).toBe("blank");
-    expect(Object.keys(manifest)).toHaveLength(withCode.length + 1);
+    // So are the arena's programs (lib/arena/programs.ts).
+    for (const sketch of ARENA_SKETCHES) {
+      expect(manifest[sourceHash(sketch.code) as keyof typeof manifest]?.slug).toBe(sketch.slug);
+    }
+    expect(Object.keys(manifest)).toHaveLength(withCode.length + 1 + ARENA_SKETCHES.length);
   });
 });
 

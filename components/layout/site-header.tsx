@@ -1,4 +1,4 @@
-import { Store } from "lucide-react";
+import { Store, Swords } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AccountMenu, AccountMenuFallback } from "@/components/auth/account-menu";
@@ -20,7 +20,15 @@ export async function SiteHeader() {
           <Logo label="" />
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
-          <nav aria-label={t("label")}>
+          <nav aria-label={t("label")} className="flex items-center">
+            {/* Not on phones: the header has no room left at 360 px. Home's footer links there. */}
+            <Link
+              href="/arena"
+              className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-input px-3 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+            >
+              <Swords size={20} aria-hidden="true" />
+              {t("arena")}
+            </Link>
             {/* Icon only on phones so the header fits at 360 px; the label stays for screen readers. */}
             <Link
               href="/marketplace"

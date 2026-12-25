@@ -1,0 +1,67 @@
+{
+  "slug": "joystick",
+  "name": {
+    "en": "Joystick (2 directions)",
+    "ur": "جوائے اسٹک (2 سمتیں)"
+  },
+  "category": "inputs",
+  "level": "beginner",
+  "job": {
+    "en": "A thumb stick: tells the Uno how far you push it, up-down and left-right.",
+    "ur": "انگوٹھے کی اسٹک: اونو کو بتاتی ہے کہ آپ نے اسے اوپر نیچے اور دائیں بائیں کتنا دھکیلا۔"
+  },
+  "description": {
+    "en": "Inside are two knobs (potentiometers), one for each direction. Each gives a voltage between 0 and 5 V, so analogRead gives 0 to 1023: one end, the other end, and about the middle when you let go. Two joysticks make a remote control for a drone: height and turning on one, leaning on the other."
+  },
+  "image": "/parts/joystick.svg",
+  "pins": [
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    },
+    {
+      "id": "VCC",
+      "label": "+5V",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V."
+      }
+    },
+    {
+      "id": "VRX",
+      "label": "VRx",
+      "type": "analog",
+      "description": {
+        "en": "Left-right. Connect to an analog pin."
+      }
+    },
+    {
+      "id": "VRY",
+      "label": "VRy",
+      "type": "analog",
+      "description": {
+        "en": "Up-down. Connect to an analog pin."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "joystick",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Expecting exactly 512 in the middle. Print the reading first: every stick rests a little off centre."
+    }
+  ],
+  "codeExample": "const int STICK_X = A0;\nconst int STICK_Y = A1;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.print(analogRead(STICK_X));\n  Serial.print(\", \");\n  Serial.println(analogRead(STICK_Y));\n  delay(200);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

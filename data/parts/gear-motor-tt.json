@@ -1,0 +1,54 @@
+{
+  "slug": "gear-motor-tt",
+  "name": {
+    "en": "Gear motor with wheel",
+    "ur": "گیئر موٹر اور پہیہ"
+  },
+  "category": "motors",
+  "level": "intermediate",
+  "job": {
+    "en": "Turns a wheel. Two of them drive a small robot.",
+    "ur": "پہیہ گھماتی ہے۔ دو موٹریں ایک چھوٹا روبوٹ چلاتی ہیں۔"
+  },
+  "description": {
+    "en": "A small DC motor with a yellow gearbox (1:48). The gears trade speed for pushing power, so the wheel turns slowly but strongly. It runs on 3 to 6 V and takes about 150 mA, and more than 1 A when it is held still. That is far too much for an Uno pin, so it always goes through a motor driver. Swap its two wires and it turns the other way."
+  },
+  "image": "/parts/gear-motor-tt.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red wire. Goes to a motor driver's OUT terminal, never to an Uno pin."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black wire. Goes to the other OUT terminal of the same motor channel."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 3,
+    "max": 6
+  },
+  "wokwiElement": null,
+  "simModel": "dc-motor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Wiring it straight to an Uno pin. A pin gives about 20 mA; this motor takes 150 mA or more. Use a motor driver."
+    },
+    {
+      "en": "One wheel turns backwards. Swap that motor's two wires on the driver."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

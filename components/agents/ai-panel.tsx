@@ -14,7 +14,8 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { useAgentRun, type RunItem } from "@/lib/agents/run-store";
+import type { PlanTest } from "@/lib/agents/run-schema";
+import { useAgentRun, type RingOutcome, type RunItem } from "@/lib/agents/run-store";
 import { CHOICE_OPTIONS } from "@/lib/agents/choices";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
@@ -40,6 +41,7 @@ export function AiPanel({
   onStartHere,
   onStop,
   onShowCircuit,
+  onRingTest,
   onAskMentor,
 }: {
   /** Only a new project is built in place; elsewhere the idea opens a new project. */
@@ -50,6 +52,8 @@ export function AiPanel({
   /** Stops a running simulation before the AI changes the lab. */
   onStop: () => void;
   onShowCircuit: () => void;
+  /** Tests a robot in the lab's ring (a ring build's test stage). */
+  onRingTest: (tests: PlanTest[]) => Promise<RingOutcome>;
   /** After 3 failed fixes: hand the student to a mentor (M7). */
   onAskMentor: () => void;
 }) {
@@ -66,8 +70,9 @@ export function AiPanel({
     useAgentRun.getState().connect({
       sensorInitial: (part) => parts.get(part)?.slider?.initial,
       beforeChange: onStop,
+      ringTest: onRingTest,
     });
-  }, [parts, onStop]);
+  }, [parts, onStop, onRingTest]);
 
   // An idea from Home arrives as ?idea=…: plan it straight away. Leaving the new project ends
   // the run. (Next keeps the page we came from mounted but hidden, so only this panel owns it.)

@@ -225,9 +225,10 @@ export class Stage {
 
   /**
    * Fit the desk and the light to the circuit. `centre` is the middle of the circuit and
-   * `radius` reaches a little past its furthest corner.
+   * `radius` reaches a little past its furthest corner. `tallest` is how high above the desk
+   * something can still cast a shadow (the arena's drone flies well above any part).
    */
-  frame(area: Footprint, centre: Vector3, radius: number) {
+  frame(area: Footprint, centre: Vector3, radius: number, tallest = TALLEST) {
     // The mat already holds the whole circuit, and everything here follows the mat, so that
     // nothing (the shadows least of all) shifts while a part is dragged across it.
     void centre;
@@ -236,7 +237,7 @@ export class Stage {
     const z0 = Math.floor((area.minZ - MAT_MARGIN) / MAT_STEP) * MAT_STEP;
     const x1 = Math.ceil((area.maxX + MAT_MARGIN) / MAT_STEP) * MAT_STEP;
     const z1 = Math.ceil((area.maxZ + MAT_MARGIN) / MAT_STEP) * MAT_STEP;
-    const key = `${x0}:${z0}:${x1}:${z1}`;
+    const key = `${x0}:${z0}:${x1}:${z1}:${tallest}`;
     if (key === this.matKey) return;
     this.matKey = key;
     const high = this.kit.tier === "high";
@@ -258,11 +259,19 @@ export class Stage {
     this.backdrop.scale.setScalar(Math.min(reach + POOL_REACH + 1500, 5000));
     this.mat.visible = this.desk.visible = this.backdrop.visible = true;
 
-    this.aimKey(x0, z0, x1, z1, cx, cz);
+    this.aimKey(x0, z0, x1, z1, cx, cz, tallest);
   }
 
   /** Put the key lamp over the mat and fit its shadow map closely around what can cast on it. */
-  private aimKey(x0: number, z0: number, x1: number, z1: number, cx: number, cz: number) {
+  private aimKey(
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    cx: number,
+    cz: number,
+    tallest: number,
+  ) {
     // The shadow camera's own axes: it sits at the lamp and looks at the middle of the mat.
     const back = KEY_FROM;
     const right = this.keyRight.set(0, 1, 0).cross(back).normalize();
@@ -272,7 +281,7 @@ export class Stage {
     const past = 26;
     for (const x of [x0 - past, x1 + past]) {
       for (const z of [z0 - past, z1 + past]) {
-        for (const y of [-MAT_T, TALLEST]) {
+        for (const y of [-MAT_T, tallest]) {
           const [dx, dz] = [x - cx, z - cz];
           const across = dx * right.x + y * right.y + dz * right.z;
           const along = dx * up.x + y * up.y + dz * up.z;

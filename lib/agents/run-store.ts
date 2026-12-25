@@ -3,6 +3,7 @@
 // to the workspace, keeps undo snapshots and runs the next stage unless the student must choose.
 // Zod-free: the server checks every event before it sends it. Nothing here is saved (no login yet).
 import { create } from "zustand";
+import { isRingBuild } from "@/lib/arena/builds";
 import { useWorkspace } from "@/lib/workspace/store";
 import { applyLabChange, MAX_FIX_ATTEMPTS, type LabState } from "./lab";
 import type {
@@ -10,6 +11,7 @@ import type {
   AgentName,
   ChoiceId,
   Plan,
+  PlanTest,
   RunErrorReason,
   RunStage,
   SafetyReport,
@@ -37,11 +39,18 @@ type NewItem = RunItem extends infer T ? (T extends RunItem ? Omit<T, "id"> : ne
 export type RunChoice = { id: ChoiceId; recommended: string };
 export type RunMode = "build" | "guide";
 
+/** A round in the ring, judged: the same shape the server's test stage sends. */
+export type RingOutcome =
+  | { ok: true; results: TestResult[]; passed: boolean; safety: SafetyReport }
+  | { ok: false; reason: RunErrorReason };
+
 type Hooks = {
   /** A sensor's starting slider value, so a part the AI adds can be tried at once. */
   sensorInitial: (part: string) => number | undefined;
   /** Called before the AI changes the lab (stops a running simulation). */
   beforeChange: () => void;
+  /** A ring build's test: the lab opens the ring, plays one round and judges it. */
+  ringTest?: (tests: PlanTest[]) => Promise<RingOutcome>;
 };
 
 type RunState = {
@@ -142,9 +151,41 @@ export const useAgentRun = create<RunState>()((set, get) => {
     }
   };
 
+  /**
+   * The test of a robot built for the ring. No request to the server: the round is played here,
+   * where the student can watch it, and judged by code (lib/arena/builds.ts). What follows is
+   * what the server's test stage does: ask about a fix, or about the AI's fix that worked.
+   */
+  async function ringTest(tests: PlanTest[]) {
+    controller?.abort();
+    const ctrl = new AbortController();
+    controller = ctrl;
+    set({ running: "test", choice: null, error: null });
+    const outcome: RingOutcome = (await hooks.ringTest?.(tests)) ?? {
+      ok: false,
+      reason: "invalid",
+    };
+    if (controller !== ctrl) return;
+    controller = null;
+    if (!outcome.ok) {
+      set({ running: null, error: { reason: outcome.reason, stage: "test" } });
+      return;
+    }
+    onTest(outcome.results, outcome.passed, outcome.safety);
+    const { mode, attempt } = get();
+    if (mode === "build") {
+      if (outcome.passed && attempt > 0)
+        set({ choice: { id: "approveFix", recommended: "approve" } });
+      if (!outcome.passed && attempt < MAX_FIX_ATTEMPTS)
+        set({ choice: { id: "helpFind", recommended: "aiFix" } });
+    }
+    set({ running: null });
+  }
+
   async function run(stage: RunStage) {
     const s = get();
     if (!s.idea) return;
+    if (stage === "test" && s.plan && isRingBuild(s.plan.basedOn)) return ringTest(s.plan.tests);
     controller?.abort();
     const ctrl = new AbortController();
     controller = ctrl;

@@ -6,6 +6,7 @@ import {
   avrInstruction,
   AVRIOPort,
   AVRTimer,
+  AVRTWI,
   AVRUSART,
   CPU,
   PinState,
@@ -15,9 +16,11 @@ import {
   timer0Config,
   timer1Config,
   timer2Config,
+  twiConfig,
   usart0Config,
 } from "avr8js";
 import { parseIntelHex, toProgramWords } from "./hex";
+import { I2cBus, type I2cDevice } from "./i2c";
 import { adcChannel, pinName, portBit, type PortName } from "./pins";
 
 export const CLOCK_HZ = 16_000_000;
@@ -37,8 +40,11 @@ export class UnoSimulator {
   private readonly ports: Record<PortName, AVRIOPort>;
   private readonly adc: AVRADC;
   private readonly usart: AVRUSART;
+  private readonly i2c: I2cBus;
   /** Recent output edges per pin, as CPU cycle counts. */
   private readonly edges = new Map<string, number[]>();
+  /** Who wants to know when the program changes a pin (a sensor's trigger pin). */
+  private readonly watchers = new Map<string, ((high: boolean) => void)[]>();
   private serialText = "";
 
   /** Called with each chunk of text the program prints with Serial. */
@@ -67,6 +73,26 @@ export class UnoSimulator {
       this.serialText += ch;
       this.onSerial?.(ch);
     };
+    // The I2C bus (A4 = SDA, A5 = SCL). With nothing attached every address answers "nobody
+    // here", so a program that talks to a missing sensor carries on and does not hang.
+    this.i2c = new I2cBus(new AVRTWI(this.cpu, twiConfig, CLOCK_HZ));
+  }
+
+  /** Puts a sensor on the I2C bus (lib/sim/devices). */
+  attachI2c(device: I2cDevice): void {
+    this.i2c.attach(device);
+  }
+
+  /** Calls back whenever the program changes an output pin: how a sensor sees its trigger. */
+  onPinChange(pin: string, listener: (high: boolean) => void): void {
+    const list = this.watchers.get(pin);
+    if (list) list.push(listener);
+    else this.watchers.set(pin, [listener]);
+  }
+
+  /** Calls back after this much simulated time (microseconds). */
+  after(micros: number, callback: () => void): void {
+    this.cpu.addClockEvent(callback, Math.round((micros / 1_000_000) * CLOCK_HZ));
   }
 
   /** Simulated time since power-on. */
@@ -83,8 +109,11 @@ export class UnoSimulator {
   runFor(ms: number): void {
     const end = this.cpu.cycles + Math.round((ms / 1000) * CLOCK_HZ);
     const cpu = this.cpu;
+    // A local name: the test runner wraps imports, and looking one up for every instruction
+    // made a chip run at 0.7 of real time there, against 1.7 with this (measured 2026-12-25).
+    const step = avrInstruction;
     while (cpu.cycles < end) {
-      avrInstruction(cpu);
+      step(cpu);
       cpu.tick();
     }
   }
@@ -160,6 +189,26 @@ export class UnoSimulator {
     return highCycles / (now - start);
   }
 
+  /**
+   * The share of one PWM period the pin was HIGH (0–1), measured on the last whole period, so
+   * it follows analogWrite() within a couple of milliseconds: motor power for the arena. A pin
+   * that has not toggled for `quietMs` is steady: 0 or 1 (analogWrite(0) and (255) make no edges).
+   */
+  pwm(pin: string, quietMs = 6): number {
+    const level = this.pinLevel(pin);
+    if (level !== "HIGH" && level !== "LOW") return 0;
+    const steady = level === "HIGH" ? 1 : 0;
+    const list = this.edges.get(pin);
+    if (!list || list.length < 3) return steady;
+    const quiet = (quietMs / 1000) * CLOCK_HZ;
+    const c = list[list.length - 1]!;
+    const b = list[list.length - 2]!;
+    const a = list[list.length - 3]!;
+    if (this.cpu.cycles - c > quiet || c - a > quiet || c <= a) return steady;
+    // After edge c the pin is at `level`; it was the other way between b and c.
+    return (level === "HIGH" ? b - a : c - b) / (c - a);
+  }
+
   private recordEdges(port: PortName, value: number, oldValue: number): void {
     const changed = value ^ oldValue;
     if (!changed) return;
@@ -171,6 +220,8 @@ export class UnoSimulator {
       if (!list) this.edges.set(name, (list = []));
       list.push(this.cpu.cycles);
       if (list.length > MAX_EDGES) list.splice(0, list.length - MAX_EDGES);
+      const watching = this.watchers.get(name);
+      if (watching) for (const tell of watching) tell((value & (1 << bit)) !== 0);
     }
   }
 }

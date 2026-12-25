@@ -1,0 +1,145 @@
+{
+  "slug": "motor-driver-l298n",
+  "name": {
+    "en": "Motor driver (L298N)",
+    "ur": "موٹر ڈرائیور (L298N)"
+  },
+  "category": "motors",
+  "level": "intermediate",
+  "job": {
+    "en": "Lets the Uno run two motors from a battery, forward or backward, fast or slow.",
+    "ur": "Uno کو بیٹری سے دو موٹریں آگے یا پیچھے، تیز یا آہستہ چلانے دیتا ہے۔"
+  },
+  "description": {
+    "en": "A motor needs far more current than an Uno pin can give. This board is a strong switch between a battery and two motors: the Uno only tells it which way and how fast. Two pins choose the direction of each motor, and one pin (ENA or ENB) sets its speed with analogWrite. About 2 V is lost inside the board, so a 6 V pack gives the motors about 4 V. In Cirkit, take the small 5V jumper off and give the 5V pin power from the Uno."
+  },
+  "image": "/parts/motor-driver-l298n.svg",
+  "pins": [
+    {
+      "id": "12V",
+      "label": "12V",
+      "type": "passive",
+      "description": {
+        "en": "Motor power in: the + of the battery pack. Never from an Uno pin."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "The battery's − and the Uno's GND both come here, so they agree on what zero is."
+      }
+    },
+    {
+      "id": "5V",
+      "label": "5V",
+      "type": "power",
+      "description": {
+        "en": "Power for the board's own chip. With the 5V jumper off, connect it to the Uno's 5V."
+      }
+    },
+    {
+      "id": "ENA",
+      "label": "ENA",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor A. Use a PWM pin (3, 5, 6, 9, 10 or 11) and analogWrite."
+      }
+    },
+    {
+      "id": "IN1",
+      "label": "IN1",
+      "type": "digital",
+      "description": {
+        "en": "Direction of motor A, with IN2: one HIGH and one LOW turns it; both the same stops it."
+      }
+    },
+    {
+      "id": "IN2",
+      "label": "IN2",
+      "type": "digital",
+      "description": {
+        "en": "Direction of motor A, with IN1."
+      }
+    },
+    {
+      "id": "IN3",
+      "label": "IN3",
+      "type": "digital",
+      "description": {
+        "en": "Direction of motor B, with IN4."
+      }
+    },
+    {
+      "id": "IN4",
+      "label": "IN4",
+      "type": "digital",
+      "description": {
+        "en": "Direction of motor B, with IN3."
+      }
+    },
+    {
+      "id": "ENB",
+      "label": "ENB",
+      "type": "pwm",
+      "description": {
+        "en": "Speed of motor B. Use a PWM pin and analogWrite."
+      }
+    },
+    {
+      "id": "OUT1",
+      "label": "OUT1",
+      "type": "passive",
+      "description": {
+        "en": "Motor A, first wire."
+      }
+    },
+    {
+      "id": "OUT2",
+      "label": "OUT2",
+      "type": "passive",
+      "description": {
+        "en": "Motor A, second wire. Swap OUT1 and OUT2 to make the motor turn the other way."
+      }
+    },
+    {
+      "id": "OUT3",
+      "label": "OUT3",
+      "type": "passive",
+      "description": {
+        "en": "Motor B, first wire."
+      }
+    },
+    {
+      "id": "OUT4",
+      "label": "OUT4",
+      "type": "passive",
+      "description": {
+        "en": "Motor B, second wire."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "motor-driver",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Forgetting to join the battery's − to the Uno's GND. Without a shared ground the driver cannot read the Uno's signals."
+    },
+    {
+      "en": "A wheel turns the wrong way. Swap that motor's two wires on the OUT terminals: no code change needed."
+    },
+    {
+      "en": "Leaving the 5V jumper on and wiring 5V to the Uno's 5V. Then two supplies are joined. Take the jumper off first."
+    }
+  ],
+  "codeExample": "const int FWD = 2;    // IN1\nconst int BACK = 3;   // IN2\nconst int SPEED = 5;  // ENA (a PWM pin)\n\nvoid setup() {\n  pinMode(FWD, OUTPUT);\n  pinMode(BACK, OUTPUT);\n  pinMode(SPEED, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(FWD, HIGH);   // forward...\n  digitalWrite(BACK, LOW);\n  analogWrite(SPEED, 200);   // ...quite fast (0 to 255)\n  delay(2000);\n  analogWrite(SPEED, 0);     // stop\n  delay(1000);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

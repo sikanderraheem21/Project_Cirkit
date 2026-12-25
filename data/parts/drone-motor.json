@@ -1,0 +1,51 @@
+{
+  "slug": "drone-motor",
+  "name": {
+    "en": "Drone motor with propeller",
+    "ur": "ڈرون موٹر اور پنکھا"
+  },
+  "category": "motors",
+  "level": "advanced",
+  "job": {
+    "en": "Spins a propeller to push air down. Four of them lift a drone.",
+    "ur": "پنکھا گھما کر ہوا نیچے دھکیلتی ہے۔ چار موٹریں ڈرون کو اٹھاتی ہیں۔"
+  },
+  "description": {
+    "en": "A tiny, very fast motor with a propeller on it. The faster it spins, the harder it pushes air down and the more it lifts. A drone flies by changing the speed of its four motors a little, many times a second. It takes far more current than an Uno pin can give, so each motor gets a transistor switch. In Cirkit the drone flies on the screen only: real propellers can cut, so a real one needs a teacher."
+  },
+  "image": "/parts/drone-motor.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red wire. Goes to the switch board's + terminal for this motor."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black wire. Goes to the same channel's − terminal."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "dc-motor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Wiring it straight to an Uno pin. A pin is far too weak. Use a transistor switch."
+    },
+    {
+      "en": "Putting a motor on the wrong corner. The program then speeds up the wrong side and the drone tips over."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

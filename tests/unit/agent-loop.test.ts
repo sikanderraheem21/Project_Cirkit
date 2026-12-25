@@ -3,9 +3,15 @@ import type { Netlist } from "@/lib/netlist/schema";
 import { getStarterProject } from "@/lib/projects";
 import type { AgentRunner } from "@/lib/agents/live";
 import { checkPlan, runLiveStage } from "@/lib/agents/live";
-import { DEMO_RUNS, runStage } from "@/lib/agents/orchestrator";
+import { DEMO_RUNS, DRONE_RUNS, runStage, SUMO_RUNS } from "@/lib/agents/orchestrator";
 import type { AgentEvent, Plan, RunRequest, RunStage } from "@/lib/agents/run-schema";
 import { applyChange } from "@/lib/agents/tools";
+import { DRONE_BUILD, SUMO_BUILD } from "@/lib/arena/builds";
+import droneSketch from "@/data/sketches/arena-drone-v2.json";
+import sumoSketch from "@/data/sketches/arena-sumo-v3.json";
+import { DRONE_KIT, droneWiring, SUMO_KIT, sumoWiring } from "@/lib/arena/wiring";
+import { getPart } from "@/lib/parts";
+import { layoutFor } from "@/lib/canvas/layout";
 
 const project = getStarterProject("thirsty-plant-alarm")!;
 const empty = (): Netlist => ({ board: "arduino-uno", components: [], wires: [] });
@@ -127,7 +133,7 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
 
   it("says so when the idea is not the demo project, and refuses other projects' stages", async () => {
     const { state, run } = lab();
-    state.idea = "a robot that dances";
+    state.idea = "a clock that talks";
     const plan = await run("plan");
     expect(plan[0]).toMatchObject({ type: "say", text: DEMO_RUNS.en.notThisIdea });
 
@@ -176,6 +182,101 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
   });
 });
 
+describe("sumo robot build (assembled in the lab, tested in the ring)", () => {
+  it("builds the robot part by part, with the left motor's wires swapped until the fix", async () => {
+    const { state, run } = lab();
+    state.idea = "a sumo robot that pushes other robots out of a ring";
+
+    const plan = await run("plan");
+    expect(state.plan?.basedOn).toBe(SUMO_BUILD);
+    expect(plan.some((e) => e.type === "say" && e.text === DEMO_RUNS.en.notThisIdea)).toBe(false);
+    expect(choiceOf(plan)).toEqual({ type: "choice", id: "approvePlan", recommended: "build" });
+
+    expect(last(await run("parts"))).toMatchObject({ type: "done", next: "design" });
+    expect(state.netlist.components.map((c) => c.id)).toEqual([
+      "driver",
+      "leftmotor",
+      "rightmotor",
+      "battery",
+      "eyes",
+      "leftline",
+      "rightline",
+    ]);
+    expect(last(await run("design"))).toMatchObject({ type: "done", next: "test" });
+    expect(state.netlist.wires).toHaveLength(24);
+    expect(state.code).toBe(sumoSketch.code);
+    // The mistake the ring shows: forward and backward are the wrong way round on the left wheel.
+    expect(sumoWiring(state.netlist).left).toEqual({ speed: "D5", fwd: "D3", back: "D2" });
+
+    // The ring is in the lab, so the server refuses to "pass" a robot on pins it never checks.
+    expect(await run("test")).toEqual([
+      { type: "error", reason: "invalid" },
+      { type: "done", next: null, attempt: 0 },
+    ]);
+
+    expect(last(await run("fix"))).toEqual({ type: "done", next: "test", attempt: 1 });
+    expect(sumoWiring(state.netlist)).toEqual(SUMO_KIT);
+    // Nothing left to fix: the recorded fix is not replayed onto a circuit without the mistake.
+    expect((await run("fix"))[0]).toEqual({ type: "error", reason: "demoOnly" });
+  });
+
+  it("builds the drone part by part, with one motor on the wrong pin until the fix", async () => {
+    const { state, run } = lab();
+    state.idea = "a drone that takes off and stays steady in the air";
+
+    await run("plan");
+    expect(state.plan?.basedOn).toBe(DRONE_BUILD);
+    expect(last(await run("parts"))).toMatchObject({ type: "done", next: "design" });
+    expect(state.netlist.components).toHaveLength(10);
+    expect(last(await run("design"))).toMatchObject({ type: "done", next: "test" });
+    expect(state.netlist.wires).toHaveLength(31);
+    expect(state.code).toBe(droneSketch.code);
+    // The mistake the test flight shows: the program drives pin 11, the wire is on pin 12.
+    expect(droneWiring(state.netlist).motors[3]).toBe("D12");
+
+    expect((await run("test"))[0]).toEqual({ type: "error", reason: "invalid" });
+    expect(last(await run("fix"))).toEqual({ type: "done", next: "test", attempt: 1 });
+    expect(droneWiring(state.netlist)).toEqual(DRONE_KIT);
+    expect((await run("fix"))[0]).toEqual({ type: "error", reason: "demoOnly" });
+  });
+
+  it("answers a drone idea in Urdu too", async () => {
+    const { state, run } = lab("ur");
+    state.idea = "ایک ڈرون جو اڑے";
+    await run("plan");
+    expect(state.plan?.basedOn).toBe(DRONE_BUILD);
+  });
+
+  it("answers a robot idea in Urdu too", async () => {
+    const { state, run } = lab("ur");
+    state.idea = "ایک سومو روبوٹ";
+    await run("plan");
+    expect(state.plan?.basedOn).toBe(SUMO_BUILD);
+  });
+
+  it("uses only verified parts that can be placed, the same way in both languages", () => {
+    const changes = (locale: "en" | "ur") =>
+      (["parts", "design", "fix", "guide"] as const).flatMap((stage) =>
+        [SUMO_RUNS, DRONE_RUNS].flatMap((runs) =>
+          runs[locale].stages[stage].flatMap((e) => (e.type === "lab" ? [e.change] : [])),
+        ),
+      );
+    expect(changes("ur")).toEqual(changes("en"));
+    for (const change of changes("en")) {
+      if (change.op !== "addPart") continue;
+      expect(getPart(change.component.part), change.component.part).toBeDefined();
+      expect(layoutFor(change.component.part), change.component.part).toBeDefined();
+    }
+    // Not a starter project (it has no pin tests), so the plan is checked here: verified parts only.
+    for (const run of [...Object.values(SUMO_RUNS), ...Object.values(DRONE_RUNS)]) {
+      const planEvent = run.stages.plan.find((e) => e.type === "plan");
+      const parts = planEvent?.type === "plan" ? planEvent.plan.parts : [];
+      expect(parts.length).toBeGreaterThan(0);
+      for (const p of parts) expect(getPart(p.part), p.part).toBeDefined();
+    }
+  });
+});
+
 describe("recorded runs", () => {
   it("use the project's own tests, code and part positions", () => {
     for (const run of Object.values(DEMO_RUNS)) {
@@ -196,7 +297,8 @@ describe("recorded runs", () => {
   });
 
   it("keep Latin text inside bidi isolates in Urdu", () => {
-    const texts = Object.values(DEMO_RUNS.ur.stages)
+    const texts = [DEMO_RUNS, SUMO_RUNS, DRONE_RUNS]
+      .flatMap((runs) => Object.values(runs.ur.stages))
       .flat()
       .flatMap((e) =>
         e.type === "say"

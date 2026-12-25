@@ -1,0 +1,13 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: small drone motor with its propeller, seen from above -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 78">
+  <circle cx="35" cy="33" r="32" fill="#9fb4c7" fill-opacity=".16" stroke="#9fb4c7" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- two blades -->
+  <path d="M35 33C22 24 10 22 4 27c6 7 18 9 31 6z" fill="#e9552f"/>
+  <path d="M35 33c13 9 25 11 31 6-6-7-18-9-31-6z" fill="#e9552f"/>
+  <!-- motor can and shaft -->
+  <circle cx="35" cy="33" r="9" fill="#b9bcbf" stroke="#6d7276" stroke-width="1.2"/>
+  <circle cx="35" cy="33" r="3" fill="#2c2f31"/>
+  <!-- leads: red is +, black is − -->
+  <rect x="27.5" y="41" width="3" height="37" rx="1.5" fill="#d8392c"/>
+  <rect x="39.5" y="41" width="3" height="37" rx="1.5" fill="#1b1d1f"/>
+</svg>

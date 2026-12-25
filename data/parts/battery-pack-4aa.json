@@ -1,0 +1,51 @@
+{
+  "slug": "battery-pack-4aa",
+  "name": {
+    "en": "Battery pack (4 × AA, 6 V)",
+    "ur": "بیٹری پیک (4 × AA، 6 V)"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Power for motors: four AA cells in a holder give 6 V.",
+    "ur": "موٹروں کے لیے بجلی: ہولڈر میں چار AA سیل 6 V دیتے ہیں۔"
+  },
+  "description": {
+    "en": "Four ordinary AA cells in a row. Each gives 1.5 V, so together they give 6 V (a little more when new, less as they run down). Motors take their power from a pack like this, through a motor driver, because the Uno cannot give enough. It is low voltage, so it is safe to touch, but never join its red and black wires together: the cells get hot."
+  },
+  "image": "/parts/battery-pack-4aa.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red wire: 6 V. Goes to the motor driver's 12V terminal."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black wire. Goes to the motor driver's GND."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "battery",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Letting the red and black wires touch. That is a short circuit: the cells get hot and go flat."
+    },
+    {
+      "en": "Wiring the red wire to the Uno's 5V pin. 6 V is too much for that pin. It goes to the motor driver."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}
