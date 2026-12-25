@@ -39,6 +39,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `brand-exports/`                | Offline print, raster and motion exports.                                                     |
 | `public/parts/`                 | Part drawings (static SVG).                                                                   |
 | `public/landing/`               | The two character drawings on Home (Sara and Hina, from the demo film).                       |
+| `public/marketplace/`           | The three example pictures the Marketplace shows while nothing is shared (3D drawings).       |
 | `prisma/`                       | Database schema, migrations and seed.                                                         |
 | `services/compiler/`            | The arduino-cli compile service. Plain Node, runs on its own.                                 |
 | `scripts/`                      | One-off build scripts (part images, hex fixtures).                                            |

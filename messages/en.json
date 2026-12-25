@@ -575,7 +575,26 @@
       "count": "{count, plural, one {# part shared} other {# parts shared}}",
       "added": "Added {time}",
       "empty": "No parts shared yet.",
-      "emptyHint": "Be the first! An old charger, motor or LED can help another student build something."
+      "emptyHint": "Be the first! An old charger, motor or LED can help another student build something.",
+      "examplesIntro": "Here are three examples, so you can see what a shared part looks like.",
+      "example": "Example",
+      "examples": {
+        "servo": {
+          "name": "Small servo motor",
+          "description": "I took it out of an old toy car. It still turns well. Good for a moving arm or a small gate.",
+          "area": "Lahore"
+        },
+        "sensor": {
+          "name": "Distance sensor",
+          "description": "Left over from a school project. It tells you how far away things are.",
+          "area": "Multan"
+        },
+        "buzzer": {
+          "name": "Buzzer",
+          "description": "It still beeps loudly. I have two, so one can go to someone who needs it.",
+          "area": "Peshawar"
+        }
+      }
     },
     "form": {
       "title": "Add a part",
