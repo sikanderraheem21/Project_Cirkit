@@ -366,3 +366,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
+- Shumail-Hassan · Circuit diagram view in the lab (the 2D / 3D / Diagram switch in
+  `components/workspace/workspace.tsx`, `components/workspace/circuit-diagram.tsx`, `lib/schematic/`) · since 2026-12-26
