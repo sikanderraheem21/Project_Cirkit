@@ -91,8 +91,11 @@ export type LabOptions = {
   labelClass: string;
   activeLabelClass: string;
   pinTagClass: string;
-  /** The buddy's speech bubble. */
+  /** The buddy's speech bubble: where it sits, and the card inside it (the part that is seen). */
   bubbleClass: string;
+  bubbleCardClass: string;
+  /** The buddy has arrived and its hello is in the bubble: time to say it aloud. */
+  onHello(): void;
   /** A tap on the buddy. */
   onBuddy(): void;
   /** A tap on a part, a wire or the empty desk. */
@@ -250,6 +253,8 @@ export class LabScene {
   private pointer: { x: number; y: number } | null = null;
   private press: Press | null = null;
   private size = { w: 1, h: 1 };
+  /** How much of each edge is under the lab's floating panels, in CSS pixels. */
+  private inset = { l: 0, r: 0, t: 0, b: 0 };
   private built = false;
   private buildToken = 0;
   /** True until the student moves the camera: the view then keeps fitting the circuit. */
@@ -273,6 +278,7 @@ export class LabScene {
   private assembly: Assembly;
   /** What the buddy is saying, in a bubble over its head, and when the bubble goes. */
   private bubble: HTMLSpanElement;
+  private bubbleCard: HTMLSpanElement;
   private bubbleText: HTMLSpanElement;
   private bubbleOn = false;
   private bubbleTimer = 0;
@@ -335,11 +341,16 @@ export class LabScene {
     this.bubble = document.createElement("span");
     this.bubble.className = opts.bubbleClass;
     this.bubble.style.visibility = "hidden";
-    // The words choose their own direction (Urdu runs right to left); the bubble itself is
-    // placed from the left like every label here, so the words sit in a span of their own.
+    // Three spans. The outer one is only a place (this code moves it every frame). The card is
+    // what is seen: it leans back a little and turns to the middle of the picture, so it looks
+    // like a thing in the room. The words choose their own direction (Urdu runs right to left),
+    // so they sit in a span of their own and the card's tail stays where it is put.
+    this.bubbleCard = document.createElement("span");
+    this.bubbleCard.className = opts.bubbleCardClass;
     this.bubbleText = document.createElement("span");
     this.bubbleText.dir = "auto";
-    this.bubble.append(this.bubbleText);
+    this.bubbleCard.append(this.bubbleText);
+    this.bubble.append(this.bubbleCard);
     labelLayer.append(this.bubble);
 
     this.tag = document.createElement("span");
@@ -368,11 +379,34 @@ export class LabScene {
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
     this.pipeline.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.shiftPicture();
     // Not in the middle of a wire or a drag: the pins must stay where the student is aiming.
     if (this.built && this.auto && !this.flight && !this.pending && !this.press) this.refit(0);
     this.requestRender();
+  }
+
+  /**
+   * The lab's panels float over the edges of the view. Tell the scene how much they cover, and
+   * the circuit is framed in the part that is left.
+   */
+  setInsets(l: number, r: number, t: number, b: number) {
+    const now = this.inset;
+    if (now.l === l && now.r === r && now.t === t && now.b === b) return;
+    this.inset = { l, r, t, b };
+    this.shiftPicture();
+    if (this.built && this.auto && !this.pending && !this.press) this.refit(350);
+    this.requestRender();
+  }
+
+  /**
+   * Moves the picture so that the middle of the scene sits in the middle of the free part.
+   * three.js 0.187.0 source, read 2026-12-26: `PerspectiveCamera.setViewOffset(fullWidth,
+   * fullHeight, x, y, width, height)` renders the part of a larger picture that starts at
+   * (x, y); with the full size equal to the canvas, that moves everything left by x and up by y.
+   */
+  private shiftPicture() {
+    const { l, r, t, b } = this.inset;
+    this.pipeline.setShift((r - l) / 2, (b - t) / 2);
   }
 
   /** Show this circuit. Part drawings load first, so the scene appears complete. */
@@ -456,7 +490,10 @@ export class LabScene {
       this.buddy.enter();
       if (this.greeting) this.buddy.react("wave", now + 450);
     }
-    if (this.greeting) this.say(this.greeting, 5200);
+    if (this.greeting) {
+      this.say(this.greeting, 5200);
+      this.opts.onHello();
+    }
     this.greeting = "";
   }
 
@@ -466,6 +503,12 @@ export class LabScene {
     this.bubbleText.textContent = text;
     this.bubbleOn = text !== "";
     if (!this.bubbleOn) this.bubble.style.visibility = "hidden";
+    else {
+      // A new line pops out of the buddy again: start the card's animation from the beginning.
+      this.bubbleCard.style.animation = "none";
+      void this.bubbleCard.offsetWidth;
+      this.bubbleCard.style.animation = "";
+    }
     const wait = () => {
       this.bubbleTimer = window.setTimeout(() => {
         if (this.talking && !this.disposed) return wait();
@@ -1172,7 +1215,14 @@ export class LabScene {
   private framed(theta: number, phi: number): View {
     const s = new Spherical(1200, phi, theta);
     const keep = { position: this.camera.position.clone(), turn: this.camera.quaternion.clone() };
-    // Move back or forward until the furthest corner sits just inside the picture.
+    // The free part of the picture, in the camera's own units (-1 to 1 across the canvas).
+    const { w, h } = this.size;
+    const { l, r, t, b } = this.inset;
+    const midX = (l - r) / w;
+    const midY = (b - t) / h;
+    const halfX = Math.max(0.2, 1 - (l + r) / w);
+    const halfY = Math.max(0.2, 1 - (t + b) / h);
+    // Move back or forward until the furthest corner sits just inside it.
     for (let i = 0; i < 5; i++) {
       this.camera.position.setFromSpherical(s).add(this.centre);
       this.camera.lookAt(this.centre);
@@ -1180,7 +1230,7 @@ export class LabScene {
       let reach = 0.05;
       for (const corner of this.corners) {
         const p = corner.clone().project(this.camera);
-        reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
+        reach = Math.max(reach, Math.abs(p.x - midX) / halfX, Math.abs(p.y - midY) / halfY);
       }
       s.radius *= reach / 0.9;
     }
@@ -1370,11 +1420,16 @@ export class LabScene {
       const bw = this.bubble.offsetWidth / 2 + 6;
       const bh = this.bubble.offsetHeight + 6;
       const over = ((at.x + 1) / 2) * this.size.w;
-      const x = clamp(over, bw, Math.max(bw, this.size.w - bw));
-      const y = clamp(((1 - at.y) / 2) * this.size.h, bh, Math.max(bh, this.size.h));
+      // Inside the part of the picture the lab's floating panels leave free, so none hides it.
+      const { l, r, t } = this.inset;
+      const x = clamp(over, l + bw, Math.max(l + bw, this.size.w - r - bw));
+      const y = clamp(((1 - at.y) / 2) * this.size.h, t + bh, Math.max(t + bh, this.size.h));
       // Pushed in from an edge, its tail still points at the buddy.
       const tail = clamp(50 + ((over - x) / (this.bubble.offsetWidth || 1)) * 100, 12, 88);
       this.bubble.style.setProperty("--tail", `${tail.toFixed(1)}%`);
+      // The card turns to face the middle of the picture: more, the further out the buddy is.
+      const turn = clamp((((l + this.size.w - r) / 2 - x) / (this.size.w || 1)) * 36, -14, 14);
+      this.bubble.style.setProperty("--turn", `${turn.toFixed(1)}deg`);
       this.bubble.style.visibility = "visible";
       this.bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }

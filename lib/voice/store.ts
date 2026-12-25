@@ -5,22 +5,20 @@ import { create } from "zustand";
 
 type Voice = {
   talking: boolean;
-  /** The microphone is open (it stays open between sentences). */
-  on: boolean;
-  /** The student is speaking right now, and the words heard so far. */
+  /** The student is speaking right now. */
   listening: boolean;
-  heard: string;
   /** The helper's newest answer to something the student said; `n` counts them. */
   line: { text: string; n: number } | null;
   /** Counts taps on the buddy: the microphone card starts or stops listening on each. */
   taps: number;
+  /** The helper reads its lines aloud (the speaker button on the voice bar turns it off). */
+  loud: boolean;
 };
 
 export const useVoice = create<Voice>(() => ({
   talking: false,
-  on: false,
   listening: false,
-  heard: "",
   line: null,
   taps: 0,
+  loud: true,
 }));

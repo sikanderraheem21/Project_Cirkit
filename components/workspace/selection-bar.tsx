@@ -12,7 +12,7 @@ import type { WorkspacePart } from "@/lib/workspace/types";
 const COLORS: WireColor[] = ["signal", "power", "data", "analog", "ground"];
 
 const barButton =
-  "inline-flex min-h-11 items-center gap-2 rounded-input border border-ws-line bg-ws-panel-2 px-3 text-sm text-ws-text hover:bg-ws-line";
+  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-input border border-ws-line bg-ws-panel-2 px-3 text-sm whitespace-nowrap text-ws-text hover:bg-ws-line";
 
 /** Actions for what is selected on the canvas, the wire being drawn, or the Connect form. */
 export function SelectionBar({
@@ -117,8 +117,8 @@ export function SelectionBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <p className="text-sm text-ws-muted">
+    <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:gap-3">
+      <p className="text-sm text-ws-muted lg:sr-only xl:not-sr-only xl:text-xs xl:leading-snug">
         {hint ?? (
           <>
             {t("canvas.hint")} <span className="sr-only">{t("canvas.keyboardHint")}</span>

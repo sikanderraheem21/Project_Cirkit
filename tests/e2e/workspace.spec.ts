@@ -43,6 +43,14 @@ async function countBeeps(page: Page) {
   return () => page.evaluate(() => (window as unknown as { beeps: number }).beeps);
 }
 
+/** On a wide screen the checks are behind the badge at the foot of the parts rail. */
+async function openChecks(page: Page) {
+  const badge = page.getByTestId("health-badge");
+  if ((await badge.isVisible()) && (await badge.getAttribute("aria-expanded")) === "false") {
+    await badge.click();
+  }
+}
+
 const ledOn = (page: Page) => page.locator('[data-led-on="led1"]');
 const serial = (page: Page) => page.getByTestId("serial-output");
 
@@ -91,6 +99,7 @@ test.describe("workspace", () => {
     if (await page.getByRole("tab", { name: "Parts" }).isVisible()) {
       await page.getByRole("tab", { name: "Parts" }).click();
     }
+    await openChecks(page);
     await expect(page.getByText("soil1 (Soil moisture sensor) has no power.")).toBeVisible();
     if (await page.getByRole("tab", { name: "Circuit" }).isVisible()) {
       await page.getByRole("tab", { name: "Circuit" }).click();
@@ -110,7 +119,9 @@ test.describe("workspace", () => {
     if (await page.getByRole("tab", { name: "Parts" }).isVisible()) {
       await page.getByRole("tab", { name: "Parts" }).click();
     }
+    // Not safe to build: on a wide screen the checks open by themselves.
     const safety = page.locator("[data-safety]");
+    await expect(safety).toBeVisible();
     await expect(safety).toHaveAttribute("data-safety", "block");
     await expect(safety).toContainText("Not safe to build yet");
     await expect(safety).toContainText("led1 (Red LED) has no resistor");
@@ -176,6 +187,40 @@ test.describe("workspace", () => {
     await page.goto(`/ur/workspace/${SLUG}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("button", { name: "سمیولیشن چلائیں" })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("wide screens: the side sheet can be put away and brought back", async ({ page }) => {
+    await page.goto(`/en/workspace/${SLUG}`);
+    await expect(page.getByRole("button", { name: "Run simulation" })).toBeVisible();
+    const away = page.getByRole("button", { name: "Put the panel away" });
+    test.skip(!(await away.isVisible()), "phones show one view at a time instead");
+    await expect(page.locator("[data-testid=code-editor] .cm-content")).toBeVisible();
+    await away.click();
+    await expect(page.locator("[data-testid=code-editor] .cm-content")).toBeHidden();
+    // Either tab brings it back, on that tab.
+    await page.getByRole("tab", { name: "AI helper", exact: true }).click();
+    await expect(page.getByTestId("ai-panel")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Put the panel away" })).toBeVisible();
+  });
+
+  test("the voice pill waits at the bottom of the lab and fits the screen", async ({ page }) => {
+    await page.goto(`/en/workspace/${SLUG}`);
+    await expect(page.getByRole("button", { name: "Run simulation" })).toBeVisible();
+    // Only a browser that can listen shows it.
+    const canListen = await page.evaluate(
+      () => "SpeechRecognition" in window || "webkitSpeechRecognition" in window,
+    );
+    test.skip(!canListen, "this browser has no speech recognition");
+    const pill = page.getByRole("button", { name: "Talk to me" });
+    await expect(pill).toBeVisible();
+    const box = (await pill.boundingBox())!;
+    const height = page.viewportSize()!.height;
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(box.y).toBeGreaterThan(height - 120);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -426,7 +471,7 @@ test.describe("AI helper", () => {
     await open(page);
     // Phone: the AI helper tab. Wide screens: the Code | AI helper switch (also tabs).
     await showTab(page, "AI helper");
-    await expect(page.getByText("The AI builds in a new project")).toBeVisible();
+    await expect(page.getByText("The circuit you have here stays as it is.")).toBeVisible();
     await page.getByLabel("What do you want to build?").fill("a night light");
     await page.getByRole("button", { name: "Start a new project with the AI" }).click();
     await page.waitForURL(/\/en\/workspace\/new\?idea=a%20night%20light/);

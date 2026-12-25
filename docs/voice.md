@@ -4,8 +4,13 @@ Built on 2026-12-25, on `main` since 2026-12-26.
 
 ## What it does
 
-The lab's AI helper tab has a microphone. One tap opens it and it stays open, sentence after
-sentence, until it is tapped again: the student just talks.
+A small "Talk to me" pill sits at the bottom of the lab, whichever tab is open. One tap opens it
+into a bar and the microphone stays open, sentence after sentence, until the bar is closed: the
+student just talks. The bar shows a moving sound wave (lime while it listens, quicker while words
+come in, blue while the helper talks), the words as they are heard, and the helper's answer. It
+has a button for the helper's voice and one to close it. Until the first sentence it also shows
+two things to try. The AI helper tab keeps one line, until the microphone is first used: where
+the voice goes.
 
 - **Commands change the bench at once.** "Add a red LED", "connect pin 13 to the LED", "connect the
   LED to ground", "remove the buzzer", "run", "stop", "undo". The part or wire appears as the
@@ -15,7 +20,7 @@ sentence, until it is tapped again: the student just talks.
   "Yes" picks the recommended choice.
 - **Other talk is left alone.** The microphone is open, so a sentence that is not a command and
   does not ask for anything ("so, as you can see…", a stray "okay") changes nothing and gets no
-  answer. The card still shows what was heard.
+  answer. The bar still shows what was heard.
 - **It does not hear itself.** Listening stops while the helper talks and starts again 0.3 s
   after it has finished. A sentence said over the helper's voice is lost.
 - **The helper talks back.** Its answers are read aloud, and so are its own lines while it builds
@@ -26,21 +31,23 @@ sentence, until it is tapped again: the student just talks.
 
 In the 3D lab the helper has a body, the robot buddy ([lab-3d.md](lab-3d.md)): it does what was
 said in front of the student, shows the answer in a speech bubble, and a tap on it is a tap on
-the microphone. While the microphone is open the 3D view shows a small caption with the words as
-they are heard.
+the microphone. When it arrives it says its hello aloud as well as in the bubble (not if the
+speaker button is off, and not in Urdu on a device with no Urdu voice). If the student has not
+touched the page yet, the hello waits for the first tap or key and the bubble shows again with
+it.
 
 ## Where the code is
 
-| What                                 | Where                                            |
-| ------------------------------------ | ------------------------------------------------ |
-| Sentence to command (pure, no AI)    | `lib/voice/commands.ts`                          |
-| The browser's listening and speaking | `lib/voice/speech.ts`                            |
-| Talking or listening, right now      | `lib/voice/store.ts`                             |
-| The microphone card                  | `components/voice/voice-control.tsx`             |
-| The robot that shows it in 3D        | `lib/canvas3d/buddy.ts` ([lab-3d.md](lab-3d.md)) |
-| Where it is shown                    | `components/agents/ai-panel.tsx`                 |
-| Strings                              | `voice` in `messages/en.json`, `ur.json`         |
-| Tests                                | `tests/unit/voice.test.ts`                       |
+| What                                  | Where                                            |
+| ------------------------------------- | ------------------------------------------------ |
+| Sentence to command (pure, no AI)     | `lib/voice/commands.ts`                          |
+| The browser's listening and speaking  | `lib/voice/speech.ts`                            |
+| Talking or listening, right now       | `lib/voice/store.ts`                             |
+| The voice bar and the note in the tab | `components/voice/voice-control.tsx`             |
+| The robot that shows it in 3D         | `lib/canvas3d/buddy.ts` ([lab-3d.md](lab-3d.md)) |
+| Where it is shown                     | `components/agents/ai-panel.tsx`                 |
+| Strings                               | `voice` in `messages/en.json`, `ur.json`         |
+| Tests                                 | `tests/unit/voice.test.ts`                       |
 
 No new dependency, no key, no call to our server. It loads with the AI tab, so it adds nothing to
 first-load JavaScript.
@@ -73,9 +80,17 @@ MDN, read on 2026-12-25. Each line is something the code relies on.
   and in Chrome is empty until `voiceschanged`. An utterance fires `end` and `error`. Baseline,
   widely available since September 2018. Defaults for `rate` and `volume` were not read, so
   neither is set.
-- **Not stated on the pages read**: whether a secure page or a tap is required (so also whether
-  a new session may start without a tap), and which languages work. Urdu is not mentioned
-  anywhere.
+- **Speaking before a tap** (read 2026-12-26): "SpeechSynthesis: speak()" does not say whether a
+  tap is needed first. "SpeechSynthesisErrorEvent: error" lists `not-allowed`: "The operation's
+  start was not allowed." So the buddy's hello does not rely on it: it is said at once only when
+  `navigator.userActivation.hasBeenActive` is true ("the current window has sticky user
+  activation"; Baseline, widely available since November 2023), and otherwise waits for the
+  first event that gives activation: `keydown` (not Esc), `mousedown`, `pointerdown` from a
+  mouse, `pointerup` from a finger or pen, `touchend` ("User activation"). That page's lists of
+  features that need activation do not name speech, and say they are not complete.
+- **Not stated on the pages read**: whether a secure page or a tap is required for listening (so
+  also whether a new session may start without a tap), and which languages work. Urdu is not
+  mentioned anywhere.
 
 ## Known limits
 
@@ -87,12 +102,16 @@ MDN, read on 2026-12-25. Each line is something the code relies on.
 - Urdu: whether the browser recognises Urdu, and whether the device has an Urdu voice, is not
   known. With no Urdu voice the helper answers in writing and says so. The Urdu strings and
   sentence shapes were written by the build session, not read by a native speaker.
-- The browser may send the sound to its maker's speech service. The card says so before the
-  first tap. Nothing is recorded or kept by Cirkit.
+- The browser may send the sound to its maker's speech service. The AI helper tab says so
+  before the first tap, and the bar says it again when it first opens. With the side sheet put
+  away or the Code tab open, the student first reads it in the bar, as the microphone opens.
+  Nothing is recorded or kept by Cirkit.
 - An open microphone hears the whole room. Commands said by anyone near it are done ("run",
   "stop", "add a buzzer"). Only ideas need an asking word.
 - Without headphones the helper's voice would reach the microphone, which is why listening
   pauses while it talks. Nobody can interrupt it by voice; the speaker button silences it.
+- The sound wave is drawn, not measured: it shows listening or talking, not how loud the voice
+  is (`shortcut:` note in `voice-control.tsx`).
 - "Undo" by voice undoes changes made by voice. The AI's own changes keep their Undo button.
 - No Playwright test.
 
