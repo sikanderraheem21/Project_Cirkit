@@ -12,45 +12,45 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 
 ## What exists today
 
-| Folder                          | What goes in it                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `app/[locale]/`                 | Pages, one folder per screen. A page only loads data and composes components.                        |
-| `app/api/`                      | Route handlers, one folder per endpoint. Thin: parse, call `lib/`, reply.                            |
-| `components/ui/`                | Shared building blocks: button, chip, signature card, localized text.                                |
-| `components/layout/`            | Header, logo, language switch.                                                                       |
-| `components/<screen>/`          | Components used by one screen (`library/`, `workspace/`, `marketplace/` today).                      |
-| `components/agents/`            | The AI helper: idea box (Home and lab), the lab's AI tab, plan card, test results.                   |
-| `components/auth/`              | Sign-in form, the header's account area and sign-out button.                                         |
-| `components/mentor/`            | Mentor threads (lab and `/mentor`), Ask a mentor card, the project view, report and AI check.        |
-| `components/admin/`             | The admin page's action buttons.                                                                     |
-| `components/arena/`             | The arena (experiment branch): the 3D view, scoreboard, flight controls, AI helper, code.            |
-| `components/voice/`             | The lab's voice bar: talk to the AI helper and it talks back ([voice.md](voice.md)).                 |
-| `components/editor/`            | The CodeMirror code editor (loaded lazily) and its Arduino highlighting and suggestions.             |
-| `components/landing/`           | Home: the scroll story (hero, page thread, How it works demos, closing card) and its hooks.          |
-| `lib/<area>/`                   | Logic with no React. `schema.ts` holds the Zod schemas; the other files hold the work.               |
-| `lib/db.ts`                     | The Prisma client. Server only.                                                                      |
-| `i18n/`                         | next-intl setup: locales, routing, navigation helpers.                                               |
-| `lib/i18n/`                     | Helpers for content that carries its own English and Urdu text (parts, projects).                    |
-| `messages/`                     | Interface strings: `en.json` and `ur.json`, same keys in both.                                       |
-| `data/parts/`, `data/projects/` | The verified parts and starter projects. JSON is the source of truth.                                |
-| `data/sketches/`                | Starter sketches that are not a project (`blank.json` for a blank project).                          |
-| `data/builds/`                  | The sumo robot and the drone ready-wired, for `/projects` (experiment branch, [arena.md](arena.md)). |
-| `fixtures/hex/`                 | Precompiled reference programs, built by `pnpm hex:fixtures`.                                        |
-| `fixtures/demo/`                | Recorded AI replayed in demo mode: `explain/` (tutor), `agent-run/` (agent loop), en + ur.           |
-| `public/brand/`                 | Runtime artwork and icons. See [brand guidelines](brand.md).                                         |
-| `scripts/brand/`                | Canonical paths, renderer and approved motion reference.                                             |
-| `brand-exports/`                | Offline print, raster and motion exports.                                                            |
-| `public/parts/`                 | Part drawings (static SVG).                                                                          |
-| `public/landing/`               | The two character drawings on Home (Sara and Hina, from the demo film).                              |
-| `public/marketplace/`           | The three example pictures the Marketplace shows while nothing is shared (3D drawings).              |
-| `prisma/`                       | Database schema, migrations and seed.                                                                |
-| `services/compiler/`            | The arduino-cli compile service. Plain Node, runs on its own.                                        |
-| `scripts/`                      | One-off build scripts (part images, hex fixtures).                                                   |
-| `tests/unit/`                   | Vitest, one file per `lib/` area: `<area>.test.ts`.                                                  |
-| `tests/e2e/`                    | Playwright, one file per screen: `<screen>.spec.ts`.                                                 |
-| `docs/`                         | Scope, requirements, brief, brand guide and this map.                                                |
-| `presentation1/`                | The HackX Round 1 slides: one HTML file, its assets and a PDF copy. Not part of the app.             |
-| `.claude/skills/`               | Step-by-step routines for repeat work: `verify`, `new-screen`, `api-endpoint`, `finish-step`.        |
+| Folder                          | What goes in it                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `app/[locale]/`                 | Pages, one folder per screen. A page only loads data and composes components.                 |
+| `app/api/`                      | Route handlers, one folder per endpoint. Thin: parse, call `lib/`, reply.                     |
+| `components/ui/`                | Shared building blocks: button, chip, signature card, localized text.                         |
+| `components/layout/`            | Header, logo, language switch.                                                                |
+| `components/<screen>/`          | Components used by one screen (`library/`, `workspace/`, `marketplace/` today).               |
+| `components/agents/`            | The AI helper: idea box (Home and lab), the lab's AI tab, plan card, test results.            |
+| `components/auth/`              | Sign-in form, the header's account area and sign-out button.                                  |
+| `components/mentor/`            | Mentor threads (lab and `/mentor`), Ask a mentor card, the project view, report and AI check. |
+| `components/admin/`             | The admin page's action buttons.                                                              |
+| `components/arena/`             | The arena: the 3D view, scoreboard, flight controls, AI helper, code.                         |
+| `components/voice/`             | The lab's voice bar: talk to the AI helper and it talks back ([voice.md](voice.md)).          |
+| `components/editor/`            | The CodeMirror code editor (loaded lazily) and its Arduino highlighting and suggestions.      |
+| `components/landing/`           | Home: the scroll story (hero, page thread, How it works demos, closing card) and its hooks.   |
+| `lib/<area>/`                   | Logic with no React. `schema.ts` holds the Zod schemas; the other files hold the work.        |
+| `lib/db.ts`                     | The Prisma client. Server only.                                                               |
+| `i18n/`                         | next-intl setup: locales, routing, navigation helpers.                                        |
+| `lib/i18n/`                     | Helpers for content that carries its own English and Urdu text (parts, projects).             |
+| `messages/`                     | Interface strings: `en.json` and `ur.json`, same keys in both.                                |
+| `data/parts/`, `data/projects/` | The verified parts and starter projects. JSON is the source of truth.                         |
+| `data/sketches/`                | Starter sketches that are not a project (`blank.json` for a blank project).                   |
+| `data/builds/`                  | The sumo robot and the drone ready-wired, for `/projects` ([arena.md](arena.md)).             |
+| `fixtures/hex/`                 | Precompiled reference programs, built by `pnpm hex:fixtures`.                                 |
+| `fixtures/demo/`                | Recorded AI replayed in demo mode: `explain/` (tutor), `agent-run/` (agent loop), en + ur.    |
+| `public/brand/`                 | Runtime artwork and icons. See [brand guidelines](brand.md).                                  |
+| `scripts/brand/`                | Canonical paths, renderer and approved motion reference.                                      |
+| `brand-exports/`                | Offline print, raster and motion exports.                                                     |
+| `public/parts/`                 | Part drawings (static SVG).                                                                   |
+| `public/landing/`               | The two character drawings on Home (Sara and Hina, from the demo film).                       |
+| `public/marketplace/`           | The three example pictures the Marketplace shows while nothing is shared (3D drawings).       |
+| `prisma/`                       | Database schema, migrations and seed.                                                         |
+| `services/compiler/`            | The arduino-cli compile service. Plain Node, runs on its own.                                 |
+| `scripts/`                      | One-off build scripts (part images, hex fixtures).                                            |
+| `tests/unit/`                   | Vitest, one file per `lib/` area: `<area>.test.ts`.                                           |
+| `tests/e2e/`                    | Playwright, one file per screen: `<screen>.spec.ts`.                                          |
+| `docs/`                         | Scope, requirements, brief, brand guide and this map.                                         |
+| `presentation1/`                | The HackX Round 1 slides: one HTML file, its assets and a PDF copy. Not part of the app.      |
+| `.claude/skills/`               | Step-by-step routines for repeat work: `verify`, `new-screen`, `api-endpoint`, `finish-step`. |
 
 M6 added `sign-in/` and `volunteer/` under `app/[locale]/`, `app/api/auth/` and `components/auth/`.
 M7 added `mentor/` (verified mentors answer), `admin/` (ID checks and reports) and the ID photo step on
@@ -69,7 +69,7 @@ volunteer ID checks, reports), `marketplace` and `moderation` (contact redaction
 
 `lib/canvas/layouts.json` is generated by `node scripts/build-part-layouts.mjs` (part sizes and pin positions).
 
-`lib/arena` (experiment branch, see [arena.md](arena.md)) holds the sumo ring and the drone: the two
+`lib/arena` (see [arena.md](arena.md)) holds the sumo ring and the drone: the two
 toy physics worlds, the runner that steps a simulated Uno and a world together, its Web Worker, the
 recorded helper's verdicts and the page's store. `wiring.ts` reads a robot's or drone's wiring from
 the lab's circuit, and `builds.ts` judges the lab's ring and flight tests; the arena panel the lab

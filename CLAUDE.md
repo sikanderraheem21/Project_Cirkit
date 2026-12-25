@@ -259,7 +259,8 @@ M6 sign-in for students and volunteers is done (teacher view, guardian consent, 
 the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`), and
 voice: a voice bar at the bottom of the lab (an open microphone) and a robot buddy that builds in 3D
 and says hello aloud (`docs/voice.md`). On a wide screen the bench fills the screen and the tools float
-over it (FR-3.6).
+over it (FR-3.6). Home's "Ready-made projects" opens three built projects: the plant alarm, a sumo
+robot and a drone, which run in a ring and in the air inside the lab (FR-3.7, `docs/arena.md`).
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -328,6 +329,10 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   screen and the tools float over it as glass panels (a parts rail, one sheet for the code and the AI
   helper, a sensor strip, the voice pill at the bottom). Phones keep the four tabs. Asked for and
   approved by a human. Details in `docs/lab-3d.md`.
+- 2026-12-26 · The arena (a sumo robot and a drone, built 2026-12-25 on `experiment/drone-sumo`) is on
+  `main`: a human said to ship it. Both are ready-made projects beside the Thirsty Plant Alarm
+  (`/projects`), and the AI can build each from an idea (recorded runs). The drone stays on the screen
+  only; the physics is a toy, for the demo. Details in `docs/arena.md`.
 
 ## Who is on what
 

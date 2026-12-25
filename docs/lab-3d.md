@@ -54,7 +54,9 @@ opens it straight in 3D.
   ([voice.md](voice.md)). Its mouth moves while a line is read aloud. The bubble is a thick card:
   it leans back, turns to the middle of the picture, pops out of its tail for each new line and
   stays clear of the floating panels (CSS on three spans, `BUBBLE` and `BUBBLE_CARD` in
-  `lab-3d.tsx`; the scene sets `--tail` and `--turn`). The hello is also said aloud.
+  `lab-3d.tsx`; the scene sets `--tail` and `--turn`). The hello is also said aloud. The Cirkit
+  mark is on the buddy's tummy: the brand's own file (`public/brand/mark/light.svg`) drawn on a
+  patch of the body in the shell's colour (`buddy.ts`), never redrawn.
 - While the circuit is tested it hovers over it and sweeps a line of light across it. When every
   test passes it spins, smiles and throws confetti; when one fails it hangs its head and shakes
   it. It waves when the student first sees it.

@@ -325,7 +325,7 @@ export class LabScene {
       ),
     );
     this.preview.visible = false;
-    this.buddy = new Buddy(this.kit);
+    this.buddy = new Buddy(this.kit, () => this.poke());
     this.fx = new Fx(this.kit);
     this.assembly = new Assembly(this.buddy, this.fx);
     this.scene.add(
@@ -491,7 +491,8 @@ export class LabScene {
       if (this.greeting) this.buddy.react("wave", now + 450);
     }
     if (this.greeting) {
-      this.say(this.greeting, 5200);
+      // Long enough to read when nothing is said aloud: longer for a project's explanation.
+      this.say(this.greeting, Math.min(14000, 3000 + this.greeting.length * 55));
       this.opts.onHello();
     }
     this.greeting = "";

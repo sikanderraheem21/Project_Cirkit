@@ -1103,6 +1103,11 @@
   },
   "voice": {
     "buddyHello": "Hi! I am your lab buddy. Tell me what to build, and I will put it together with you.",
+    "intro": {
+      "plant": "This is the Thirsty Plant Alarm. The sensor in the soil feels how wet it is. When the soil is dry, the light and the buzzer come on. Press Run simulation, then slide the soil to dry.",
+      "sumo": "This is the Sumo Robot. Two sensors watch for the white edge of the ring, and its eyes look for the other robot. Press Into the ring and watch it push.",
+      "drone": "This is the Drone. A sensor feels which way it leans, and four motors push it level again. Press Take off, then fly it with the sticks."
+    },
     "stop": "Stop listening",
     "listening": "Listening…",
     "open": "Talk to me",

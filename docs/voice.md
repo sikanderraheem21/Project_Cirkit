@@ -34,7 +34,12 @@ said in front of the student, shows the answer in a speech bubble, and a tap on 
 the microphone. When it arrives it says its hello aloud as well as in the bubble (not if the
 speaker button is off, and not in Urdu on a device with no Urdu voice). If the student has not
 touched the page yet, the hello waits for the first tap or key and the bubble shows again with
-it.
+it. In a ready-made project (the plant alarm, the sumo robot, the drone) the hello is a short
+explanation of that project and which button to press (`voice.intro.*`).
+
+The helper sounds like a robot: on a device that has one of the voices Zarvox, Trinoids or Fred
+(macOS does) it uses that; anywhere else it keeps the device's voice, lower (`pitch` 0.55) and a
+little slower (`rate` 0.92). Urdu keeps the Urdu voice, lowered the same way.
 
 ## Where the code is
 
@@ -88,6 +93,11 @@ MDN, read on 2026-12-25. Each line is something the code relies on.
   first event that gives activation: `keydown` (not Esc), `mousedown`, `pointerdown` from a
   mouse, `pointerup` from a finger or pen, `touchend` ("User activation"). That page's lists of
   features that need activation do not name speech, and say they are not complete.
+- **Voices, pitch and rate** (read 2026-12-26): a voice's `name` is "a human-readable name that
+  represents the voice"; `getVoices()` lists "all the available voices on the current device",
+  and which voices a device has is not stated. `pitch` is 0 to 2 and `rate` 0.1 to 10, both 1
+  when unset; "some speech synthesis engines or voices may constrain the minimum and maximum
+  rates further". The three robot voice names were seen on a Mac (`say -v '?'`), not in MDN.
 - **Not stated on the pages read**: whether a secure page or a tap is required for listening (so
   also whether a new session may start without a tap), and which languages work. Urdu is not
   mentioned anywhere.

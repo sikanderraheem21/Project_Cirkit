@@ -148,8 +148,26 @@ let talking = 0;
 // drop an utterance nobody holds before it fires `end`, and the microphone waits for that `end`.
 const saying = new Set<SpeechSynthesisUtterance>();
 
-function voiceFor(locale: VoiceLocale): SpeechSynthesisVoice | undefined {
-  return window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(locale));
+// The helper is a robot, so it sounds like one. MDN (read 2026-12-26): a voice's `name` is "a
+// human-readable name that represents the voice", and `getVoices()` lists "all the available
+// voices on the current device"; which voices a device has is not stated. So the names below are
+// only a wish: macOS has these three (seen on a Mac with `say -v '?'`, 2026-12-26), and a device
+// without them keeps its usual voice, spoken lower and a little slower. `pitch` goes from 0 to 2
+// and `rate` from 0.1 to 10, both 1 when unset; "some speech synthesis engines or voices may
+// constrain the minimum and maximum rates further".
+const ROBOT_VOICES = ["zarvox", "trinoids", "fred"];
+const ROBOT_PITCH = 0.55;
+const ROBOT_RATE = 0.92;
+
+function voiceFor(locale: VoiceLocale): { voice?: SpeechSynthesisVoice; robot: boolean } {
+  const voices = window.speechSynthesis
+    .getVoices()
+    .filter((v) => v.lang.toLowerCase().startsWith(locale));
+  for (const name of ROBOT_VOICES) {
+    const voice = voices.find((v) => v.name.toLowerCase().includes(name));
+    if (voice) return { voice, robot: true };
+  }
+  return { voice: voices[0], robot: false };
 }
 
 /** True while something queued by `speak` has not finished. */
@@ -161,12 +179,17 @@ export const isTalking = (): boolean => talking > 0;
  */
 export function speak(text: string, locale: VoiceLocale): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  const voice = voiceFor(locale);
+  const { voice, robot } = voiceFor(locale);
   if (locale === "ur" && !voice) return false;
   // Bidi isolates and backticks are for the eye, not the ear.
   const utterance = new SpeechSynthesisUtterance(text.replace(/[\u2066-\u2069`*_]/g, ""));
   utterance.lang = LANG[locale];
   if (voice) utterance.voice = voice;
+  // A robot voice already sounds like one; any other is made to.
+  if (!robot) {
+    utterance.pitch = ROBOT_PITCH;
+    utterance.rate = ROBOT_RATE;
+  }
   talking++;
   useVoice.setState({ talking: true });
   saying.add(utterance);

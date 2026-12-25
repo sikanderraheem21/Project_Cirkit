@@ -1,7 +1,8 @@
 # The arena: a sumo ring and a drone
 
-On the branch `experiment/drone-sumo` only (not on `main`). Built on 2026-12-25 after the
-presentation feedback "scale this". It is a demo: the front is complete, the physics is a toy.
+On `main` since 2026-12-26, when a human said to ship it (before that, on the branch
+`experiment/drone-sumo`). Built on 2026-12-25 after the presentation feedback "scale this". It
+is a demo: the front is complete, the physics is a toy.
 
 ## Built in the lab, part by part
 
@@ -47,8 +48,9 @@ place.
   entry in the database seed.
 - Checked on 2026-12-26 in headless Chrome at 1440 by 900 (pictures looked at, no page errors):
   the chooser; the robot opens with 7 parts and 24 wires and wins its match 2 to 0; the drone
-  opens with 10 parts and 31 wires, takes off and holds 50 cm level. Not run: the unit tests, the
-  browser tests, a phone, Urdu.
+  opens with 10 parts and 31 wires, takes off and holds 50 cm level; the buddy explains each of
+  the three projects aloud as 3D opens. Typecheck and lint pass and the 347 unit tests pass. Not
+  run: the browser tests, a production build, the lab on a phone or in Urdu.
 
 ## The practice pages
 

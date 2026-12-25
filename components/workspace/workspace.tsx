@@ -133,6 +133,12 @@ const VIEWS: View[] = ["circuit", "parts", "code", "help"];
 /** The right-hand column on wide screens: code or the AI helper. */
 type Side = "code" | "help";
 
+/** Ready-made projects the buddy explains as the 3D lab opens (`voice.intro.*`), by slug. */
+const INTROS: Record<string, "plant" | "sumo" | "drone" | undefined> = {
+  "thirsty-plant-alarm": "plant",
+  "sumo-robot": "sumo",
+  drone: "drone",
+};
 const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
 const codeKey = (slug: string) => `cirkit:code:${slug}`;
 /** Same limit as the compiler: anything bigger saved on the device is ignored. */
@@ -146,6 +152,7 @@ export function Workspace({
   parts: WorkspacePart[];
 }) {
   const t = useTranslations("workspace");
+  const tVoice = useTranslations("voice");
   const partMap = useMemo(() => new Map(parts.map((p) => [p.slug, p])), [parts]);
   const board = partMap.get("arduino-uno");
 
@@ -593,6 +600,7 @@ export function Workspace({
                 typeOf={typeOf}
                 shown={show3d && !ring}
                 focus={focus}
+                intro={INTROS[project.slug] && tVoice(`intro.${INTROS[project.slug]}`)}
               />
             </div>
           )}

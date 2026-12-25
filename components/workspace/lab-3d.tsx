@@ -56,6 +56,7 @@ export function Lab3D({
   typeOf,
   shown = true,
   focus = null,
+  intro,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
@@ -66,6 +67,8 @@ export function Lab3D({
   shown?: boolean;
   /** A part to go close to ("Show on the board"); `n` counts the asks. */
   focus?: { id: string; n: number } | null;
+  /** What the buddy says as it arrives, for a ready-made project. Without it: its usual hello. */
+  intro?: string;
 }) {
   const t = useTranslations("workspace.canvas");
   const tVoice = useTranslations("voice");
@@ -88,7 +91,7 @@ export function Lab3D({
   const scene = useRef<LabScene | null>(null);
   // The scene is made once, so what it calls back into reads the newest props from here.
   const latest = useRef({ parts, typeOf, locale });
-  const hello = useRef(tVoice("buddyHello"));
+  const hello = useRef(intro ?? tVoice("buddyHello"));
   const seenAtStart = useRef(0);
   const [supported, setSupported] = useState(hasWebGL);
 
@@ -96,8 +99,8 @@ export function Lab3D({
     latest.current = { parts, typeOf, locale };
   }, [parts, typeOf, locale]);
   useEffect(() => {
-    hello.current = tVoice("buddyHello");
-  }, [tVoice]);
+    hello.current = intro ?? tVoice("buddyHello");
+  }, [intro, tVoice]);
   useEffect(() => {
     seenAtStart.current = useAgentRun.getState().items.at(-1)?.id ?? 0;
   }, []);

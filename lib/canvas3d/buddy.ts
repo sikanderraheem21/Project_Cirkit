@@ -18,6 +18,9 @@
 //   `arc` = PI gives its upper half (src/geometries/TorusGeometry.js): a smiling eye.
 // - CylinderGeometry(radiusTop, radiusBottom, height, radialSegments, heightSegments, openEnded)
 //   (src/geometries/CylinderGeometry.js): open-ended, it is the beam.
+// - A sphere patch's texture runs once across it: u grows with phi (to the viewer's right at the
+//   front) and v is 1 at the top (same file, read 2026-12-26), so a picture on the tummy patch is
+//   upright and not mirrored.
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -73,6 +76,10 @@ const ACT_MS: Record<BuddyAct, number> = { happy: 1700, sad: 1900, wave: 1500 };
 const JET_Y = 16.2 * U;
 const AMBER = "#ffb347";
 const SHELL = "#f4f3ee";
+/** The mark for light surfaces, how many pixels it is drawn at, and how far round the tummy it goes. */
+const LOGO = "/brand/mark/light.svg";
+const LOGO_PX = 512;
+const LOGO_SPAN = 1.5;
 const JET = "#7fdcff";
 
 const FRONT = new Vector3(0, 0, 1);
@@ -129,7 +136,8 @@ export class Buddy {
   private act: { kind: BuddyAct; start: number; at: Vector3 } | null = null;
   private turn = new Quaternion();
 
-  constructor(kit: Kit) {
+  /** `redraw` asks for a new picture: the logo arrives a moment after the buddy is built. */
+  constructor(kit: Kit, redraw: () => void = () => {}) {
     this.lime = new Color(kit.theme.lime);
     const shell = kit.phys("buddy:shell", {
       color: SHELL,
@@ -229,8 +237,56 @@ export class Buddy {
     const torso = kit.mesh(ball(6.2 * U), shell, 0, -7.5 * U, 0);
     torso.scale.set(1, 1.12, 0.92);
     const collar = kit.mesh(kit.cyl(3.5 * U, 4 * U, 1.6 * U), dark, 0, -1.4 * U, 0);
-    const badge = kit.mesh(kit.cyl(1.1 * U, 1.1 * U, 0.4 * U), this.tip, 0, -6.2 * U, 5.6 * U);
-    badge.rotation.x = Math.PI / 2;
+    // The Cirkit mark on its tummy: the brand's own drawing (docs/brand.md: never redrawn,
+    // stretched or recoloured), on a patch of the egg in the shell's colour, so it reads as
+    // printed on the body. The patch is as wide as it is tall along the surface.
+    const logo = kit.texture("buddy:logo", LOGO_PX, LOGO_PX, (ctx, w, h) => {
+      ctx.fillStyle = SHELL;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const art = new Image();
+    art.onload = () => {
+      const ctx = (logo.image as HTMLCanvasElement).getContext("2d");
+      ctx?.drawImage(art, 0, 0, LOGO_PX, LOGO_PX);
+      logo.needsUpdate = true;
+      redraw();
+    };
+    // The file has no size of its own, and some browsers will not paint such a picture on a
+    // canvas: give it one.
+    void fetch(LOGO)
+      .then((reply) => (reply.ok ? reply.text() : Promise.reject(new Error(LOGO))))
+      .then((svg) => {
+        const sized = svg.replace("<svg ", `<svg width="${LOGO_PX}" height="${LOGO_PX}" `);
+        art.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+      })
+      // No logo is not a reason to lose the buddy: the tummy stays plain.
+      .catch(() => undefined);
+    const badge = kit.mesh(
+      kit.share(
+        "buddy:tummy-shape",
+        () =>
+          new SphereGeometry(
+            6.24 * U,
+            high ? 24 : 12,
+            high ? 20 : 10,
+            Math.PI / 2 - LOGO_SPAN / 2,
+            LOGO_SPAN,
+            Math.PI / 2 + 0.06 - LOGO_SPAN / 1.12 / 2,
+            LOGO_SPAN / 1.12,
+          ),
+      ),
+      kit.phys("buddy:tummy", {
+        map: logo,
+        roughness: 0.3,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.25,
+      }),
+      0,
+      -7.5 * U,
+      0,
+    );
+    badge.scale.copy(torso.scale);
+    badge.castShadow = false;
     const arms = [-1, 1].map((side) => {
       const shoulder = new Group();
       shoulder.position.set(side * 6.5 * U, -4.6 * U, 0);
