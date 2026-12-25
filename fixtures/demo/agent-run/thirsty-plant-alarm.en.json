@@ -1,7 +1,7 @@
 {
   "project": "thirsty-plant-alarm",
   "locale": "en",
-  "notThisIdea": "Demo mode can only show one project: the Thirsty Plant Alarm. Let's build it together!",
+  "notThisIdea": "I cannot build that one in demo mode yet. Let's build the Thirsty Plant Alarm together instead!",
   "stages": {
     "plan": [
       {

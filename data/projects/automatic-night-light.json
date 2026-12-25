@@ -1,6 +1,9 @@
 {
   "slug": "automatic-night-light",
-  "title": { "en": "Automatic Night Light", "ur": "خودکار نائٹ لائٹ" },
+  "title": {
+    "en": "Automatic Night Light",
+    "ur": "خودکار نائٹ لائٹ"
+  },
   "problem": {
     "en": "When the power goes at night, my little brother is scared to walk to the bathroom in the dark.",
     "ur": "رات کو بجلی جائے تو میرا چھوٹا بھائی اندھیرے میں باتھ روم جانے سے ڈرتا ہے۔"
@@ -23,7 +26,143 @@
       "ur": "روشنی خود جلتی ہے، اور صبح خود بند ہو جاتی ہے۔"
     }
   },
-  "referenceCircuit": null,
-  "referenceCode": null,
-  "testScenarios": []
+  "referenceCircuit": {
+    "board": "arduino-uno",
+    "components": [
+      {
+        "id": "ldr1",
+        "part": "ldr",
+        "x": 30,
+        "y": 290,
+        "props": {}
+      },
+      {
+        "id": "r2",
+        "part": "resistor",
+        "x": 130,
+        "y": 400,
+        "props": {
+          "ohms": 10000
+        }
+      },
+      {
+        "id": "led1",
+        "part": "led-green",
+        "x": 380,
+        "y": 110,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "part": "resistor",
+        "x": 290,
+        "y": 180,
+        "props": {
+          "ohms": 220
+        }
+      }
+    ],
+    "wires": [
+      {
+        "from": {
+          "c": "uno",
+          "pin": "5V"
+        },
+        "to": {
+          "c": "ldr1",
+          "pin": "1"
+        },
+        "color": "power"
+      },
+      {
+        "from": {
+          "c": "ldr1",
+          "pin": "2"
+        },
+        "to": {
+          "c": "uno",
+          "pin": "A0"
+        },
+        "color": "analog"
+      },
+      {
+        "from": {
+          "c": "ldr1",
+          "pin": "2"
+        },
+        "to": {
+          "c": "r2",
+          "pin": "2"
+        },
+        "color": "analog"
+      },
+      {
+        "from": {
+          "c": "r2",
+          "pin": "1"
+        },
+        "to": {
+          "c": "uno",
+          "pin": "GND"
+        },
+        "color": "ground"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "D8"
+        },
+        "to": {
+          "c": "led1",
+          "pin": "A"
+        },
+        "color": "signal"
+      },
+      {
+        "from": {
+          "c": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "c": "r1",
+          "pin": "2"
+        },
+        "color": "ground"
+      },
+      {
+        "from": {
+          "c": "r1",
+          "pin": "1"
+        },
+        "to": {
+          "c": "uno",
+          "pin": "GND"
+        },
+        "color": "ground"
+      }
+    ]
+  },
+  "referenceCode": "// Automatic Night Light\nconst int LIGHT = A0;\nconst int LAMP = 8;\nconst int DARK = 300;  // lower = darker\n\nvoid setup() {\n  pinMode(LAMP, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int light = analogRead(LIGHT);\n  Serial.println(light);\n  if (light < DARK) {\n    digitalWrite(LAMP, HIGH);\n  } else {\n    digitalWrite(LAMP, LOW);\n  }\n  delay(500);\n}\n",
+  "testScenarios": [
+    {
+      "name": "Daytime",
+      "inputs": {
+        "A0": 700
+      },
+      "runMs": 3000,
+      "expect": {
+        "D8": "LOW"
+      }
+    },
+    {
+      "name": "Night",
+      "inputs": {
+        "A0": 100
+      },
+      "runMs": 3000,
+      "expect": {
+        "D8": "HIGH"
+      }
+    }
+  ]
 }

@@ -89,14 +89,32 @@ export function AiPanel({
     });
   }, [parts, onStop, onRingTest]);
 
-  // An idea from Home arrives as ?idea=…: plan it straight away. Leaving the new project ends
-  // the run. (Next keeps the page we came from mounted but hidden, so only this panel owns it.)
+  // An idea arrives as ?idea=…. From the plan page (components/agents/plan-flow.tsx) its plan is
+  // already in the store and &how= says how to build it, so nothing is asked twice; otherwise
+  // plan it here. Leaving the new project ends the run. (Next keeps the page we came from
+  // mounted but hidden, so only this panel owns it.)
+  const how = useRef<string | null>(null);
   useEffect(() => {
     if (!canBuildHere) return;
-    const idea = new URLSearchParams(window.location.search).get("idea")?.trim();
-    if (idea && idea.length >= 3) useAgentRun.getState().start(idea.slice(0, 300), locale);
+    const query = new URLSearchParams(window.location.search);
+    const idea = query.get("idea")?.trim().slice(0, 300);
+    const chosen = query.get("how");
+    how.current = chosen === "build" || chosen === "guide" ? chosen : null;
+    const s = useAgentRun.getState();
+    const planned = s.idea === idea && s.plan !== null && s.choice?.id === "approvePlan";
+    if (idea && idea.length >= 3 && !planned) s.start(idea, locale);
     return () => useAgentRun.getState().reset();
   }, [canBuildHere, locale]);
+  // The student already chose on the plan page: answer the plan's question for them, once.
+  // Reads the store as it is now: in development React runs effects twice, and the second time
+  // the question this render saw is already gone.
+  useEffect(() => {
+    const s = useAgentRun.getState();
+    if (s.choice?.id !== "approvePlan" || !how.current) return;
+    const chosen = how.current;
+    how.current = null;
+    s.choose(chosen);
+  }, [run.choice]);
 
   // Keep the newest step in view as the AI works.
   useEffect(() => {

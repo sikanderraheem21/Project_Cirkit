@@ -479,8 +479,8 @@ test.describe("AI helper", () => {
     await page.getByLabel("What do you want to build?").fill("a night light");
     await page.getByRole("button", { name: "Start a new project with the AI" }).click();
     await page.waitForURL(/\/en\/workspace\/new\?idea=a%20night%20light/);
-    // Demo mode says it can only show the Thirsty Plant Alarm, then plans it.
-    await expect(page.getByText("Demo mode can only show one project").first()).toBeVisible({
+    // Typed in the lab, the idea is planned in the lab (no plan page): a night light.
+    await expect(page.getByText("An Automatic Night Light can do that").first()).toBeVisible({
       timeout: 30_000,
     });
     const saved = await page.evaluate((key) => localStorage.getItem(key), `cirkit:circuit:${SLUG}`);

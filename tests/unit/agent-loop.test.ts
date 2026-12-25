@@ -61,6 +61,40 @@ const last = (events: AgentEvent[]) => events.at(-1);
 const choiceOf = (events: AgentEvent[]) => events.find((e) => e.type === "choice");
 const testOf = (events: AgentEvent[]) => events.find((e) => e.type === "test");
 
+describe("demo runs for the door alarm and the night light", () => {
+  it.each([
+    ["Beep when someone opens the door", "door-alarm"],
+    ["دروازہ کھلنے پر بیپ کرے", "door-alarm"],
+    ["A light that turns on when it gets dark", "automatic-night-light"],
+    ["اندھیرا ہونے پر جلنے والی بتی", "automatic-night-light"],
+  ])(
+    "%s builds its own project, which passes first time",
+    async (idea, slug) => {
+      const { state, run } = lab();
+      state.idea = idea;
+      const plan = await run("plan");
+      expect(state.plan?.basedOn).toBe(slug);
+      expect(plan.some((e) => e.type === "say" && e.text === DEMO_RUNS.en.notThisIdea)).toBe(false);
+
+      await run("parts");
+      await run("design");
+      // The recorded build is the project's tested reference, part for part and wire for wire.
+      const reference = getStarterProject(slug)!;
+      expect(state.code).toBe(reference.referenceCode);
+      expect(state.netlist.components).toEqual(reference.referenceCircuit!.components);
+      expect(new Set(state.netlist.wires.map((w) => JSON.stringify(w)))).toEqual(
+        new Set(reference.referenceCircuit!.wires.map((w) => JSON.stringify(w))),
+      );
+
+      const tested = await run("test");
+      expect(testOf(tested)).toMatchObject({ type: "test", passed: true });
+      // Nothing to fix, so no question follows.
+      expect(choiceOf(tested)).toBeUndefined();
+    },
+    SIM_TIMEOUT,
+  );
+});
+
 describe("demo run (brief §5: the D7 → D8 fix)", () => {
   it(
     "goes from an idea to a passing, approved project",
@@ -147,7 +181,7 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
     const plan = await run("plan");
     expect(plan[0]).toMatchObject({ type: "say", text: DEMO_RUNS.en.notThisIdea });
 
-    state.plan = { ...state.plan!, basedOn: "automatic-night-light" };
+    state.plan = { ...state.plan!, basedOn: "rain-flood-alert" };
     expect(await run("parts")).toEqual([
       { type: "error", reason: "demoOnly" },
       { type: "done", next: null, attempt: 0 },

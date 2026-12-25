@@ -1,0 +1,390 @@
+{
+  "project": "door-alarm",
+  "locale": "ur",
+  "notThisIdea": "ڈیمو موڈ میں یہ آئیڈیا دروازے کے الارم کے طور پر دکھایا جاتا ہے۔ آئیے اسے مل کر بنائیں!",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "آپ جاننا چاہتے ہیں کہ دروازہ کب کھلا۔ دروازے کا الارم یہ کر سکتا ہے!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "میں نے ہماری جانچی ہوئی فہرست سے ⁦5⁩ پرزے چنے ہیں۔ یہ سب اونو کے ⁦5 V⁩ پر چلتے ہیں، اس لیے انہیں چھونا محفوظ ہے۔"
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "door-alarm",
+          "title": "دروازے کا الارم",
+          "sense": "روشنی کا سینسر اندر لگتا ہے، جہاں دروازہ بند ہو تو اندھیرا رہتا ہے۔",
+          "decide": "اونو ہر آدھے سیکنڈ بعد دیکھتا ہے: کیا روشنی اندر آئی؟ تو دروازہ کھلا ہے۔",
+          "alert": "اگر دروازہ کھلا ہو تو لال بتی جلتی ہے اور بزر بجتا ہے۔",
+          "parts": [
+            {
+              "part": "ldr",
+              "qty": 1,
+              "job": "دروازہ کھلنے پر اندر آنے والی روشنی کو محسوس کرتا ہے۔"
+            },
+            {
+              "part": "resistor",
+              "qty": 2,
+              "job": "ایک ایل ای ڈی کو محفوظ رکھتا ہے۔ دوسرا سینسر کی ریڈنگ صاف بناتا ہے۔"
+            },
+            {
+              "part": "led-red",
+              "qty": 1,
+              "job": "جب تک دروازہ کھلا ہو، جلتی ہے۔"
+            },
+            {
+              "part": "piezo-buzzer",
+              "qty": 1,
+              "job": "بجتا ہے، تاکہ آپ ساتھ والے کمرے سے بھی سن سکیں۔"
+            }
+          ],
+          "tests": [
+            {
+              "label": "دروازہ بند: بتی بند، کوئی آواز نہیں",
+              "scenario": {
+                "name": "Door shut",
+                "inputs": {
+                  "A0": 200
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "LOW",
+                  "D9": "silent"
+                }
+              }
+            },
+            {
+              "label": "دروازہ کھلا: بتی جلے اور بیپ ہو",
+              "scenario": {
+                "name": "Door open",
+                "inputs": {
+                  "A0": 850
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "HIGH",
+                  "D9": "tone"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "پرزے ایک ایک کر کے بورڈ پر رکھ رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "ldr1",
+            "part": "ldr",
+            "x": 30,
+            "y": 290,
+            "props": {}
+          }
+        },
+        "reason": "روشنی کا سینسر۔ یہ اندر لگتا ہے، دروازے کی طرف رخ کر کے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "r2",
+            "part": "resistor",
+            "x": 130,
+            "y": 400,
+            "props": {
+              "ohms": 10000
+            }
+          }
+        },
+        "reason": "⁦10 kΩ⁩ کا رزسٹر۔ یہ سینسر کے ساتھ کام کرتا ہے، تاکہ اونو کو صاف ریڈنگ ملے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "led1",
+            "part": "led-red",
+            "x": 380,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "لال ایل ای ڈی: دروازہ کھلے تو جلتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "r1",
+            "part": "resistor",
+            "x": 290,
+            "y": 180,
+            "props": {
+              "ohms": 220
+            }
+          }
+        },
+        "reason": "⁦220 Ω⁩ کا رزسٹر، تاکہ ایل ای ڈی کو بہت زیادہ کرنٹ نہ ملے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "bz1",
+            "part": "piezo-buzzer",
+            "x": 520,
+            "y": 110,
+            "props": {}
+          }
+        },
+        "reason": "بزر، ایسی بیپ کے لیے جو آپ سن سکیں۔"
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "اب تاریں۔ ہر تار کا ایک کام ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "ldr1",
+              "pin": "1"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "روشنی کے سینسر کے لیے بجلی، ⁦5V⁩ پن سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "ldr1",
+              "pin": "2"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "سینسر کی ریڈنگ پن ⁦A0⁩ میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "ldr1",
+              "pin": "2"
+            },
+            "to": {
+              "c": "r2",
+              "pin": "2"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "سینسر کی یہی ٹانگ ⁦10 kΩ⁩ کے رزسٹر سے بھی جڑتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "r2",
+              "pin": "1"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "یہ رزسٹر گراؤنڈ سے جڑتا ہے۔ اب روشنی میں ریڈنگ بڑھتی ہے اور اندھیرے میں گھٹتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "led1",
+              "pin": "A"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "ایل ای ڈی کو سگنل پن ⁦8⁩ سے ملتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "led1",
+              "pin": "C"
+            },
+            "to": {
+              "c": "r1",
+              "pin": "2"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "ایل ای ڈی کی چھوٹی ٹانگ رزسٹر سے جڑتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "r1",
+              "pin": "1"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "رزسٹر واپس گراؤنڈ سے جڑتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D9"
+            },
+            "to": {
+              "c": "bz1",
+              "pin": "+"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "بزر کو سگنل پن ⁦9⁩ سے ملتا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "bz1",
+              "pin": "-"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "بزر کی دوسری ٹانگ گراؤنڈ سے جڑتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Door Alarm\nconst int LIGHT = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int OPEN = 700;  // higher = more light = the door is open\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int light = analogRead(LIGHT);\n  Serial.println(light);\n  if (light > OPEN) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1500, 300);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "کوڈ ہر آدھے سیکنڈ بعد سینسر پڑھتا ہے۔ اگر روشنی اندر آئے تو یہ پن ⁦8⁩ چالو کرتا ہے اور پن ⁦9⁩ پر بیپ کرتا ہے۔"
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "سب ہو گیا! اصل میں بنانے سے پہلے اسے ٹیسٹ کرتے ہیں۔"
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "آپ کی باری! ”پرزہ شامل کریں“ سے یہ پرزے لگائیں: روشنی کا سینسر، دو رزسٹر (⁦220 Ω⁩ اور ⁦10 kΩ⁩)، لال ایل ای ڈی اور بزر۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "روشنی کا سینسر جوڑیں: ٹانگ ⁦1⁩ کو ⁦5V⁩ سے، اور ٹانگ ⁦2⁩ کو ⁦A0⁩ سے۔ پھر ٹانگ ⁦2⁩ کو ⁦10 kΩ⁩ رزسٹر سے، اور رزسٹر کا دوسرا سرا ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "ایل ای ڈی جوڑیں: لمبی ٹانگ (⁦A⁩) پن ⁦8⁩ سے، چھوٹی ٹانگ (⁦C⁩) ⁦220 Ω⁩ رزسٹر سے، اور رزسٹر کا دوسرا سرا ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "بزر جوڑیں: ⁦+⁩ کو پن ⁦9⁩ سے، اور ⁦−⁩ کو ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "جب ہو جائے تو ”میرا سرکٹ ٹیسٹ کریں“ دبائیں۔ میں انہی ٹیسٹوں سے دیکھوں گا۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Door Alarm\nconst int LIGHT = A0;\nconst int LED = 8;\nconst int BUZZER = 9;\nconst int OPEN = 700;  // higher = more light = the door is open\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int light = analogRead(LIGHT);\n  Serial.println(light);\n  if (light > OPEN) {\n    digitalWrite(LED, HIGH);\n    tone(BUZZER, 1500, 300);\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "یہ رہا کوڈ۔ ہر حصہ سمجھنے کے لیے ”یہ کوڈ سمجھائیں“ دبائیں۔"
+      }
+    ],
+    "fix": []
+  }
+}

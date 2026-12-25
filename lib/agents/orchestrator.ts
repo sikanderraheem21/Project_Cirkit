@@ -1,4 +1,8 @@
 import "server-only";
+import nightEn from "@/fixtures/demo/agent-run/automatic-night-light.en.json";
+import nightUr from "@/fixtures/demo/agent-run/automatic-night-light.ur.json";
+import doorEn from "@/fixtures/demo/agent-run/door-alarm.en.json";
+import doorUr from "@/fixtures/demo/agent-run/door-alarm.ur.json";
 import runEn from "@/fixtures/demo/agent-run/thirsty-plant-alarm.en.json";
 import droneEn from "@/fixtures/demo/agent-run/drone.en.json";
 import droneUr from "@/fixtures/demo/agent-run/drone.ur.json";
@@ -31,11 +35,14 @@ import { runTests, safetyReport, searchStarterProjects } from "./tools";
  *
  * Tests never use the AI: they compile the code and run the simulator through the real wiring.
  * Demo mode replays a recorded run of the Thirsty Plant Alarm, but still compiles and tests for real.
+ * An idea about a door or about the dark replays the recorded Door Alarm or Automatic Night Light.
  * An idea about a robot replays the recorded Sumo Robot build instead; its test is a round in the
  * ring, which the lab runs itself where the student can watch (lib/arena/builds.ts).
  */
 
 export const DEMO_PROJECT = "thirsty-plant-alarm";
+const DOOR_PROJECT = "door-alarm";
+const NIGHT_PROJECT = "automatic-night-light";
 
 const AiEvent = AgentEventSchema.refine(
   (e) => e.type === "say" || e.type === "plan" || e.type === "lab",
@@ -44,7 +51,7 @@ const AiEvent = AgentEventSchema.refine(
   },
 );
 const DemoRunSchema = z.object({
-  project: z.enum([DEMO_PROJECT, SUMO_BUILD, DRONE_BUILD]),
+  project: z.enum([DEMO_PROJECT, DOOR_PROJECT, NIGHT_PROJECT, SUMO_BUILD, DRONE_BUILD]),
   locale: z.enum(["en", "ur"]),
   notThisIdea: z.string().min(1),
   stages: z.object({
@@ -73,8 +80,19 @@ export const DRONE_RUNS: Record<"en" | "ur", DemoRun> = {
   en: DemoRunSchema.parse(droneEn),
   ur: DemoRunSchema.parse(droneUr),
 };
+/** Two more starter projects, each built from its own tested circuit. Neither has a scripted bug. */
+export const DOOR_RUNS: Record<"en" | "ur", DemoRun> = {
+  en: DemoRunSchema.parse(doorEn),
+  ur: DemoRunSchema.parse(doorUr),
+};
+export const NIGHT_RUNS: Record<"en" | "ur", DemoRun> = {
+  en: DemoRunSchema.parse(nightEn),
+  ur: DemoRunSchema.parse(nightUr),
+};
 const RUNS: Record<string, Record<"en" | "ur", DemoRun>> = {
   [DEMO_PROJECT]: DEMO_RUNS,
+  [DOOR_PROJECT]: DOOR_RUNS,
+  [NIGHT_PROJECT]: NIGHT_RUNS,
   [SUMO_BUILD]: SUMO_RUNS,
   [DRONE_BUILD]: DRONE_RUNS,
 };
@@ -84,6 +102,21 @@ const ROBOT_IDEA = /sumo|robot|wrestl|fight|battle|\bring\b|سومو|روبوٹ|
 
 /** Ideas the drone answers: something that flies. English and Urdu. */
 const DRONE_IDEA = /drone|copter|\bfl(y|ies|ying)\b|ڈرون|اُڑ|اڑن|اڑت/i;
+
+/** Ideas the Door Alarm answers: a door, a cupboard, someone coming in. English and Urdu. */
+const DOOR_IDEA = /door|gate|cupboard|drawer|thief|burglar|intruder|دروازہ|دروازے|الماری|چور/i;
+
+/** Ideas the Automatic Night Light answers: the dark, the night, a lamp. English and Urdu. */
+const NIGHT_IDEA = /dark|night|lamp|اندھیر|رات|نائٹ|لیمپ/i;
+
+/** The recorded project an idea is shown as in demo mode. Anything else gets the plant alarm. */
+function demoProjectFor(idea: string): string {
+  if (DRONE_IDEA.test(idea)) return DRONE_BUILD;
+  if (ROBOT_IDEA.test(idea)) return SUMO_BUILD;
+  if (DOOR_IDEA.test(idea)) return DOOR_PROJECT;
+  if (NIGHT_IDEA.test(idea)) return NIGHT_PROJECT;
+  return DEMO_PROJECT;
+}
 
 export type OrchestratorEnv = {
   demoMode: boolean;
@@ -129,14 +162,7 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
   if (req.stage === "plan" && unsafeIdea(req.idea)) return fail("unsafeIdea");
 
   if (env.demoMode) {
-    const project =
-      req.stage === "plan"
-        ? DRONE_IDEA.test(req.idea)
-          ? DRONE_BUILD
-          : ROBOT_IDEA.test(req.idea)
-            ? SUMO_BUILD
-            : DEMO_PROJECT
-        : (req.plan?.basedOn ?? "");
+    const project = req.stage === "plan" ? demoProjectFor(req.idea) : (req.plan?.basedOn ?? "");
     const run = RUNS[project]?.[req.locale];
     if (!run) return fail("demoOnly");
     if (req.stage === "fix" && !DEMO_BUGS[project]?.(req)) return fail("demoOnly");
