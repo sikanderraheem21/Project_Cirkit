@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const MIN = 3;
 const MAX = 300;
@@ -31,8 +31,18 @@ export function IdeaForm({
 }) {
   const id = useId();
   const [idea, setIdea] = useState(initial);
+  const box = useRef<HTMLTextAreaElement>(null);
   const ok = idea.trim().length >= MIN;
   const dark = tone === "dark";
+
+  // A student on a slow phone can type before this page's scripts have run. React then leaves
+  // the letters in the box but knows nothing of them: the button stays off, and the next update
+  // wipes the box (react-dom 19.3.1, `initTextarea` and `updateTextarea`, read 2026-12-25). So
+  // take in what is already there.
+  useEffect(() => {
+    const typed = box.current?.value.slice(0, MAX) ?? "";
+    if (typed) setIdea(typed);
+  }, []);
 
   return (
     <form
@@ -46,6 +56,7 @@ export function IdeaForm({
         {label}
       </label>
       <textarea
+        ref={box}
         id={id}
         value={idea}
         onChange={(e) => setIdea(e.target.value.slice(0, MAX))}

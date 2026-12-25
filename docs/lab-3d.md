@@ -254,8 +254,9 @@ no window).
   Chrome): 37 pass, 4 are skipped, 3 fail. Five of the 37 passed only when run one at a time
   (timeouts with every test in parallel on this laptop). The 3 that fail are the AI helper
   tests that start on Home: the test types the idea before Home has hydrated, the box goes
-  back to empty and "Plan it with me" stays disabled. Home is not changed on the branch. The
-  other e2e files were not run.
+  back to empty and "Plan it with me" stays disabled. Home is not changed on the branch. (Fixed
+  on `main` the same day, in `components/agents/idea-form.tsx`: the form now keeps what was
+  typed before it woke up, and the 3 pass.) The other e2e files were not run.
 - Every part but the LCD was looked at in pictures by the lead. All but the servo and the LCD
   were also looked at close up, on both tiers and with wires on, by the session that built them.
 - Frame times in the page (they show the main thread, not the graphics card): 17 ms median at
