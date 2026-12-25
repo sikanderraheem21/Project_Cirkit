@@ -109,14 +109,27 @@ const DOOR_IDEA = /door|gate|cupboard|drawer|thief|burglar|intruder|دروازہ
 /** Ideas the Automatic Night Light answers: the dark, the night, a lamp. English and Urdu. */
 const NIGHT_IDEA = /dark|night|lamp|اندھیر|رات|نائٹ|لیمپ/i;
 
-/** The recorded project an idea is shown as in demo mode. Anything else gets the plant alarm. */
-function demoProjectFor(idea: string): string {
-  if (DRONE_IDEA.test(idea)) return DRONE_BUILD;
-  if (ROBOT_IDEA.test(idea)) return SUMO_BUILD;
-  if (DOOR_IDEA.test(idea)) return DOOR_PROJECT;
-  if (NIGHT_IDEA.test(idea)) return NIGHT_PROJECT;
-  return DEMO_PROJECT;
+/** Ideas the Thirsty Plant Alarm answers. English and Urdu. */
+const PLANT_IDEA = /plant|soil|garden|water(ing)?\b|پودا|پودے|مٹی|باغ/i;
+
+/** The recorded project some words ask for in demo mode, or null when they name none. */
+function demoProjectFor(words: string): string | null {
+  if (DRONE_IDEA.test(words)) return DRONE_BUILD;
+  if (ROBOT_IDEA.test(words)) return SUMO_BUILD;
+  if (DOOR_IDEA.test(words)) return DOOR_PROJECT;
+  if (NIGHT_IDEA.test(words)) return NIGHT_PROJECT;
+  if (PLANT_IDEA.test(words)) return DEMO_PROJECT;
+  return null;
 }
+
+/**
+ * Demo mode has no AI to rewrite a plan, so a change the student types can only switch to another
+ * recorded project. Any other change gets this line and the same plan again.
+ */
+const DEMO_CANNOT_CHANGE = {
+  en: "In demo mode I can only switch between my ready plans, so I cannot make that change yet. Here is the plan again.",
+  ur: "ڈیمو موڈ میں میں صرف اپنے تیار منصوبوں میں سے بدل سکتا ہوں، اس لیے یہ تبدیلی ابھی نہیں کر سکتا۔ منصوبہ دوبارہ حاضر ہے۔",
+} as const;
 
 export type OrchestratorEnv = {
   demoMode: boolean;
@@ -159,16 +172,26 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
   if (req.stage !== "plan" && !req.plan) return fail("invalid");
   if (req.stage === "test") return runTestStage(req, env, emit);
   // Mains, high voltage and the like are stopped by code before any AI sees the idea.
-  if (req.stage === "plan" && unsafeIdea(req.idea)) return fail("unsafeIdea");
+  if (req.stage === "plan" && (unsafeIdea(req.idea) || unsafeIdea(req.change ?? "")))
+    return fail("unsafeIdea");
 
   if (env.demoMode) {
-    const project = req.stage === "plan" ? demoProjectFor(req.idea) : (req.plan?.basedOn ?? "");
+    // A typed change picks the project if it names one; else the plan shown stays; else the idea.
+    const asked = req.change ? demoProjectFor(req.change) : null;
+    const before = req.change ? req.plan?.basedOn : null;
+    const project =
+      req.stage === "plan"
+        ? (asked ?? before ?? demoProjectFor(req.idea) ?? DEMO_PROJECT)
+        : (req.plan?.basedOn ?? "");
     const run = RUNS[project]?.[req.locale];
     if (!run) return fail("demoOnly");
     if (req.stage === "fix" && !DEMO_BUGS[project]?.(req)) return fail("demoOnly");
 
-    if (
+    if (req.stage === "plan" && req.change && (!asked || asked === before)) {
+      emit({ type: "say", agent: "planner", tone: "info", text: DEMO_CANNOT_CHANGE[req.locale] });
+    } else if (
       req.stage === "plan" &&
+      !req.change &&
       project === DEMO_PROJECT &&
       searchStarterProjects(req.idea)[0]?.slug !== DEMO_PROJECT
     ) {

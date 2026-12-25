@@ -10,7 +10,7 @@ import {
   ScanEye,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { SignatureCard } from "@/components/ui/signature-card";
 import { buttonClasses } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -34,6 +34,8 @@ export function PlanFlow({ parts }: { parts: PlanFlowPart[] }) {
   const router = useRouter();
   const run = useAgentRun();
   const [step, setStep] = useState(0);
+  const [change, setChange] = useState("");
+  const changeId = useId();
 
   // The idea arrives as ?idea=…. Coming back from a part's page finds the plan still here.
   useEffect(() => {
@@ -48,7 +50,10 @@ export function PlanFlow({ parts }: { parts: PlanFlowPart[] }) {
   const says = run.items.flatMap((i) => (i.kind === "say" ? [i] : []));
   const info = new Map(parts.map((p) => [p.slug, p]));
   const openLab = (how: "build" | "guide") =>
-    router.push(`/workspace/new?idea=${encodeURIComponent(run.idea ?? "")}&how=${how}`);
+    router.push(
+      `/workspace/new?idea=${encodeURIComponent(run.idea ?? "")}&how=${how}` +
+        (run.change ? `&change=${encodeURIComponent(run.change)}` : ""),
+    );
 
   return (
     <div className="flex flex-col gap-6" data-testid="plan-flow">
@@ -60,6 +65,11 @@ export function PlanFlow({ parts }: { parts: PlanFlowPart[] }) {
         {run.idea && (
           <p className="mt-3 text-muted">
             {t("yourIdea")}: <span dir="auto">{run.idea}</span>
+          </p>
+        )}
+        {run.change && (
+          <p className="mt-1 text-muted" data-testid="plan-change">
+            {t("change.yours")}: <span dir="auto">{run.change}</span>
           </p>
         )}
       </div>
@@ -245,6 +255,43 @@ export function PlanFlow({ parts }: { parts: PlanFlowPart[] }) {
             </>
           )}
         </SignatureCard>
+      )}
+
+      {/* Not happy with the plan? Say what to change, and the planner makes a new one. */}
+      {plan && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (change.trim().length < 3) return;
+            run.revise(change);
+            setChange("");
+            setStep(0);
+          }}
+          className="flex flex-col gap-2"
+        >
+          <label htmlFor={changeId} className="font-semibold text-ink">
+            {t("change.label")}
+          </label>
+          <p className="text-sm text-muted">{t("change.hint")}</p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              id={changeId}
+              value={change}
+              onChange={(e) => setChange(e.target.value.slice(0, 300))}
+              placeholder={t("change.placeholder")}
+              maxLength={300}
+              dir="auto"
+              className="min-h-11 min-w-0 flex-1 basis-60 rounded-input border border-border-input bg-surface px-3 text-base text-ink placeholder:text-muted"
+            />
+            <button
+              type="submit"
+              disabled={change.trim().length < 3}
+              className={buttonClasses("primary")}
+            >
+              {t("change.submit")}
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );

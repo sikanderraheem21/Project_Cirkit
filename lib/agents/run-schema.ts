@@ -65,6 +65,8 @@ const MAX_CODE = 16 * 1024;
 export const RunRequestSchema = z.object({
   stage: RunStageSchema,
   idea: z.string().trim().min(3).max(300),
+  /** Plan stage only: what the student wants changed in the plan they were shown (`plan`). */
+  change: z.string().trim().min(3).max(300).optional(),
   locale: z.enum(["en", "ur"]),
   mode: z.enum(["build", "guide"]),
   plan: PlanSchema.nullable(),

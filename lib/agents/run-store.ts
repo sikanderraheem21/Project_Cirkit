@@ -92,6 +92,8 @@ type Hooks = {
 
 type RunState = {
   idea: string | null;
+  /** What the student asked to change in the plan (the plan page), or null. */
+  change: string | null;
   locale: "en" | "ur";
   mode: RunMode;
   plan: Plan | null;
@@ -113,7 +115,10 @@ type RunState = {
 
   connect(hooks: Hooks): void;
   setPace(pace: number): void;
-  start(idea: string, locale: "en" | "ur"): void;
+  /** `change`: a change to the plan the student already asked for (carried over from the plan page). */
+  start(idea: string, locale: "en" | "ur", change?: string): void;
+  /** Asks for a new plan with a change. The plan shown stays until the new one arrives. */
+  revise(change: string): void;
   choose(option: string): void;
   testAgain(): void;
   undo(): void;
@@ -127,6 +132,7 @@ let nextId = 1;
 
 const initial = {
   idea: null,
+  change: null,
   plan: null,
   hints: [],
   running: null,
@@ -262,6 +268,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
         body: JSON.stringify({
           stage,
           idea: s.idea,
+          change: stage === "plan" ? (s.change ?? undefined) : undefined,
           locale: s.locale,
           mode: s.mode,
           plan: s.plan,
@@ -342,10 +349,18 @@ export const useAgentRun = create<RunState>()((set, get) => {
       }
     },
 
-    start: (idea, locale) => {
+    start: (idea, locale, change) => {
       controller?.abort();
       controller = null;
-      set({ ...initial, idea: idea.trim(), locale, mode: "build" });
+      set({ ...initial, idea: idea.trim(), change: change?.trim() || null, locale, mode: "build" });
+      void run("plan");
+    },
+
+    revise: (change) => {
+      const text = change.trim();
+      if (!get().idea || text.length < 3) return;
+      // The planner's earlier lines go: its new ones belong to the new plan.
+      set({ change: text.slice(0, 300), items: [] });
       void run("plan");
     },
 

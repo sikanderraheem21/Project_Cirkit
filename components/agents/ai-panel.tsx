@@ -100,9 +100,11 @@ export function AiPanel({
     const idea = query.get("idea")?.trim().slice(0, 300);
     const chosen = query.get("how");
     how.current = chosen === "build" || chosen === "guide" ? chosen : null;
+    // A change the student asked for on the plan page comes along, in case the plan is made again.
+    const change = query.get("change")?.trim().slice(0, 300);
     const s = useAgentRun.getState();
     const planned = s.idea === idea && s.plan !== null && s.choice?.id === "approvePlan";
-    if (idea && idea.length >= 3 && !planned) s.start(idea, locale);
+    if (idea && idea.length >= 3 && !planned) s.start(idea, locale, change);
     return () => useAgentRun.getState().reset();
   }, [canBuildHere, locale]);
   // The student already chose on the plan page: answer the plan's question for them, once.

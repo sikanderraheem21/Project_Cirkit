@@ -1282,6 +1282,13 @@
       "title": "How do you want to build it?",
       "buildWhy": "I place each part and wire and say why. You watch, check my work, and can undo anything.",
       "guideWhy": "You place the parts and wires. I give you the steps and check your circuit."
+    },
+    "change": {
+      "label": "Want to change something?",
+      "hint": "Say it in your own words. I make a new plan and pick the parts again.",
+      "placeholder": "For example: make it a night light instead",
+      "submit": "Change the plan",
+      "yours": "Your change"
     }
   }
 }

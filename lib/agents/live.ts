@@ -306,7 +306,8 @@ export async function runLiveStage(
     req,
     netlist: req.netlist,
     code: req.code,
-    plan: req.plan,
+    // A plan stage always ends with a plan submitted now, also when it revises an earlier one.
+    plan: stage === "plan" ? null : req.plan,
     refused: null,
     emit,
     agent: AGENT_FOR[stage],

@@ -4,6 +4,7 @@ import { getStarterProject } from "@/lib/projects";
 import type { AgentRunner } from "@/lib/agents/live";
 import { checkPlan, runLiveStage } from "@/lib/agents/live";
 import { DEMO_RUNS, DRONE_RUNS, runStage, SUMO_RUNS } from "@/lib/agents/orchestrator";
+import { buildStagePrompt } from "@/lib/agents/prompts/agents";
 import type { AgentEvent, Plan, RunRequest, RunStage } from "@/lib/agents/run-schema";
 import { applyChange } from "@/lib/agents/tools";
 import { DRONE_BUILD, SUMO_BUILD } from "@/lib/arena/builds";
@@ -30,6 +31,7 @@ function expectReadyBuild(slug: string, built: { netlist: Netlist; code: string 
 function lab(locale: "en" | "ur" = "en", mode: "build" | "guide" = "build") {
   const state = {
     idea: "an alarm that tells me when my plant needs water",
+    change: undefined as string | undefined,
     locale,
     mode,
     plan: null as Plan | null,
@@ -93,6 +95,55 @@ describe("demo runs for the door alarm and the night light", () => {
     },
     SIM_TIMEOUT,
   );
+});
+
+describe("changing the plan by typing (the plan page)", () => {
+  it("demo mode switches to another recorded project when the change names one", async () => {
+    const { state, run } = lab();
+    state.idea = "Beep when someone opens the door";
+    await run("plan");
+    expect(state.plan?.basedOn).toBe("door-alarm");
+
+    state.change = "make it a night light instead";
+    const revised = await run("plan");
+    expect(state.plan?.basedOn).toBe("automatic-night-light");
+    expect(revised[0]).toMatchObject({ type: "say", text: expect.stringContaining("Night Light") });
+    expect(choiceOf(revised)).toEqual({ type: "choice", id: "approvePlan", recommended: "build" });
+  });
+
+  it("demo mode says so when it cannot make the change, and shows the same plan", async () => {
+    const { state, run } = lab();
+    state.idea = "Beep when someone opens the door";
+    await run("plan");
+    for (const change of ["use a green light", "make the door alarm louder"]) {
+      state.change = change;
+      const revised = await run("plan");
+      expect(revised[0]).toMatchObject({
+        type: "say",
+        text: expect.stringContaining("I cannot make that change yet"),
+      });
+      expect(state.plan?.basedOn).toBe("door-alarm");
+    }
+  });
+
+  it("stops an unsafe change before any AI runs", async () => {
+    const { state, run } = lab();
+    await run("plan");
+    state.change = "plug it into the wall socket";
+    expect(await run("plan", { demoMode: false, runner: async () => ({ ok: true }) })).toEqual([
+      { type: "error", reason: "unsafeIdea" },
+      { type: "done", next: null, attempt: 0 },
+    ]);
+  });
+
+  it("gives the planner the plan it made and the change, as data", () => {
+    const { state } = lab();
+    const req = { stage: "plan" as const, ...state, change: "add a second light" };
+    const prompt = buildStagePrompt(req);
+    expect(prompt).toContain("<change>add a second light</change>");
+    // Other stages never see a change.
+    expect(buildStagePrompt({ ...req, stage: "parts" })).not.toContain("<change>");
+  });
 });
 
 describe("demo run (brief §5: the D7 → D8 fix)", () => {

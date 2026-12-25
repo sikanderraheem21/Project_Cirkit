@@ -24,6 +24,18 @@ test.describe("landing page", () => {
     await expect(flow.getByRole("heading", { name: "Automatic Night Light" })).toBeVisible({
       timeout: 30_000,
     });
+    // A typed change gets a new plan. Demo mode can only switch between its recorded projects.
+    await flow.getByLabel("Want to change something?").fill("make it a door alarm");
+    await flow.getByRole("button", { name: "Change the plan" }).click();
+    await expect(flow.getByRole("heading", { name: "Door Alarm" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await flow.getByLabel("Want to change something?").fill("make it a night light again");
+    await flow.getByRole("button", { name: "Change the plan" }).click();
+    await expect(flow.getByRole("heading", { name: "Automatic Night Light" })).toBeVisible({
+      timeout: 30_000,
+    });
+
     await flow.getByRole("button", { name: "Yes, that is it" }).click();
     await expect(flow.getByRole("link", { name: /Light sensor/ })).toBeVisible();
     await flow.getByRole("button", { name: "Next" }).click();

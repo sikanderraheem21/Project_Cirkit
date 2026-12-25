@@ -176,6 +176,9 @@ shared memory, so keep it true.
   works, the parts, then Build it together or Guide me. It runs the plan stage in the same store, and
   the lab (`/workspace/new?idea=…&how=build|guide`) carries on from that plan without asking again. An
   idea typed or spoken in the lab is still planned in the lab.
+- On the plan page the student can type a change. It goes to the plan stage as `change` with the plan
+  shown (`RunRequestSchema`), and a new plan comes back. The live planner revises for real; demo mode
+  can only switch to another recorded project and says so when the change asks for anything else.
 - Demo mode has five recorded builds: the plant alarm (with its D7 → D8 fix), the door alarm and the
   night light (no scripted bug; they pass first time), the sumo robot and the drone. `demoProjectFor`
   in `orchestrator.ts` picks one from the idea's words; anything else gets the plant alarm.
@@ -396,5 +399,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · the plan page: asking for a change to the plan (`components/agents/plan-flow.tsx`,
-  the plan stage in `lib/agents`) · since 2026-12-26
