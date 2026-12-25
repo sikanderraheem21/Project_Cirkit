@@ -199,6 +199,33 @@ describe("voice commands: the rest", () => {
       expect(asksToBuild(said), said).toBe(false);
   });
 
+  it("answers a question about the project, and says so when it cannot answer", () => {
+    for (const said of [
+      "Explain the project to me",
+      "can you explain this circuit",
+      "Hey buddy, explain this",
+      "What does this do?",
+      "how does it work",
+      "What is this?",
+      "how does the robot work",
+      "tell me about this project",
+      "what did you build",
+      "یہ پروجیکٹ سمجھاؤ",
+    ])
+      expect(hear(said).kind, said).toBe("explain");
+    expect(hear("what can you do").kind).toBe("help");
+    expect(hear("Hi buddy!").kind).toBe("hello");
+    for (const said of ["Why is the sky blue?", "who are you", "Buddy, what do you think?"])
+      expect(hear(said).kind, said).toBe("question");
+    // Talk in the room that is not for the helper stays an idea it does not act on.
+    for (const said of ["what do you think about this one", "okay thank you everyone"])
+      expect(hear(said).kind, said).toBe("idea");
+    // A sentence that asks for a build is still an idea, however it starts.
+    expect(hear("Buddy, build an alarm for my plant").kind).toBe("idea");
+    expect(asksToBuild("Buddy, build an alarm for my plant")).toBe(true);
+    expect(hear("buddy add a red LED").kind).toBe("addPart");
+  });
+
   it("never drops two new parts on the same spot", () => {
     const spots = Array.from({ length: 12 }, (_, i) => voiceSpot(i));
     expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(12);

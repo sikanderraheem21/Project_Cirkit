@@ -1,0 +1,39 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: L9110 fan module (motor, 75 mm propeller, driver board) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 164">
+  <!-- header pins -->
+  <g fill="#b9bcbf">
+    <rect x="55.7" y="150" width="2.6" height="14" rx="1"/>
+    <rect x="67.7" y="150" width="2.6" height="14" rx="1"/>
+    <rect x="79.7" y="150" width="2.6" height="14" rx="1"/>
+    <rect x="91.7" y="150" width="2.6" height="14" rx="1"/>
+  </g>
+  <!-- red PCB -->
+  <rect x="45" y="52" width="60" height="100" rx="4" fill="#b8322a"/>
+  <rect x="51" y="146" width="48" height="7" rx="1" fill="#1e1e1e"/>
+  <g fill="#fff" font-family="Arial, sans-serif" font-size="4.4" font-weight="700" text-anchor="middle">
+    <text x="57" y="143">INA</text><text x="69" y="143">INB</text><text x="81" y="143">VCC</text><text x="93" y="143">GND</text>
+  </g>
+  <!-- mounting holes -->
+  <circle cx="51" cy="58" r="2.2" fill="#f3f1ec"/>
+  <circle cx="99" cy="58" r="2.2" fill="#f3f1ec"/>
+  <!-- driver chip (L9110), power light and small parts -->
+  <rect x="66" y="112" width="18" height="11" rx="1" fill="#17191b"/>
+  <g fill="#9aa0a6">
+    <rect x="68" y="109.6" width="1.8" height="2.4"/><rect x="72.4" y="109.6" width="1.8" height="2.4"/><rect x="76.8" y="109.6" width="1.8" height="2.4"/><rect x="81.2" y="109.6" width="1.8" height="2.4"/>
+    <rect x="68" y="123" width="1.8" height="2.4"/><rect x="72.4" y="123" width="1.8" height="2.4"/><rect x="76.8" y="123" width="1.8" height="2.4"/><rect x="81.2" y="123" width="1.8" height="2.4"/>
+  </g>
+  <rect x="52" y="114" width="7" height="4" rx=".6" fill="#c9a26a"/>
+  <rect x="91" y="114" width="7" height="4" rx=".6" fill="#c9a26a"/>
+  <rect x="52" y="126" width="5" height="3" rx=".6" fill="#ff5a4f" stroke="#fff" stroke-width=".5"/>
+  <!-- motor clamp and can -->
+  <rect x="58" y="72" width="34" height="30" rx="3" fill="#2b2f33"/>
+  <rect x="62" y="54" width="26" height="46" rx="6" fill="#c9ced3" stroke="#8d949b" stroke-width="1"/>
+  <!-- propeller: three blades round the shaft -->
+  <g fill="#f5a623" stroke="#c97f0c" stroke-width="1" stroke-linejoin="round">
+    <path d="M75 66C61 52 59 22 75 5 89 24 88 52 75 66z"/>
+    <path d="M75 66C61 52 59 22 75 5 89 24 88 52 75 66z" transform="rotate(120 75 66)"/>
+    <path d="M75 66C61 52 59 22 75 5 89 24 88 52 75 66z" transform="rotate(240 75 66)"/>
+  </g>
+  <circle cx="75" cy="66" r="8" fill="#e08f0e" stroke="#c97f0c" stroke-width="1"/>
+  <circle cx="75" cy="66" r="2.4" fill="#f3f1ec"/>
+</svg>

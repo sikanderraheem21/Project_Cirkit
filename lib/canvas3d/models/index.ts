@@ -2,6 +2,7 @@
 import type { Kit } from "../kit";
 import { buildBuzzer } from "./buzzer";
 import { buildDht11 } from "./dht11";
+import { buildFan } from "./fan-module";
 import { buildFlat } from "./flat";
 import { buildUltrasonic } from "./hc-sr04";
 import { buildLcd } from "./lcd-16x2-i2c";
@@ -20,11 +21,14 @@ import { buildWaterSensor } from "./water-level-sensor";
 const MODELS: Record<string, ModelBuilder> = {
   "arduino-uno": buildUno,
   dht11: buildDht11,
+  "fan-module-l9110": buildFan,
   "hc-sr04": buildUltrasonic,
   "lcd-16x2-i2c": buildLcd,
   ldr: buildLdr,
+  "led-blue": buildLed,
   "led-green": buildLed,
   "led-red": buildLed,
+  "led-yellow": buildLed,
   "piezo-buzzer": buildBuzzer,
   potentiometer: buildPotentiometer,
   "push-button": buildButton,

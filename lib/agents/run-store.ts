@@ -1,9 +1,11 @@
 // The lab's side of the agent loop (M4). The server is stateless, so this store keeps the run:
 // it sends one stage at a time to /api/agents/run, reads the event stream, applies lab changes
-// to the workspace, keeps undo snapshots and runs the next stage unless the student must choose.
+// to the workspace at the pace the student chose, keeps undo snapshots and runs the next stage
+// unless the student must choose.
 // Zod-free: the server checks every event before it sends it. Nothing here is saved (no login yet).
 import { create } from "zustand";
 import { isRingBuild } from "@/lib/arena/builds";
+import { useVoice } from "@/lib/voice/store";
 import { useWorkspace } from "@/lib/workspace/store";
 import { applyLabChange, MAX_FIX_ATTEMPTS, type LabState } from "./lab";
 import type {
@@ -44,6 +46,41 @@ export type RingOutcome =
   | { ok: true; results: TestResult[]; passed: boolean; safety: SafetyReport }
   | { ok: false; reason: RunErrorReason };
 
+/**
+ * How fast the AI builds, set by the student on the pace meter: 1 is slowest, 5 is as fast as the
+ * changes arrive. `gapMs` is the least time between two changes, so each part and wire can be
+ * watched going in; `motion` slows the buddy's own movement in 3D (lib/canvas3d/assembly.ts).
+ * At full speed (1) a part takes 0.8 to 1.2 s and a wire 0.5 to 1.2 s, so every gap but the last
+ * is longer than the job it waits for.
+ */
+const PACES = [
+  { gapMs: 4000, motion: 0.35 },
+  { gapMs: 2800, motion: 0.5 },
+  { gapMs: 1900, motion: 0.65 },
+  { gapMs: 1000, motion: 1 },
+  { gapMs: 0, motion: 1 },
+] as const;
+export const PACE_MIN = 1;
+export const PACE_MAX = PACES.length;
+const PACE_DEFAULT = 3;
+const PACE_KEY = "cirkit:pace";
+/** A reason being read aloud holds the next change back for this long at most. */
+const MOST_TALK_MS = 12_000;
+
+const paceOf = (pace: number) => PACES[Math.min(PACE_MAX, Math.max(PACE_MIN, pace)) - 1]!;
+/** How much of its full speed the buddy moves at, for a pace. */
+export const paceMotion = (pace: number): number => paceOf(pace).motion;
+
+function savedPace(): number {
+  if (typeof window === "undefined") return PACE_DEFAULT;
+  try {
+    const n = Number(window.localStorage.getItem(PACE_KEY));
+    return Number.isInteger(n) && n >= PACE_MIN && n <= PACE_MAX ? n : PACE_DEFAULT;
+  } catch {
+    return PACE_DEFAULT;
+  }
+}
+
 type Hooks = {
   /** A sensor's starting slider value, so a part the AI adds can be tried at once. */
   sensorInitial: (part: string) => number | undefined;
@@ -71,8 +108,11 @@ type RunState = {
   /** The student is fixing it themselves: show "Test again". */
   looking: boolean;
   finished: boolean;
+  /** The building speed, PACE_MIN (slow) to PACE_MAX (fast). Kept across runs and visits. */
+  pace: number;
 
   connect(hooks: Hooks): void;
+  setPace(pace: number): void;
   start(idea: string, locale: "en" | "ur"): void;
   choose(option: string): void;
   testAgain(): void;
@@ -130,6 +170,25 @@ export const useAgentRun = create<RunState>()((set, get) => {
       if (value !== undefined) w.setSensorValue(event.change.component.id, value);
     }
     add({ kind: "lab", text: event.reason });
+  };
+
+  /**
+   * Time to watch a change and hear why, before the next one: the pace's gap (or a share of it),
+   * and then until the helper has stopped talking, if its voice is on. The pace is read again
+   * all the way through, so moving the meter works at once. At the fastest pace there is no wait.
+   */
+  const watch = async (signal: AbortSignal, share = 1) => {
+    const began = Date.now();
+    for (;;) {
+      if (signal.aborted) return;
+      const { gapMs } = paceOf(get().pace);
+      if (gapMs === 0) return;
+      const waited = Date.now() - began;
+      const enough = gapMs * share;
+      const talking = useVoice.getState().talking && waited < enough + MOST_TALK_MS;
+      if (waited >= enough && !talking) return;
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    }
   };
 
   const onTest = (results: TestResult[], passed: boolean, safety?: SafetyReport) => {
@@ -221,7 +280,10 @@ export const useAgentRun = create<RunState>()((set, get) => {
           switch (event.type) {
             case "say":
               if (stage === "guide") set((st) => ({ hints: [...st.hints, event.text] }));
-              else add({ kind: "say", agent: event.agent, tone: event.tone, text: event.text });
+              else {
+                add({ kind: "say", agent: event.agent, tone: event.tone, text: event.text });
+                await watch(ctrl.signal, 0.5);
+              }
               break;
             case "plan":
               set({ plan: event.plan });
@@ -229,6 +291,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
             case "lab":
               applyChange(event, snapshotTaken);
               snapshotTaken = true;
+              await watch(ctrl.signal);
               break;
             case "test":
               onTest(event.results, event.passed, event.safety);
@@ -263,9 +326,20 @@ export const useAgentRun = create<RunState>()((set, get) => {
     ...initial,
     locale: "en",
     mode: "build",
+    pace: savedPace(),
 
     connect: (h) => {
       hooks = h;
+    },
+
+    setPace: (pace) => {
+      const next = Math.min(PACE_MAX, Math.max(PACE_MIN, Math.round(pace)));
+      set({ pace: next });
+      try {
+        window.localStorage.setItem(PACE_KEY, String(next));
+      } catch {
+        // Storage is off (private window): the pace still holds for this visit.
+      }
     },
 
     start: (idea, locale) => {

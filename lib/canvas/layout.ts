@@ -12,6 +12,8 @@ export type PartLayout = {
   pins: Record<string, [number, number]>;
   /** LEDs: where the light shows, [x, y, radius]. */
   glow?: [number, number, number];
+  /** A fan: where its propeller turns, [x, y, radius]. */
+  spin?: [number, number, number];
   /** Extra places the same pin can be reached (the Uno's other GND pins). */
   alts?: Record<string, [number, number][]>;
 };

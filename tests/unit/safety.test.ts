@@ -185,6 +185,16 @@ describe("the safety checker (brief §5)", () => {
       });
     });
 
+    it("blocks a fan that takes its power from a signal pin, and passes it on 5V", () => {
+      const fan = withPart(empty(), "fan1", "fan-module-l9110");
+      const control = [wire("uno.D9", "fan1.INA"), wire("uno.D10", "fan1.INB")];
+      const ground = wire("fan1.GND", "uno.GND", "ground");
+      const fromPin = withWires(fan, ...control, wire("uno.D5", "fan1.VCC"), ground);
+      expect(check(fromPin).issues[0]).toMatchObject({ rule: "pinPower", level: "block" });
+      const from5V = withWires(fan, ...control, wire("uno.5V", "fan1.VCC", "power"), ground);
+      expect(check(from5V).status).toBe("pass");
+    });
+
     it("allows a small sensor powered from a pin (a common trick to save the probe)", () => {
       const n = withWires(without(reference(), "uno.5V", "soil1.VCC"), wire("uno.D7", "soil1.VCC"));
       expect(check(n).status).toBe("pass");

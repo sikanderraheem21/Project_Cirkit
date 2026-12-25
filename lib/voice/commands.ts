@@ -30,6 +30,13 @@ export type VoiceCommand =
   | { kind: "stop" }
   | { kind: "undo" }
   | { kind: "yes" }
+  /** "Explain this project", "what does it do". */
+  | { kind: "explain" }
+  /** "Help", "what can you do". */
+  | { kind: "help" }
+  | { kind: "hello" }
+  /** Some other question: the helper says what it can answer, instead of saying nothing. */
+  | { kind: "question" }
   | { kind: "idea"; text: string }
   | { kind: "unclear"; why: Unclear };
 
@@ -49,6 +56,11 @@ const ALIASES: Record<string, string> = {
   "soil-moisture-capacitive": "soil moisture plant sensor",
   "water-level-sensor": "water level sensor",
   "relay-module": "relay",
+  // After the parts above, so "an LED" is still the red one and "a temperature sensor" the DHT11.
+  "led-yellow": "led lead light lamp bulb yellow",
+  "led-blue": "led lead light lamp bulb blue",
+  "fan-module-l9110": "fan blower propeller wind",
+  lm35: "temperature heat sensor lm35",
 };
 
 /** Words that say nothing about which part or pin is meant. */
@@ -249,6 +261,26 @@ const CONNECT_UR = /^(.+?)\s+کو\s+(.+?)\s+(?:سے|کے ساتھ)\s+(?:جوڑو
 const REMOVE = /^(?:remove|delete|take away|take off|take out|get rid of)\s+(.+)$/;
 const REMOVE_UR = /^(.+?)\s+(?:ہٹاؤ|ہٹائیں|ہٹا دو|نکالو|نکالیں)$/;
 
+// Questions. The helper has no AI behind its ears, so it answers only what it knows: this project
+// (EXPLAIN) and what it can do (HELP). A question put to it by name ("buddy, …") or about itself
+// gets one honest line; other talk in the room is left alone, because the microphone stays open.
+const CALL = /^(?:(?:hey|hi|hello|ok|okay)\s+)?buddy\s+(?=\S)/;
+const THING = "(?:this|it|that|the (?:project|circuit|robot|drone|alarm))";
+const EXPLAIN = new RegExp(
+  "^(?:explain|describe)\\b" +
+    "|^tell me (?:about|what|how)\\b.*\\b(?:this|it|that|project|circuit|robot|drone|alarm)\\b" +
+    `|^(?:what|how) (?:is|s|does|do|did) ${THING}\\b` +
+    "|^what (?:did|have) you (?:build|built|make|made)\\b" +
+    "|^what are you (?:building|making|doing)\\b",
+);
+const EXPLAIN_UR = /(?:سمجھاؤ|سمجھائیں|سمجھا دو|کیا ہے|کیا کرتا|کیسے کام)/;
+const HELP = /^(?:help(?: me)?|what can (?:you|i) (?:do|say)|what do you do)$/;
+const HELP_UR = /(?:مدد|کیا کر سکتے)/;
+const HELLO = /^(?:hi|hello|hey|salam|assalam o alaikum)(?: buddy| there| robot)?$/;
+const HELLO_UR = /^(?:سلام|ہیلو|السلام علیکم)$/;
+const QUESTION =
+  /^(?:who are you|what are you|what is your name|what s your name|how are you|why|tell me|how do i|how can i|what should i|do you know)\b/;
+
 const ASK =
   /^(?:(?:please|can you|could you|let s|let us|help me|i want to|i would like to|i need to)\s+)*(?:build|make|create|design|invent|add)\b|^i (?:want|need|would like)\b/;
 const ASK_UR = /(?:بناؤ|بنائیں|بنا دو|بنانا|چاہیے|چاہیئے)/;
@@ -258,7 +290,7 @@ const ASK_UR = /(?:بناؤ|بنائیں|بنا دو|بنانا|چاہیے|چا�
  * night light"). The microphone stays open, so other talk in the room must not start a project.
  */
 export function asksToBuild(heard: string): boolean {
-  const said = tidy(heard);
+  const said = tidy(heard).replace(CALL, "");
   return ASK.test(said) || ASK_UR.test(said);
 }
 
@@ -266,7 +298,9 @@ export function asksToBuild(heard: string): boolean {
 const MAX_PART_WORDS = 4;
 
 export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
-  const said = tidy(heard).replace(/^(?:please|can you|could you|now|and|then)\s+/, "");
+  const whole = tidy(heard);
+  const called = CALL.test(whole);
+  const said = whole.replace(CALL, "").replace(/^(?:please|can you|could you|now|and|then)\s+/, "");
   if (RUN.test(said) || RUN_UR.test(said)) return { kind: "run" };
   if (STOP.test(said) || STOP_UR.test(said)) return { kind: "stop" };
   if (UNDO.test(said)) return { kind: "undo" };
@@ -286,6 +320,13 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
   if (add?.[1] && words(add[1]).length <= MAX_PART_WORDS) {
     const part = bestPart(add[1], ctx.parts);
     return part ? { kind: "addPart", slug: part.slug } : { kind: "unclear", why: "noPart" };
+  }
+  // A sentence that asks for something to be built is an idea, even when it starts like a question.
+  if (!asksToBuild(heard)) {
+    if (HELLO.test(said) || HELLO_UR.test(said)) return { kind: "hello" };
+    if (HELP.test(said) || HELP_UR.test(said)) return { kind: "help" };
+    if (EXPLAIN.test(said) || EXPLAIN_UR.test(said)) return { kind: "explain" };
+    if (called || QUESTION.test(said)) return { kind: "question" };
   }
   return { kind: "idea", text: heard.trim() };
 }

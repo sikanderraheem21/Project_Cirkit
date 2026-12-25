@@ -123,7 +123,9 @@ shared memory, so keep it true.
   (if it can be placed on the canvas) a layout: add it to `scripts/build-part-layouts.mjs` and run it.
 - Part images are a path in `image` (`/parts/<slug>.svg|png|jpg|webp`). 12 are realistic drawings from
   @wokwi/elements, pre-rendered to static SVG by `node scripts/render-part-images.mjs` (no runtime JS);
-  breadboard, jumper wires, soil and water sensors and relay module are hand-drawn in the same style.
+  breadboard, jumper wires, soil and water sensors and relay module are hand-drawn in the same style,
+  and so are the robot's and drone's parts, the fan module and the LM35. The yellow and blue LEDs are
+  the red LED's drawing with Wokwi's own colours (both are in the script, for the next run).
   Do not use the Wokwi web components on library pages: they add JavaScript.
 - **Keep Zod out of client components.** Client code imports only Zod-free modules:
   `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
@@ -263,7 +265,8 @@ M6 sign-in for students and volunteers is done (teacher view, guardian consent, 
 "Build for real" approval are not). M7 is done: Ask a mentor in the lab, volunteer ID checks on `/admin`,
 the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`), and
 voice: a voice bar at the bottom of the lab (an open microphone) and a robot buddy that builds in 3D
-and says hello aloud (`docs/voice.md`). On a wide screen the bench fills the screen and the tools float
+and says hello aloud (`docs/voice.md`); it explains the project when asked, and a pace meter in the
+AI tab sets how fast it builds. On a wide screen the bench fills the screen and the tools float
 over it (FR-3.6). Home's "Ready-made projects" opens three built projects: the plant alarm, a sumo
 robot and a drone, which run in a ring and in the air inside the lab (FR-3.7, `docs/arena.md`).
 Per-requirement status is in `docs/requirements.md`.
@@ -372,6 +375,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · Parts library: new parts (a fan, more LED colours, simple sensors) in `data/parts`,
-  `lib/parts`, `public/parts`, and how the lab shows outputs (`lib/workspace/circuit.ts`); the buddy's
-  voice answers and building pace (`lib/voice`, `lib/agents/run-store.ts`) · since 2026-12-26

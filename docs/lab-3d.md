@@ -49,6 +49,16 @@ opens it straight in 3D.
 - Changes wait their turn. The buddy works faster when more are waiting, so it stays about a
   second behind the AI at most. More than 6 new things at once (a project started again, a big
   undo) are not carried one by one: they land together and the buddy only comes to look.
+- **Building speed.** While the AI builds, its tab shows a pace meter (a turtle at one end, a
+  rabbit at the other, 5 steps, the middle one to start with; kept in `cirkit:pace`). The lab
+  takes the AI's changes one at a time and waits between them (`PACES` in
+  `lib/agents/run-store.ts`), and the buddy itself moves slower (`Assembly.pace`). If the voice
+  is on, the next change also waits until the reason has been said. Moving the meter works at
+  once, in the middle of a build. Measured on 2026-12-26 with the recorded plant alarm (12
+  parts and wires) in headless Chrome, in 2D: one change every 0.35 s and 10 s to the test
+  result at the fastest step (how it was before), every 1.95 s and 34 s at the middle step,
+  every 4.1 s and 65 s at the slowest; at the middle step with a voice that takes 2.5 s a line,
+  every 2.65 s and 48 s, and all 19 lines were said. The 2D lab is paced the same way.
 - What the helper says is shown in a speech bubble over the buddy, in the page's language: the
   reason for each change, the test results, and its answers to the student's voice
   ([voice.md](voice.md)). Its mouth moves while a line is read aloud. The bubble is a thick card:

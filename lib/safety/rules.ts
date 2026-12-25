@@ -47,7 +47,7 @@ const SUPPLY_VOLTS: Record<string, number> = { "5V": 5, "3V3": 3.3, VIN: 12 };
 /** A digital pin set HIGH gives 5 V, but only about 20 mA. */
 const PIN_VOLTS = 5;
 /** Parts that draw far more than a pin can give: they need the 5V pin. */
-const HEAVY_MODELS = new Set(["relay", "servo"]);
+const HEAVY_MODELS = new Set(["relay", "servo", "fan"]);
 const ANALOG_MODELS = new Set(["analog-sensor", "potentiometer"]);
 
 type Context = { netlist: Netlist; circuit: Circuit; lookup: SafetyPartLookup };

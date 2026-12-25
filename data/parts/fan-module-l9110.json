@@ -1,0 +1,91 @@
+{
+  "slug": "fan-module-l9110",
+  "name": {
+    "en": "Fan module",
+    "ur": "پنکھا ماڈیول"
+  },
+  "category": "motors",
+  "level": "beginner",
+  "job": {
+    "en": "Blows air. Cools something down when it gets hot.",
+    "ur": "ہوا دیتا ہے۔ کوئی چیز گرم ہو جائے تو اسے ٹھنڈا کرتا ہے۔"
+  },
+  "description": {
+    "en": "A small motor with a 75 mm propeller, on a board with its own driver chip (L9110). The fan needs about 200 mA, ten times more than an Uno pin can give, so its power comes in through VCC and the two pins INA and INB only tell it what to do. It spins when one of them is HIGH and the other is LOW. Swap them and it spins the other way. When both are the same, it stops."
+  },
+  "image": "/parts/fan-module-l9110.svg",
+  "pins": [
+    {
+      "id": "INA",
+      "label": "INA",
+      "type": "pwm",
+      "description": {
+        "en": "Connect to a digital pin. On a PWM pin (marked ~) analogWrite sets the speed."
+      }
+    },
+    {
+      "id": "INB",
+      "label": "INB",
+      "type": "digital",
+      "description": {
+        "en": "Connect to another digital pin. Keep it LOW while INA is HIGH to spin."
+      }
+    },
+    {
+      "id": "VCC",
+      "label": "VCC",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V. The fan's power comes from here, never from a signal pin."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 5,
+    "max": 5
+  },
+  "wokwiElement": null,
+  "simModel": "fan",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Wiring only INA. The fan compares its two inputs, so INA and INB both need a pin."
+    },
+    {
+      "en": "Setting both pins HIGH. Then nothing spins: one must be HIGH and the other LOW."
+    },
+    {
+      "en": "Touching the propeller while it spins. Keep fingers, hair and loose wires away from it."
+    }
+  ],
+  "codeExample": "const int FAN_A = 9;   // INA\nconst int FAN_B = 10;  // INB\n\nvoid setup() {\n  pinMode(FAN_A, OUTPUT);\n  pinMode(FAN_B, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(FAN_A, HIGH);  // fan on\n  digitalWrite(FAN_B, LOW);\n  delay(3000);\n  digitalWrite(FAN_A, LOW);   // fan off\n  delay(3000);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "control": {
+      "en": "Pin 9",
+      "ur": "پن 9"
+    },
+    "readingLabel": "digitalWrite(9, …)",
+    "onValue": "HIGH",
+    "offValue": "LOW",
+    "onLabel": {
+      "en": "Fan spinning",
+      "ur": "پنکھا چل رہا ہے"
+    },
+    "offLabel": {
+      "en": "Fan stopped",
+      "ur": "پنکھا بند ہے"
+    },
+    "visual": "fan"
+  }
+}

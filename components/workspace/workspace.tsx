@@ -160,6 +160,9 @@ export function Workspace({
 }) {
   const t = useTranslations("workspace");
   const tVoice = useTranslations("voice");
+  /** What a ready-made project is and does: the buddy says it on arrival, and when asked. */
+  const introKey = INTROS[project.slug];
+  const intro = introKey && tVoice(`intro.${introKey}`);
   const partMap = useMemo(() => new Map(parts.map((p) => [p.slug, p])), [parts]);
   const board = partMap.get("arduino-uno");
 
@@ -616,7 +619,7 @@ export function Workspace({
                 typeOf={typeOf}
                 shown={show3d && !ring}
                 focus={focus}
-                intro={INTROS[project.slug] && tVoice(`intro.${INTROS[project.slug]}`)}
+                intro={intro}
               />
             </div>
           )}
@@ -728,6 +731,7 @@ export function Workspace({
               canBuildHere={isNew}
               parts={partMap}
               typeOf={typeOf}
+              about={intro}
               onStartHere={startFresh}
               onRun={run}
               onStop={stop}

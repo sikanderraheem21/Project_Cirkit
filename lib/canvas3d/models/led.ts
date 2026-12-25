@@ -1,4 +1,4 @@
-// A 5 mm through-hole LED (the T-1 3/4 package), red or green, at its real size: a diffused epoxy
+// A 5 mm through-hole LED (the T-1 3/4 package), red, yellow, green or blue, at its real size: a diffused epoxy
 // body 8.6 mm tall with a 5 mm dome and a 5.8 mm flange that has a flat on the cathode side.
 // Through the epoxy you see what makes an LED look like one: the cathode's wide anvil carrying
 // the reflector cup with the die in it, the anode's thin post, and the bond wire between them.
@@ -121,6 +121,17 @@ type Tint = {
 
 /** A real green LED's light and its epoxy. */
 const GREEN = { on: "#5fe07a", body: "#2fe35c", epoxy: "#167a33", glow: 2.2, core: 9, plain: 0.7 };
+// Yellow and blue: picked by eye to sit beside the green one, not measured from a part.
+const YELLOW = {
+  on: "#ffd84a",
+  body: "#ffc21a",
+  epoxy: "#a37c10",
+  glow: 1.9,
+  core: 14,
+  plain: 0.75,
+};
+const BLUE = { on: "#6aa8ff", body: "#2f7bff", epoxy: "#143c8f", glow: 2.2, core: 12, plain: 0.7 };
+const TINTS: Record<string, Tint> = { green: GREEN, yellow: YELLOW, blue: BLUE };
 /** A red LED's epoxy; its light is the interface's `ledOn`. */
 const RED = { body: "#ff2a12", epoxy: "#a31219", glow: 1.6, core: 24, plain: 0.8 };
 
@@ -475,7 +486,7 @@ export const buildLed: ModelBuilder = (kit, spec) => {
     ),
   );
 
-  const tint: Tint = spec.props.color === "green" ? GREEN : { ...RED, on: kit.theme.ledOn };
+  const tint: Tint = TINTS[String(spec.props.color)] ?? { ...RED, on: kit.theme.ledOn };
   const on = new Color(tint.on);
   // The hot middle of a lit LED washes out towards white, as it does in a photograph.
   const hot = on.clone().lerp(new Color("#ffffff"), 0.45);

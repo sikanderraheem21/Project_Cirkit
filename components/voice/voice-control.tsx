@@ -66,7 +66,8 @@ function Wave({ mode }: { mode: "hearing" | "waiting" | "talking" | "still" }) {
 /**
  * Talk to the lab. One tap opens the microphone and it stays open, sentence after sentence, until
  * it is tapped again: "add a red LED" and "connect pin 13 to the LED" change the bench at once,
- * "run" and "stop" work the simulator, and anything else goes to the AI helper as an idea. The
+ * "run" and "stop" work the simulator, "explain this project" gets the project told in a few
+ * lines, and a sentence that asks for something to be built goes to the AI helper as an idea. The
  * helper answers aloud, and reads its own lines while it builds. It stops listening while it
  * talks, so it never hears itself.
  * The sentence is understood by code (lib/voice/commands.ts), so it needs no AI and no network
@@ -76,6 +77,7 @@ export function VoiceControl({
   slot,
   parts,
   typeOf,
+  about,
   onRun,
   onStop,
   onIdea,
@@ -84,6 +86,8 @@ export function VoiceControl({
   slot: HTMLElement | null;
   parts: ReadonlyMap<string, WorkspacePart>;
   typeOf: PinTypeOf;
+  /** What this ready-made project is and does, said when the student asks "explain this". */
+  about?: string;
   onRun: () => void;
   onStop: () => void;
   /** A sentence that is not a command. Answers false when no new idea can start now. */
@@ -234,11 +238,29 @@ export function VoiceControl({
           if (!asksToBuild(command.text)) return;
           if (run.idea) return answer(t("notUnderstood"));
           return answer(onIdea(command.text.slice(0, 300)) ? t("ideaHeard") : t("notUnderstood"));
+        case "explain": {
+          // What the AI planned, else what this ready-made project is, else what is on the bench.
+          // No AI call: the answer is text the lab already has.
+          const { plan } = run;
+          if (plan) return answer(`${plan.title}. ${plan.sense} ${plan.decide} ${plan.alert}`);
+          if (about) return answer(about);
+          const names = [
+            ...new Set(lab.netlist.components.map((c) => parts.get(c.part)?.name ?? c.part)),
+          ];
+          if (names.length === 0) return answer(t("explainEmpty"));
+          return answer(t("explainBench", { parts: names.slice(0, 6).join(", ") }));
+        }
+        case "help":
+          return answer(t("help"));
+        case "hello":
+          return answer(t("hello"));
+        case "question":
+          return answer(t("cannotAnswer"));
         case "unclear":
           return answer(t(`unclear.${command.why}`));
       }
     },
-    [parts, typeOf, onRun, onStop, onIdea, answer, t],
+    [parts, typeOf, about, onRun, onStop, onIdea, answer, t],
   );
 
   const off = () => {
