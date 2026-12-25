@@ -7,7 +7,8 @@ import { UnoSimulator } from "./core";
 type Expectation = TestScenario["expect"][string];
 
 /** Parts whose state a scenario can observe. */
-const OUTPUT_MODELS = new Set(["led", "buzzer", "relay", "servo"]);
+// A fan module is judged on its first input (INA): HIGH there, with INB at ground, turns it.
+const OUTPUT_MODELS = new Set(["led", "buzzer", "relay", "servo", "fan"]);
 const SENSOR_MODELS = new Set(["analog-sensor", "potentiometer"]);
 
 export type ScenarioCheck = {

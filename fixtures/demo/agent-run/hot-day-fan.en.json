@@ -1,0 +1,290 @@
+{
+  "project": "hot-day-fan",
+  "locale": "en",
+  "notThisIdea": "Demo mode shows this idea as the Hot Day Fan. Let's build it together!",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "You want a fan that turns on by itself when it gets hot. A Hot Day Fan can do that!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "I picked 2 parts from our checked parts list. They run on 5 V from the Uno, and the small fan is safe to touch."
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "hot-day-fan",
+          "title": "Hot Day Fan",
+          "sense": "A temperature sensor measures how warm the room is.",
+          "decide": "The Uno checks twice a second: is it hotter than 30 °C?",
+          "alert": "If it is hot, the fan turns on. When the room cools down it turns off, so no power is wasted.",
+          "parts": [
+            {
+              "part": "lm35",
+              "qty": 1,
+              "job": "Measures how warm it is."
+            },
+            {
+              "part": "fan-module-l9110",
+              "qty": 1,
+              "job": "Blows air when the Uno tells it to. Its own small chip gives the motor its power."
+            }
+          ],
+          "tests": [
+            {
+              "label": "Cool room: fan off",
+              "scenario": {
+                "name": "Cool room",
+                "inputs": {
+                  "A0": 40
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "LOW"
+                }
+              }
+            },
+            {
+              "label": "Hot room: fan on",
+              "scenario": {
+                "name": "Hot room",
+                "inputs": {
+                  "A0": 80
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "HIGH"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "Putting the parts on the board, one by one."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "temp1",
+            "part": "lm35",
+            "x": 380,
+            "y": 130,
+            "props": {}
+          }
+        },
+        "reason": "The temperature sensor. It tells the Uno how warm the room is."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "fan1",
+            "part": "fan-module-l9110",
+            "x": 40,
+            "y": 250,
+            "props": {}
+          }
+        },
+        "reason": "The fan module: a small motor with a propeller, and a chip that drives it."
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "Now the wires. Each wire has a job."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "temp1",
+              "pin": "VS"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the sensor, from the 5V pin."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "temp1",
+              "pin": "OUT"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "The sensor's reading goes into pin A0."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "temp1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "Ground: the way back, so current can flow."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "Power for the fan's motor, from the 5V pin."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The fan's ground."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "INA"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "Pin 8 tells the fan when to turn."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "INB"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "The fan's other input stays at ground, so it turns one way only."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Hot Day Fan\nconst int SENSOR = A0;\nconst int FAN = 8;\nconst int HOT = 61;  // about 30 degrees C: each step of the reading is about half a degree\n\nvoid setup() {\n  pinMode(FAN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int heat = analogRead(SENSOR);\n  Serial.println(heat);\n  if (heat > HOT) {\n    digitalWrite(FAN, HIGH);\n  } else {\n    digitalWrite(FAN, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "The code reads the sensor twice a second. If it is hotter than 30 °C, it turns on pin 8 and the fan runs."
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "All done! Let's test it before you build it for real."
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Your turn! Add these parts with Add a part: a temperature sensor (LM35) and a fan module."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Wire the temperature sensor: VS to 5V, OUT to A0, and GND to GND."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "Wire the fan: VCC to 5V, GND to GND, INA to pin 8, and INB to GND."
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "When you are done, press Test my circuit. I will check it with the same tests."
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Hot Day Fan\nconst int SENSOR = A0;\nconst int FAN = 8;\nconst int HOT = 61;  // about 30 degrees C: each step of the reading is about half a degree\n\nvoid setup() {\n  pinMode(FAN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int heat = analogRead(SENSOR);\n  Serial.println(heat);\n  if (heat > HOT) {\n    digitalWrite(FAN, HIGH);\n  } else {\n    digitalWrite(FAN, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "Here is the code. Press Explain this code to see what each part does."
+      }
+    ],
+    "fix": []
+  }
+}

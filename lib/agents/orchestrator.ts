@@ -1,6 +1,8 @@
 import "server-only";
 import nightEn from "@/fixtures/demo/agent-run/automatic-night-light.en.json";
 import nightUr from "@/fixtures/demo/agent-run/automatic-night-light.ur.json";
+import fanEn from "@/fixtures/demo/agent-run/hot-day-fan.en.json";
+import fanUr from "@/fixtures/demo/agent-run/hot-day-fan.ur.json";
 import doorEn from "@/fixtures/demo/agent-run/door-alarm.en.json";
 import doorUr from "@/fixtures/demo/agent-run/door-alarm.ur.json";
 import runEn from "@/fixtures/demo/agent-run/thirsty-plant-alarm.en.json";
@@ -43,6 +45,7 @@ import { runTests, safetyReport, searchStarterProjects } from "./tools";
 export const DEMO_PROJECT = "thirsty-plant-alarm";
 const DOOR_PROJECT = "door-alarm";
 const NIGHT_PROJECT = "automatic-night-light";
+const FAN_PROJECT = "hot-day-fan";
 
 const AiEvent = AgentEventSchema.refine(
   (e) => e.type === "say" || e.type === "plan" || e.type === "lab",
@@ -51,7 +54,14 @@ const AiEvent = AgentEventSchema.refine(
   },
 );
 const DemoRunSchema = z.object({
-  project: z.enum([DEMO_PROJECT, DOOR_PROJECT, NIGHT_PROJECT, SUMO_BUILD, DRONE_BUILD]),
+  project: z.enum([
+    DEMO_PROJECT,
+    DOOR_PROJECT,
+    NIGHT_PROJECT,
+    FAN_PROJECT,
+    SUMO_BUILD,
+    DRONE_BUILD,
+  ]),
   locale: z.enum(["en", "ur"]),
   notThisIdea: z.string().min(1),
   stages: z.object({
@@ -89,7 +99,12 @@ export const NIGHT_RUNS: Record<"en" | "ur", DemoRun> = {
   en: DemoRunSchema.parse(nightEn),
   ur: DemoRunSchema.parse(nightUr),
 };
+export const FAN_RUNS: Record<"en" | "ur", DemoRun> = {
+  en: DemoRunSchema.parse(fanEn),
+  ur: DemoRunSchema.parse(fanUr),
+};
 const RUNS: Record<string, Record<"en" | "ur", DemoRun>> = {
+  [FAN_PROJECT]: FAN_RUNS,
   [DEMO_PROJECT]: DEMO_RUNS,
   [DOOR_PROJECT]: DOOR_RUNS,
   [NIGHT_PROJECT]: NIGHT_RUNS,
@@ -109,6 +124,9 @@ const DOOR_IDEA = /door|gate|cupboard|drawer|thief|burglar|intruder|دروازہ
 /** Ideas the Automatic Night Light answers: the dark, the night, a lamp. English and Urdu. */
 const NIGHT_IDEA = /dark|night|lamp|اندھیر|رات|نائٹ|لیمپ/i;
 
+/** Ideas the Hot Day Fan answers: a fan, heat, keeping cool. English and Urdu. */
+const FAN_IDEA = /\bfan\b|\bhot\b|heat|\bcool|temperature|پنکھا|پنکھے|گرمی|گرم|ٹھنڈ/i;
+
 /** Ideas the Thirsty Plant Alarm answers. English and Urdu. */
 const PLANT_IDEA = /plant|soil|garden|water(ing)?\b|پودا|پودے|مٹی|باغ/i;
 
@@ -118,6 +136,7 @@ function demoProjectFor(words: string): string | null {
   if (ROBOT_IDEA.test(words)) return SUMO_BUILD;
   if (DOOR_IDEA.test(words)) return DOOR_PROJECT;
   if (NIGHT_IDEA.test(words)) return NIGHT_PROJECT;
+  if (FAN_IDEA.test(words)) return FAN_PROJECT;
   if (PLANT_IDEA.test(words)) return DEMO_PROJECT;
   return null;
 }

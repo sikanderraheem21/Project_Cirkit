@@ -69,6 +69,8 @@ describe("demo runs for the door alarm and the night light", () => {
     ["دروازہ کھلنے پر بیپ کرے", "door-alarm"],
     ["A light that turns on when it gets dark", "automatic-night-light"],
     ["اندھیرا ہونے پر جلنے والی بتی", "automatic-night-light"],
+    ["Turn on a fan when it gets hot", "hot-day-fan"],
+    ["گرمی ہونے پر پنکھا چلا دے", "hot-day-fan"],
   ])(
     "%s builds its own project, which passes first time",
     async (idea, slug) => {

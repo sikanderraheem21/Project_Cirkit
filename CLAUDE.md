@@ -179,8 +179,8 @@ shared memory, so keep it true.
 - On the plan page the student can type a change. It goes to the plan stage as `change` with the plan
   shown (`RunRequestSchema`), and a new plan comes back. The live planner revises for real; demo mode
   can only switch to another recorded project and says so when the change asks for anything else.
-- Demo mode has five recorded builds: the plant alarm (with its D7 → D8 fix), the door alarm and the
-  night light (no scripted bug; they pass first time), the sumo robot and the drone. `demoProjectFor`
+- Demo mode has six recorded builds: the plant alarm (with its D7 → D8 fix), the door alarm, the
+  night light and the hot day fan (no scripted bug; they pass first time), the sumo robot and the drone. `demoProjectFor`
   in `orchestrator.ts` picks one from the idea's words; anything else gets the plant alarm.
 - One stage per request: the lab POSTs its whole state to `/api/agents/run` (stateless, Zod-checked) and
   gets Server-Sent Events back (`say`, `plan`, `lab`, `test`, `choice`, `error`, `done`). The protocol is
@@ -392,6 +392,9 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   Home). Three short steps: how it works, the parts, how to build it. The lab keeps its plan card for
   ideas typed or spoken there. The Door Alarm is a sixth starter project; it and the night light use the
   light sensor, because the lab does not simulate a button or a door switch.
+- 2026-12-26 · The Hot Day Fan is a seventh starter project and Home's fourth example idea (asked for by a
+  human): an LM35 on A0 turns the fan module on above about 30 °C. The scenario judge reads a fan on its
+  first input (INA). In 3D the fan stands upright so the propeller shows; the real module's motor lies flat.
 
 ## Who is on what
 
@@ -399,5 +402,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · a fan project for the idea box (`data/projects`, `fixtures/demo/agent-run`,
-  `fixtures/hex`, `lib/agents/orchestrator.ts`, `lib/sim/scenarios.ts`) and the fan's 3D model · since 2026-12-26

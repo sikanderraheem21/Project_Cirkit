@@ -60,7 +60,7 @@ describe("parts library", () => {
 });
 
 describe("starter projects", () => {
-  it("has the 6 starter projects", () => {
+  it("has the 7 starter projects", () => {
     expect(STARTER_PROJECTS.map((p) => p.slug)).toEqual([
       "thirsty-plant-alarm",
       "water-tank-overflow-alarm",
@@ -68,6 +68,7 @@ describe("starter projects", () => {
       "solar-battery-meter",
       "automatic-night-light",
       "door-alarm",
+      "hot-day-fan",
     ]);
   });
 

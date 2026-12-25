@@ -15,7 +15,7 @@ export function HomeIdeaBox() {
       placeholder={t("ideaPlaceholder")}
       submitLabel={t("ideaStart")}
       examplesLabel={t("ideaExamples")}
-      examples={[t("ideaExample1"), t("ideaExample2"), t("ideaExample3")]}
+      examples={[t("ideaExample1"), t("ideaExample2"), t("ideaExample3"), t("ideaExample4")]}
       onSubmit={(idea) => router.push(`/plan?idea=${encodeURIComponent(idea)}`)}
     />
   );

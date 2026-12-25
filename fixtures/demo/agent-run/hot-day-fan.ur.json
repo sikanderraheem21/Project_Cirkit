@@ -1,0 +1,290 @@
+{
+  "project": "hot-day-fan",
+  "locale": "ur",
+  "notThisIdea": "ڈیمو موڈ میں یہ آئیڈیا گرمی کے پنکھے کے طور پر دکھایا جاتا ہے۔ آئیے اسے مل کر بنائیں!",
+  "stages": {
+    "plan": [
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "آپ ایسا پنکھا چاہتے ہیں جو گرمی ہوتے ہی خود چل پڑے۔ گرمی کا پنکھا یہ کر سکتا ہے!"
+      },
+      {
+        "type": "say",
+        "agent": "planner",
+        "tone": "info",
+        "text": "میں نے ہماری جانچی ہوئی فہرست سے ⁦2⁩ پرزے چنے ہیں۔ یہ اونو کے ⁦5 V⁩ پر چلتے ہیں، اور چھوٹے پنکھے کو چھونا محفوظ ہے۔"
+      },
+      {
+        "type": "plan",
+        "plan": {
+          "basedOn": "hot-day-fan",
+          "title": "گرمی کا پنکھا",
+          "sense": "درجہ حرارت کا سینسر ناپتا ہے کہ کمرہ کتنا گرم ہے۔",
+          "decide": "اونو ہر آدھے سیکنڈ بعد دیکھتا ہے: کیا گرمی ⁦30 °C⁩ سے زیادہ ہے؟",
+          "alert": "اگر گرمی ہو تو پنکھا چل پڑتا ہے۔ کمرہ ٹھنڈا ہو تو بند ہو جاتا ہے، تاکہ بجلی ضائع نہ ہو۔",
+          "parts": [
+            {
+              "part": "lm35",
+              "qty": 1,
+              "job": "ناپتا ہے کہ کتنی گرمی ہے۔"
+            },
+            {
+              "part": "fan-module-l9110",
+              "qty": 1,
+              "job": "اونو کے کہنے پر ہوا دیتا ہے۔ اس کی اپنی چھوٹی چپ موٹر کو طاقت دیتی ہے۔"
+            }
+          ],
+          "tests": [
+            {
+              "label": "ٹھنڈا کمرہ: پنکھا بند",
+              "scenario": {
+                "name": "Cool room",
+                "inputs": {
+                  "A0": 40
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "LOW"
+                }
+              }
+            },
+            {
+              "label": "گرم کمرہ: پنکھا چلے",
+              "scenario": {
+                "name": "Hot room",
+                "inputs": {
+                  "A0": 80
+                },
+                "runMs": 3000,
+                "expect": {
+                  "D8": "HIGH"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parts": [
+      {
+        "type": "say",
+        "agent": "parts",
+        "tone": "info",
+        "text": "پرزے ایک ایک کر کے بورڈ پر رکھ رہا ہوں۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "temp1",
+            "part": "lm35",
+            "x": 380,
+            "y": 130,
+            "props": {}
+          }
+        },
+        "reason": "درجہ حرارت کا سینسر۔ یہ اونو کو بتاتا ہے کہ کمرہ کتنا گرم ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addPart",
+          "component": {
+            "id": "fan1",
+            "part": "fan-module-l9110",
+            "x": 40,
+            "y": 250,
+            "props": {}
+          }
+        },
+        "reason": "پنکھے کا ماڈیول: پروپیلر والی چھوٹی موٹر، اور اسے چلانے والی چپ۔"
+      }
+    ],
+    "design": [
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "info",
+        "text": "اب تاریں۔ ہر تار کا ایک کام ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "temp1",
+              "pin": "VS"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "سینسر کے لیے بجلی، ⁦5V⁩ پن سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "temp1",
+              "pin": "OUT"
+            },
+            "to": {
+              "c": "uno",
+              "pin": "A0"
+            },
+            "color": "analog"
+          }
+        },
+        "reason": "سینسر کی ریڈنگ پن ⁦A0⁩ میں جاتی ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "temp1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "گراؤنڈ: واپسی کا راستہ، تاکہ کرنٹ چل سکے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "5V"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "VCC"
+            },
+            "color": "power"
+          }
+        },
+        "reason": "پنکھے کی موٹر کے لیے بجلی، ⁦5V⁩ پن سے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "GND"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "پنکھے کا گراؤنڈ۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "D8"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "INA"
+            },
+            "color": "signal"
+          }
+        },
+        "reason": "پن ⁦8⁩ پنکھے کو بتاتا ہے کہ کب گھومنا ہے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "addWire",
+          "wire": {
+            "from": {
+              "c": "uno",
+              "pin": "GND"
+            },
+            "to": {
+              "c": "fan1",
+              "pin": "INB"
+            },
+            "color": "ground"
+          }
+        },
+        "reason": "پنکھے کا دوسرا اِن پٹ گراؤنڈ پر رہتا ہے، تاکہ وہ ایک ہی طرف گھومے۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Hot Day Fan\nconst int SENSOR = A0;\nconst int FAN = 8;\nconst int HOT = 61;  // about 30 degrees C: each step of the reading is about half a degree\n\nvoid setup() {\n  pinMode(FAN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int heat = analogRead(SENSOR);\n  Serial.println(heat);\n  if (heat > HOT) {\n    digitalWrite(FAN, HIGH);\n  } else {\n    digitalWrite(FAN, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "کوڈ ہر آدھے سیکنڈ بعد سینسر پڑھتا ہے۔ اگر گرمی ⁦30 °C⁩ سے زیادہ ہو تو یہ پن ⁦8⁩ چالو کرتا ہے اور پنکھا چلتا ہے۔"
+      },
+      {
+        "type": "say",
+        "agent": "design",
+        "tone": "good",
+        "text": "سب ہو گیا! اصل میں بنانے سے پہلے اسے ٹیسٹ کرتے ہیں۔"
+      }
+    ],
+    "guide": [
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "آپ کی باری! ”پرزہ شامل کریں“ سے یہ پرزے لگائیں: درجہ حرارت کا سینسر (⁦LM35⁩) اور پنکھے کا ماڈیول۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "درجہ حرارت کا سینسر جوڑیں: ⁦VS⁩ کو ⁦5V⁩ سے، ⁦OUT⁩ کو ⁦A0⁩ سے، اور ⁦GND⁩ کو ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "پنکھا جوڑیں: ⁦VCC⁩ کو ⁦5V⁩ سے، ⁦GND⁩ کو ⁦GND⁩ سے، ⁦INA⁩ کو پن ⁦8⁩ سے، اور ⁦INB⁩ کو ⁦GND⁩ سے۔"
+      },
+      {
+        "type": "say",
+        "agent": "tutor",
+        "tone": "info",
+        "text": "جب ہو جائے تو ”میرا سرکٹ ٹیسٹ کریں“ دبائیں۔ میں انہی ٹیسٹوں سے دیکھوں گا۔"
+      },
+      {
+        "type": "lab",
+        "change": {
+          "op": "setCode",
+          "code": "// Hot Day Fan\nconst int SENSOR = A0;\nconst int FAN = 8;\nconst int HOT = 61;  // about 30 degrees C: each step of the reading is about half a degree\n\nvoid setup() {\n  pinMode(FAN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int heat = analogRead(SENSOR);\n  Serial.println(heat);\n  if (heat > HOT) {\n    digitalWrite(FAN, HIGH);\n  } else {\n    digitalWrite(FAN, LOW);\n  }\n  delay(500);\n}\n"
+        },
+        "reason": "یہ رہا کوڈ۔ ہر حصہ سمجھنے کے لیے ”یہ کوڈ سمجھائیں“ دبائیں۔"
+      }
+    ],
+    "fix": []
+  }
+}

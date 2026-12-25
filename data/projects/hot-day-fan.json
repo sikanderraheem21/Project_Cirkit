@@ -1,0 +1,150 @@
+{
+  "slug": "hot-day-fan",
+  "title": {
+    "en": "Hot Day Fan",
+    "ur": "گرمی کا پنکھا"
+  },
+  "problem": {
+    "en": "Our classroom gets very hot, and the fan stays on even when the room is cool and empty.",
+    "ur": "ہماری کلاس بہت گرم ہو جاتی ہے، اور کمرہ ٹھنڈا اور خالی ہو تب بھی پنکھا چلتا رہتا ہے۔"
+  },
+  "impactTag": "saves-energy",
+  "level": "beginner",
+  "timeMinutes": 45,
+  "partSlugs": ["arduino-uno", "lm35", "fan-module-l9110", "breadboard", "jumper-wires"],
+  "howItWorks": {
+    "sense": {
+      "en": "A temperature sensor measures how warm the room is.",
+      "ur": "درجہ حرارت کا سینسر ناپتا ہے کہ کمرہ کتنا گرم ہے۔"
+    },
+    "decide": {
+      "en": "The Uno checks twice a second: is it hotter than 30 °C?",
+      "ur": "اونو ہر آدھے سیکنڈ بعد دیکھتا ہے: کیا گرمی ⁦30 °C⁩ سے زیادہ ہے؟"
+    },
+    "alert": {
+      "en": "The fan turns on by itself, and off again when the room cools down.",
+      "ur": "پنکھا خود چل پڑتا ہے، اور کمرہ ٹھنڈا ہو تو خود بند ہو جاتا ہے۔"
+    }
+  },
+  "referenceCircuit": {
+    "board": "arduino-uno",
+    "components": [
+      {
+        "id": "temp1",
+        "part": "lm35",
+        "x": 380,
+        "y": 130,
+        "props": {}
+      },
+      {
+        "id": "fan1",
+        "part": "fan-module-l9110",
+        "x": 40,
+        "y": 250,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "from": {
+          "c": "uno",
+          "pin": "5V"
+        },
+        "to": {
+          "c": "temp1",
+          "pin": "VS"
+        },
+        "color": "power"
+      },
+      {
+        "from": {
+          "c": "temp1",
+          "pin": "OUT"
+        },
+        "to": {
+          "c": "uno",
+          "pin": "A0"
+        },
+        "color": "analog"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "GND"
+        },
+        "to": {
+          "c": "temp1",
+          "pin": "GND"
+        },
+        "color": "ground"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "5V"
+        },
+        "to": {
+          "c": "fan1",
+          "pin": "VCC"
+        },
+        "color": "power"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "GND"
+        },
+        "to": {
+          "c": "fan1",
+          "pin": "GND"
+        },
+        "color": "ground"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "D8"
+        },
+        "to": {
+          "c": "fan1",
+          "pin": "INA"
+        },
+        "color": "signal"
+      },
+      {
+        "from": {
+          "c": "uno",
+          "pin": "GND"
+        },
+        "to": {
+          "c": "fan1",
+          "pin": "INB"
+        },
+        "color": "ground"
+      }
+    ]
+  },
+  "referenceCode": "// Hot Day Fan\nconst int SENSOR = A0;\nconst int FAN = 8;\nconst int HOT = 61;  // about 30 degrees C: each step of the reading is about half a degree\n\nvoid setup() {\n  pinMode(FAN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int heat = analogRead(SENSOR);\n  Serial.println(heat);\n  if (heat > HOT) {\n    digitalWrite(FAN, HIGH);\n  } else {\n    digitalWrite(FAN, LOW);\n  }\n  delay(500);\n}\n",
+  "testScenarios": [
+    {
+      "name": "Cool room",
+      "inputs": {
+        "A0": 40
+      },
+      "runMs": 3000,
+      "expect": {
+        "D8": "LOW"
+      }
+    },
+    {
+      "name": "Hot room",
+      "inputs": {
+        "A0": 80
+      },
+      "runMs": 3000,
+      "expect": {
+        "D8": "HIGH"
+      }
+    }
+  ]
+}
