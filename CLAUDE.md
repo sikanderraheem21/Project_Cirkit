@@ -399,3 +399,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
+- harisshakeel · a fan project for the idea box (`data/projects`, `fixtures/demo/agent-run`,
+  `fixtures/hex`, `lib/agents/orchestrator.ts`, `lib/sim/scenarios.ts`) and the fan's 3D model · since 2026-12-26
