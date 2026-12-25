@@ -7,7 +7,7 @@ is a demo: the front is complete, the physics is a toy.
 ## Built in the lab, part by part
 
 This is the main way in. "Build it with the AI" on `/arena` (or a robot or drone idea typed into
-any idea box) opens the lab at `/workspace/new?idea=…`, and the machine is assembled there the way
+an idea box; from Home the plan page comes first) opens the lab at `/workspace/new?idea=…`, and the machine is assembled there the way
 the Thirsty Plant Alarm is: a plan card, then each part lands on the bench with one reason, then
 each wire, then the program. Nothing is ready-made.
 

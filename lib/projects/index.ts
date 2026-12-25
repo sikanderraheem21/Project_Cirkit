@@ -1,3 +1,4 @@
+import doorAlarm from "@/data/projects/door-alarm.json";
 import nightLight from "@/data/projects/automatic-night-light.json";
 import rainFlood from "@/data/projects/rain-flood-alert.json";
 import solarMeter from "@/data/projects/solar-battery-meter.json";
@@ -9,7 +10,7 @@ import { StarterProjectSchema, type StarterProject } from "./schema";
 /** All starter projects, validated. Throws (and fails the build) if a data file is invalid. */
 export const STARTER_PROJECTS: readonly StarterProject[] = z
   .array(StarterProjectSchema)
-  .parse([thirstyPlant, waterTank, rainFlood, solarMeter, nightLight]);
+  .parse([thirstyPlant, waterTank, rainFlood, solarMeter, nightLight, doorAlarm]);
 
 export function getStarterProject(slug: string): StarterProject | undefined {
   return STARTER_PROJECTS.find((p) => p.slug === slug);

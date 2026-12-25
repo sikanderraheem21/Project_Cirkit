@@ -172,6 +172,13 @@ shared memory, so keep it true.
 
 ## Agent loop (M4)
 
+- An idea typed on Home is planned on `/plan?idea=…` first (`components/agents/plan-flow.tsx`): how it
+  works, the parts, then Build it together or Guide me. It runs the plan stage in the same store, and
+  the lab (`/workspace/new?idea=…&how=build|guide`) carries on from that plan without asking again. An
+  idea typed or spoken in the lab is still planned in the lab.
+- Demo mode has five recorded builds: the plant alarm (with its D7 → D8 fix), the door alarm and the
+  night light (no scripted bug; they pass first time), the sumo robot and the drone. `demoProjectFor`
+  in `orchestrator.ts` picks one from the idea's words; anything else gets the plant alarm.
 - One stage per request: the lab POSTs its whole state to `/api/agents/run` (stateless, Zod-checked) and
   gets Server-Sent Events back (`say`, `plan`, `lab`, `test`, `choice`, `error`, `done`). The protocol is
   `lib/agents/run-schema.ts`; the server checks every event before sending it.
@@ -377,6 +384,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   mentor. The student sees one line; models and verdicts stay on the server. Demo mode replays a recorded
   verdict. It never loops: at most two model calls per test, no retries, 20 s and 40 s limits, stopped when
   the student leaves, and any error is "unsure"; the stage always ends, and AI fixes stay capped at 3.
+- 2026-12-26 · An idea from Home is planned on its own page before the lab opens (asked for by a human;
+  replaces "The project plan is a card in the lab, not a separate page" from 2026-12-24 for ideas from
+  Home). Three short steps: how it works, the parts, how to build it. The lab keeps its plan card for
+  ideas typed or spoken there. The Door Alarm is a sixth starter project; it and the night light use the
+  light sensor, because the lab does not simulate a button or a door switch.
 
 ## Who is on what
 
@@ -384,5 +396,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · Home's idea flow (a plan page before the lab), demo runs for the door alarm and night
-  light (`lib/agents/orchestrator.ts`, `fixtures/demo/agent-run`, `data/projects`, `fixtures/hex`) · since 2026-12-26

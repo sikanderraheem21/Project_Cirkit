@@ -348,7 +348,7 @@ Use UUID string IDs, `createdAt`, `updatedAt`, `deletedAt?` on everything.
 
 ### Demo mode
 
-`DEMO_MODE=true` replays recorded agent outputs (fixtures in `/fixtures/demo/`) for the Thirsty Plant Alarm, including the D7 → D8 bug fix, so the pitch works with no internet and no API cost. The simulator and compiler still run for real.
+`DEMO_MODE=true` replays recorded agent outputs (fixtures in `/fixtures/demo/`) for the Thirsty Plant Alarm, including the D7 → D8 bug fix (and for the Door Alarm, the Automatic Night Light, the sumo robot and the drone), so the pitch works with no internet and no API cost. The simulator and compiler still run for real.
 
 ---
 

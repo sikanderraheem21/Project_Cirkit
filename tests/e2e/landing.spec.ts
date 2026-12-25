@@ -9,13 +9,42 @@ async function horizontalOverflow(page: Page): Promise<number> {
 const TITLE = "Got an idea, but not sure how to build it?";
 
 test.describe("landing page", () => {
-  test("an idea from the closing card opens a new project in the lab", async ({ page }) => {
+  test("an idea from the closing card is planned in three steps, then built in the lab", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem("cirkit:pace", "5"));
     await page.goto("/en");
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
 
     await page.getByLabel("Your idea").fill("a light that turns on when it gets dark");
     await page.getByRole("button", { name: "Plan it with me" }).click();
-    await page.waitForURL(/\/en\/workspace\/new\?idea=/);
+    await page.waitForURL(/\/en\/plan\?idea=/);
+
+    const flow = page.getByTestId("plan-flow");
+    await expect(flow.getByRole("heading", { name: "Automatic Night Light" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await flow.getByRole("button", { name: "Yes, that is it" }).click();
+    await expect(flow.getByRole("link", { name: /Light sensor/ })).toBeVisible();
+    await flow.getByRole("button", { name: "Next" }).click();
+    await flow.getByRole("button", { name: /Build it together/ }).click();
+
+    // The lab carries on from the plan: it does not ask "Shall we build this plan?" again.
+    await page.waitForURL(/\/en\/workspace\/new\?idea=.*how=build/);
+    await expect(page.getByTestId("ai-note-allPassed")).toBeVisible({ timeout: 60_000 });
+  });
+
+  test("the plan page in Urdu fits a phone, and the door idea gets a door alarm", async ({
+    page,
+  }) => {
+    await page.goto(`/ur/plan?idea=${encodeURIComponent("دروازہ کھلنے پر بیپ کرے")}`);
+    await expect(
+      page.getByTestId("plan-flow").getByRole("heading", { name: "دروازے کا الارم" }),
+    ).toBeVisible({ timeout: 30_000 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   test("the hero's first button jumps to the idea box", async ({ page }) => {
