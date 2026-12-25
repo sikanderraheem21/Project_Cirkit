@@ -52,7 +52,7 @@ The hackathon prototype (Report §1, last paragraph).
 | FR-3.2 | The simulator works without internet once the app is installed.                                              | Report §4; Brief §12 | M9        | Not started | Needs the offline cache (FR-7.5). The Thirsty Plant Alarm already has a precompiled program, so it needs no compiler.                  |
 | FR-3.3 | Student code is compiled for the Uno.                                                                        | Brief §3             | M2        | Done        | `/api/compile` and `services/compiler`. Unsafe `#include` lines are refused. The compiler's Docker image has not been built or tested. |
 | FR-3.4 | A design can be tested against scenarios: set the inputs (for example dry soil), run, and check the outputs. | Report §4; Brief §5  | M2        | Done        | `runScenario` in `lib/sim`. It judges the code alone or the wired circuit.                                                             |
-| FR-3.5 | The lab can be seen and edited in 3D as well. 2D stays the default.                                          | Brief §2 (Later)     | —         | Done        | A 2D / 3D switch above the canvas, same store, three.js loaded only when opened. See [lab-3d.md](lab-3d.md).                           |
+| FR-3.5 | The lab can be seen and edited in 3D as well. 2D stays the default.                                          | Brief §2 (Later)     | —         | Done        | A 2D / 3D switch above the canvas, same store, three.js is made ready behind 2D. See [lab-3d.md](lab-3d.md).                           |
 
 ## 4. AI agents
 

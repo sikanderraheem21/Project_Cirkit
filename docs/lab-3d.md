@@ -92,9 +92,10 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
   simulator. Shadows are drawn again only when the circuit changes, not every frame.
 - **Closing 3D gives the graphics context back.** A browser allows a page only so many; without
   this, Chrome started dropping the oldest after about 16 switches between 2D and 3D.
-- **three.js stays out of first-load JavaScript** (`next/dynamic`). Checked in the browser and in
-  the production build (before the change below): the lab page's own scripts hold no three.js.
-  The 3D code is one extra file of 157 KB gzipped (626 KB before).
+- **three.js stays out of first-load JavaScript** (`next/dynamic`). Checked in the production
+  build on 2026-12-25, with the early loading below in place: none of the 11 scripts named in the
+  lab page's first HTML holds three.js (they are 226 KB gzipped together). The 3D code is one
+  extra file of 222 KB gzipped (826 KB before).
 - **3D gets ready while the student is in 2D** (`useWarm3d` in `workspace.tsx`). When the lab
   is showing and the browser has a quiet moment, the 3D code is fetched. On a device that gets
   the full picture (a laptop or desktop, `buildsAhead` in `lab-3d.tsx`) the view is then built
@@ -154,8 +155,8 @@ every shape is three.js geometry and every print is drawn on a canvas.
   the drawing (real ones come in blue and green).
 - **Jumper plugs show the terminal's locking tongue** in their little window, as real ones do.
 
-Not finished on the branch: the LCD's model (`models/lcd-16x2-i2c.ts`) is written but has not
-been looked at in a picture, and is not committed.
+Left out: the LCD keeps its simpler model. A richer one was written but never looked at in a
+picture, so it was not committed.
 
 ## What three.js's documentation says
 
@@ -244,8 +245,17 @@ no window).
 **The branch `experiment/lab-3d-real`**, same machine and browser, development server, on
 2026-12-25:
 
-- `pnpm typecheck`, eslint and prettier on the 3D files pass. Unit tests, e2e and the production
-  build were not run on the branch.
+- `pnpm typecheck` and `pnpm lint` pass on the whole project, prettier on the 3D files, and
+  `pnpm build` succeeds.
+- Unit tests: 273 of 274 pass. The one that fails is a simulator scenario in
+  `tests/unit/sim.test.ts` that takes 9 s on this laptop against a 5 s limit; nothing in
+  `lib/sim` or the tests was changed on the branch.
+- e2e (`lab-3d.spec.ts` and `workspace.spec.ts`, phone-360 and desktop, in the installed
+  Chrome): 37 pass, 4 are skipped, 3 fail. Five of the 37 passed only when run one at a time
+  (timeouts with every test in parallel on this laptop). The 3 that fail are the AI helper
+  tests that start on Home: the test types the idea before Home has hydrated, the box goes
+  back to empty and "Plan it with me" stays disabled. Home is not changed on the branch. The
+  other e2e files were not run.
 - Every part but the LCD was looked at in pictures by the lead. All but the servo and the LCD
   were also looked at close up, on both tiers and with wires on, by the session that built them.
 - Frame times in the page (they show the main thread, not the graphics card): 17 ms median at
@@ -261,8 +271,8 @@ no window).
   is still this laptop's. Of that start-up, building the part models is 0.3 s for the starter
   project and 0.7 s for 13 parts; the Uno is 0.25 s of it, 0.08 s more than before its standing
   parts became real shapes on the plain tier.
-- Not checked: a real phone, a graphics card weaker than this laptop's, the size of the lazy
-  bundle, and the e2e spec against the new models.
+- Not checked: a real phone, a graphics card weaker than this laptop's, browsers other than
+  Chrome.
 
 ## What Arduino's documentation says
 
