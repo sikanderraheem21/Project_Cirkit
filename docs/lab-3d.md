@@ -41,8 +41,25 @@ opens it straight in 3D.
 - Both lights are laid over the finished picture, so a Blink sketch or a printing one does not
   start the picture over every second.
 - With a part chosen, F goes close to it.
-- A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
-  a change made by the AI is easy to follow.
+- The AI helper has a body: a small robot buddy that waits beside the circuit, and it does the
+  building. It carries each new part over in a beam of light and sets it down, and it lays each
+  new wire: one plug in, along the path, the other plug in. This is the same for a change the AI
+  makes and one the student makes (by voice, or with Add a part), so "the AI and the student
+  build together" is something a child can watch.
+- Changes wait their turn. The buddy works faster when more are waiting, so it stays about a
+  second behind the AI at most. More than 6 new things at once (a project started again, a big
+  undo) are not carried one by one: they land together and the buddy only comes to look.
+- What the helper says is shown in a speech bubble over the buddy, in the page's language: the
+  reason for each change, the test results, and its answers to the student's voice
+  ([voice.md](voice.md)). Its mouth moves while a line is read aloud.
+- While the circuit is tested it hovers over it and sweeps a line of light across it. When every
+  test passes it spins, smiles and throws confetti; when one fails it hangs its head and shakes
+  it. It waves when the student first sees it.
+- A tap on the buddy is a tap on the microphone (when the AI helper tab is open and the browser
+  can listen). A part or a wire that is taken away leaves a small amber puff.
+- It is a cartoon robot from simple shapes on purpose: a realistic person would cost a model, a
+  download and animation work, and a child should see a buddy, not a boss. When it has nothing
+  to do it holds perfectly still, so the still picture can go on getting sharper.
 
 Students who ask their device for less motion get the same information without the movement.
 
@@ -64,6 +81,9 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
 | `lib/canvas3d/stage.ts`           | The desk, the mat, the lamps and what shiny things reflect.            |
 | `lib/canvas3d/pipeline.ts`        | How a picture reaches the screen, and which devices get the full one.  |
 | `lib/canvas3d/flow.ts`            | Which wires carry current, and which way. Pure, with a unit test.      |
+| `lib/canvas3d/buddy.ts`           | The AI helper's robot: its shapes, its moves and its face.             |
+| `lib/canvas3d/assembly.ts`        | The buddy's building jobs: carry a part, lay a wire, in turn.          |
+| `lib/canvas3d/fx.ts`              | Short effects: landing ring, plug spark, wire glint, confetti.         |
 | `lib/canvas3d/textures.ts`        | Turns a part's SVG drawing into a bitmap, once per part.               |
 | `components/workspace/lab-3d.tsx` | The React side: canvas, buttons, keyboard, token colours, store.       |
 
@@ -176,6 +196,11 @@ three.js 0.187.0, pinned. Read on 2026-12-24 and 2026-12-25.
     `enabled` is false (`examples/jsm/controls/OrbitControls.js`, `onPointerDown`). Our own
     `pointerdown` listener is added before the controls are made, so it can switch them off for a
     drag that starts on a part.
+  - `SphereGeometry(radius, widthSegments, heightSegments, phiStart, phiLength, thetaStart,
+thetaLength)` puts a vertex at `x = -r cos(phi) sin(theta)`, `y = r cos(theta)`,
+    `z = r sin(theta) sin(phi)` (`src/geometries/SphereGeometry.js`), so a patch around
+    `phi = π/2` faces +z: the buddy's visor. `CapsuleGeometry`'s `height` is the middle section
+    only (`src/geometries/CapsuleGeometry.js`).
   - `PMREMGenerator.fromScene(scene, sigma)` returns a render target that the caller must dispose;
     the generator's own `dispose()` does not free it (`src/extras/PMREMGenerator.js`). The
     softboxes are our own small scene, made the way `RoomEnvironment` makes its lamps
@@ -272,6 +297,18 @@ no window).
   is still this laptop's. Of that start-up, building the part models is 0.3 s for the starter
   project and 0.7 s for 13 parts; the Uno is 0.25 s of it, 0.08 s more than before its standing
   parts became real shapes on the plain tier.
+- The robot buddy, by script with a pretend microphone and voice, looked at frame by frame: it
+  flies in and waves; carries a part and lays a wire for voice commands; builds the whole
+  recorded Thirsty Plant Alarm (4 parts, 10 wires) with a bubble for each reason; scans during
+  the test; is sorry at the failed test, takes the wrong wire off, lays the right one, and
+  celebrates the pass; a tap on it starts the microphone and leaves the camera alone. Also seen:
+  a circuit built behind 2D is complete when 3D opens, 8 things at once land together, the
+  less-motion setting puts everything in place with no movement, the Urdu bubble, and 360 px.
+  After each of these the page asks for no more pictures (0 animation frames a second).
+- `tests/unit/assembly.test.ts`: the build queue (hidden until carried, order, hurry, finishing
+  at once, forgetting what went away).
+- Not checked for the buddy: a real voice driving the mouth, a real phone, a Playwright test, a
+  student dragging a part while the buddy is carrying it.
 - Not checked: a real phone, a graphics card weaker than this laptop's, browsers other than
   Chrome.
 

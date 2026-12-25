@@ -12,10 +12,12 @@ import {
   Wrench,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { VoiceControl } from "@/components/voice/voice-control";
 import { useRouter } from "@/i18n/navigation";
 import { useAgentRun, type RunItem } from "@/lib/agents/run-store";
 import { CHOICE_OPTIONS } from "@/lib/agents/choices";
+import type { PinTypeOf } from "@/lib/netlist/edit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { GuideSteps } from "./guide-steps";
@@ -37,7 +39,9 @@ const RETRYABLE = new Set(["offline", "busy", "badReply", "compile"]);
 export function AiPanel({
   canBuildHere,
   parts,
+  typeOf,
   onStartHere,
+  onRun,
   onStop,
   onShowCircuit,
   onAskMentor,
@@ -45,6 +49,10 @@ export function AiPanel({
   /** Only a new project is built in place; elsewhere the idea opens a new project. */
   canBuildHere: boolean;
   parts: Map<string, WorkspacePart>;
+  /** A pin's type, so a wire added by voice gets its usual colour. */
+  typeOf: PinTypeOf;
+  /** Starts the simulation ("run", said aloud). */
+  onRun: () => void;
   /** Clears the lab for a fresh build. Returns false if the student said no. */
   onStartHere: () => boolean;
   /** Stops a running simulation before the AI changes the lab. */
@@ -88,10 +96,36 @@ export function AiPanel({
     return c ? parts.get(c.part)?.name : undefined;
   };
 
+  /** A new idea, typed or spoken. Answers false if the student kept the circuit that is here. */
+  const startIdea = useCallback(
+    (idea: string) => {
+      if (!canBuildHere) {
+        router.push(`/workspace/new?idea=${encodeURIComponent(idea)}`);
+        return true;
+      }
+      if (!onStartHere()) return false;
+      useAgentRun.getState().start(idea, locale);
+      return true;
+    },
+    [canBuildHere, onStartHere, router, locale],
+  );
+  // Second in both layouts below, so it keeps its state when a run starts.
+  const voice = (
+    <VoiceControl
+      key="voice"
+      parts={parts}
+      typeOf={typeOf}
+      onRun={onRun}
+      onStop={onStop}
+      onIdea={startIdea}
+    />
+  );
+
   if (!run.idea || !canBuildHere) {
     return (
       <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
         <Header />
+        {voice}
         <p className="text-sm text-ws-muted">{t("intro")}</p>
         {!canBuildHere && <p className="text-sm text-ws-muted">{t("newProjectNote")}</p>}
         <IdeaForm
@@ -99,13 +133,7 @@ export function AiPanel({
           label={t("ideaLabel")}
           placeholder={t("ideaPlaceholder")}
           submitLabel={canBuildHere ? t("start") : t("startNew")}
-          onSubmit={(idea) => {
-            if (!canBuildHere) {
-              router.push(`/workspace/new?idea=${encodeURIComponent(idea)}`);
-            } else if (onStartHere()) {
-              run.start(idea, locale);
-            }
-          }}
+          onSubmit={startIdea}
         />
       </section>
     );
@@ -128,6 +156,7 @@ export function AiPanel({
           {t("startOver")}
         </button>
       </Header>
+      {voice}
 
       <p className="rounded-input bg-ws-panel-2 px-3 py-2 text-sm">
         <span className="block text-xs text-ws-muted">{t("yourIdea")}</span>

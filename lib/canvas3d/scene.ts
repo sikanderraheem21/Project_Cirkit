@@ -65,7 +65,10 @@ import { pinKey } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist, NetlistComponent } from "@/lib/netlist/schema";
 import type { OutputState } from "@/lib/workspace/circuit";
 import type { Selection } from "@/lib/workspace/store";
+import { Assembly } from "./assembly";
+import { Buddy, type BuddyMood } from "./buddy";
 import { currentFlow } from "./flow";
+import { Fx } from "./fx";
 import { type Disposable, Kit, type LabTheme, type Tier, UP } from "./kit";
 import { buildModel } from "./models";
 import type { PartModel, Socket } from "./models/types";
@@ -88,6 +91,10 @@ export type LabOptions = {
   labelClass: string;
   activeLabelClass: string;
   pinTagClass: string;
+  /** The buddy's speech bubble. */
+  bubbleClass: string;
+  /** A tap on the buddy. */
+  onBuddy(): void;
   /** A tap on a part, a wire or the empty desk. */
   onPick(selection: Selection): void;
   /** A tap on a pin: the first starts a wire, the second finishes it. */
@@ -114,6 +121,10 @@ const FLY_MS = 550;
 const DROP_MS = 480;
 const DROP_FROM = 110;
 const GROW_MS = 520;
+/** The buddy puts in this many new things one by one; more at once all land together. */
+const BUDDY_MOST = 6;
+/** The colour of the puff where something was taken away: the buddy's amber. */
+const GONE = "#ffb347";
 /** Parts snap to the same grid as on the 2D canvas. */
 const GRID = 5;
 /** A press that moves less and ends sooner than this is a tap. */
@@ -172,6 +183,8 @@ type Press = {
   grip: Grip | null;
   origin: Point;
   last: Point;
+  /** The press is on the buddy: a tap talks to it, and the camera stays where it is. */
+  buddy: boolean;
 };
 
 export class LabScene {
@@ -207,6 +220,8 @@ export class LabScene {
   private growing = new Map<string, number>();
   private grows: { key: string; geometry: BufferGeometry }[] = [];
   private wireKeys = new Set<string>();
+  /** Where each wire starts and ends, so a wire that is taken away can leave a puff there. */
+  private wireEnds = new Map<string, [Vector3, Vector3]>();
 
   private centre = new Vector3();
   private corners: Vector3[] = [];
@@ -250,6 +265,19 @@ export class LabScene {
   /** The last picture was of a still scene and one more would make it better (pipeline.ts). */
   private refining = false;
   private shadowsStale = true;
+  /** The AI helper's little robot (buddy.ts), and the newest change for it to fly to. */
+  private buddy: Buddy;
+  private buddyVisit: Vector3 | null = null;
+  /** The buddy's building jobs (assembly.ts) and the sparks and rings that go with them. */
+  private fx: Fx;
+  private assembly: Assembly;
+  /** What the buddy is saying, in a bubble over its head, and when the bubble goes. */
+  private bubble: HTMLSpanElement;
+  private bubbleText: HTMLSpanElement;
+  private bubbleOn = false;
+  private bubbleTimer = 0;
+  private greeting = "";
+  private talking = false;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -291,7 +319,28 @@ export class LabScene {
       ),
     );
     this.preview.visible = false;
-    this.scene.add(this.partGroup, this.wireGroup, this.flowGroup, this.highlight, this.preview);
+    this.buddy = new Buddy(this.kit);
+    this.fx = new Fx(this.kit);
+    this.assembly = new Assembly(this.buddy, this.fx);
+    this.scene.add(
+      this.partGroup,
+      this.wireGroup,
+      this.flowGroup,
+      this.highlight,
+      this.preview,
+      this.buddy.group,
+      this.fx.group,
+    );
+
+    this.bubble = document.createElement("span");
+    this.bubble.className = opts.bubbleClass;
+    this.bubble.style.visibility = "hidden";
+    // The words choose their own direction (Urdu runs right to left); the bubble itself is
+    // placed from the left like every label here, so the words sit in a span of their own.
+    this.bubbleText = document.createElement("span");
+    this.bubbleText.dir = "auto";
+    this.bubble.append(this.bubbleText);
+    labelLayer.append(this.bubble);
 
     this.tag = document.createElement("span");
     this.tag.className = opts.pinTagClass;
@@ -376,7 +425,73 @@ export class LabScene {
   setShown(shown: boolean) {
     if (this.hidden === !shown) return;
     this.hidden = !shown;
-    if (shown) this.requestRender();
+    if (shown) {
+      // Built ahead behind 2D, it has not been seen yet: let it fly in now.
+      if (this.built) this.arrive();
+      this.requestRender();
+    } else {
+      // Behind 2D nothing moves: whatever the buddy was building is simply there.
+      this.assembly.finish();
+      this.fx.clear();
+      this.requestRender();
+    }
+  }
+
+  /** What the AI helper is doing: talking, listening, building, testing. The buddy shows it. */
+  setBuddyMood(mood: BuddyMood) {
+    this.buddy.setMood(mood);
+    this.talking = mood.talking;
+    this.requestRender();
+  }
+
+  /** The words the buddy says when the student first sees it. */
+  setGreeting(text: string) {
+    this.greeting = text;
+  }
+
+  /** The buddy flies in, waves and says hello (once). */
+  private arrive() {
+    const now = performance.now();
+    if (!this.opts.reducedMotion) {
+      this.buddy.enter();
+      if (this.greeting) this.buddy.react("wave", now + 450);
+    }
+    if (this.greeting) this.say(this.greeting, 5200);
+    this.greeting = "";
+  }
+
+  /** Show a line over the buddy's head for a while (longer while it is being read aloud). */
+  say(text: string, ms: number) {
+    window.clearTimeout(this.bubbleTimer);
+    this.bubbleText.textContent = text;
+    this.bubbleOn = text !== "";
+    if (!this.bubbleOn) this.bubble.style.visibility = "hidden";
+    const wait = () => {
+      this.bubbleTimer = window.setTimeout(() => {
+        if (this.talking && !this.disposed) return wait();
+        this.bubbleOn = false;
+        this.bubble.style.visibility = "hidden";
+      }, ms);
+    };
+    if (this.bubbleOn) wait();
+    this.poke();
+  }
+
+  /** Take a line down again, if it is still the one showing. */
+  unsay(text: string) {
+    if (this.bubbleOn && this.bubbleText.textContent === text) this.say("", 0);
+  }
+
+  /** The tests passed or failed, or the student tapped the buddy: it shows how it feels. */
+  buddyReact(kind: "happy" | "sad" | "wave") {
+    if (this.opts.reducedMotion || this.hidden || !this.built) return;
+    const now = performance.now();
+    this.buddy.react(kind, now);
+    if (kind === "happy") {
+      this.fx.confetti(this.buddy.at.clone().add(new Vector3(0, 70, 0)), now);
+      this.fx.ring(this.buddy.at, now, 70);
+    }
+    this.requestRender();
   }
 
   /** Ask for a picture of the same scene: something laid over it changed. */
@@ -499,6 +614,9 @@ export class LabScene {
     c.removeEventListener("dblclick", this.onDoubleClick);
     c.style.cursor = "";
     this.controls.dispose();
+    window.clearTimeout(this.bubbleTimer);
+    this.bubble.remove();
+    this.fx.clear();
     for (const [id, node] of this.nodes) this.removeNode(id, node);
     this.board?.dispose?.();
     for (const thing of [...this.wireTrash, ...this.highlightTrash]) thing.dispose();
@@ -556,9 +674,15 @@ export class LabScene {
       this.board.group.position.set(BOARD_POS.x, 0, BOARD_POS.y);
       this.scene.add(this.board.group);
     }
-    const animate = !first && !this.opts.reducedMotion;
+    const animate = !first && !this.opts.reducedMotion && !this.hidden;
     const now = performance.now();
     let fresh = 0;
+    // A few new things are put in by the buddy, one after the other. Many at once (a project
+    // started again, a big undo) land together, as they did before it could build.
+    const news =
+      netlist.components.filter((c) => layoutFor(c.part) && !this.nodes.has(c.id)).length +
+      netlist.wires.filter((w) => !this.wireKeys.has(`${pinKey(w.from)}>${pinKey(w.to)}`)).length;
+    const byBuddy = animate && news <= BUDDY_MOST;
 
     const here = new Set<string>();
     for (const c of netlist.components) {
@@ -576,17 +700,47 @@ export class LabScene {
         node = this.makeNode(c, key, layout);
         this.nodes.set(c.id, node);
         this.partGroup.add(node.model.group);
-        // A new part drops onto the desk, so a change made by the AI is easy to see.
-        if (animate && isNew) this.dropping.set(c.id, now + fresh++ * 90);
+        // The buddy carries a new part in, so a change made by the AI is easy to see.
+        if (byBuddy && isNew) this.assembly.add("part", c.id);
+        else if (animate && isNew) {
+          this.dropping.set(c.id, now + fresh++ * 90);
+          const o = originOf(c);
+          this.buddyVisit = new Vector3(o.x + layout.w / 2, node.model.height, o.y + layout.h / 2);
+        }
       }
       const o = originOf(c);
       node.model.group.position.set(o.x, this.dropping.has(c.id) ? DROP_FROM : 0, o.y);
+      if (this.assembly.has("part", c.id)) {
+        this.assembly.setPart(c.id, {
+          group: node.model.group,
+          at: new Vector3(o.x, 0, o.y),
+          w: layout.w,
+          h: node.model.height,
+          d: layout.h,
+        });
+      }
     }
-    for (const [id, node] of this.nodes) if (!here.has(id)) this.removeNode(id, node);
+    for (const [id, node] of this.nodes) {
+      if (here.has(id)) continue;
+      // A part taken away leaves a puff, and the buddy comes to look.
+      if (animate && node.model.group.visible) {
+        const at = new Vector3(node.layout.w / 2, 0, node.layout.h / 2).add(
+          node.model.group.position,
+        );
+        this.fx.ring(at, now, clamp(Math.max(node.layout.w, node.layout.h) * 0.7, 30, 85), GONE);
+        this.fx.spark(at.clone().setY(node.model.height / 2), now, 44, GONE);
+        this.buddyVisit = at.setY(node.model.height);
+      }
+      this.removeNode(id, node);
+    }
 
     this.layGround(netlist);
     this.layPins(netlist);
-    this.layWires(netlist, animate, now, fresh);
+    this.layWires(netlist, animate, byBuddy, now, fresh);
+    if (this.buddyVisit && !this.assembly.busy) this.buddy.visit(this.buddyVisit, now);
+    this.buddyVisit = null;
+    // The first time, when the view is on the screen, the buddy flies in from the side.
+    if (first && !this.hidden) this.arrive();
 
     this.flowKey = STALE;
     this.shadowsStale = true;
@@ -629,6 +783,7 @@ export class LabScene {
     node.model.dispose?.();
     this.nodes.delete(id);
     this.dropping.delete(id);
+    this.assembly.drop("part", id);
   }
 
   /** The area the camera frames, and the desk and the light that follow it. */
@@ -653,6 +808,12 @@ export class LabScene {
     this.corners = [minX, maxX].flatMap((x) =>
       [minZ, maxZ].flatMap((z) => [new Vector3(x, 0, z), new Vector3(x, tall + 6, z)]),
     );
+    // The buddy waits to the left of the circuit, towards the back, and the view fits it too.
+    const home = { x: minX - 85, z: minZ + (maxZ - minZ) * 0.3 };
+    this.buddy.setHome(home.x, home.z);
+    // In a test it scans from above the middle of the circuit, a little towards the back.
+    this.buddy.setScan(new Vector3((minX + maxX) / 2, tall + 118, minZ + (maxZ - minZ) * 0.4));
+    this.corners.push(new Vector3(home.x - 40, 0, home.z), new Vector3(home.x - 40, 190, home.z));
     const radius = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 140;
     this.stage.frame({ minX, minZ, maxX, maxZ }, this.centre, radius);
   }
@@ -736,13 +897,20 @@ export class LabScene {
     return boxes;
   }
 
-  private layWires(netlist: Netlist, animate: boolean, now: number, fresh: number) {
+  private layWires(
+    netlist: Netlist,
+    animate: boolean,
+    byBuddy: boolean,
+    now: number,
+    fresh: number,
+  ) {
     this.wireGroup.clear();
     for (const thing of this.wireTrash) thing.dispose();
     this.wireTrash = [];
     this.shapes.clear();
     this.grows = [];
     const keys = new Set<string>();
+    const ends = new Map<string, [Vector3, Vector3]>();
     const obstacles = this.obstacles();
     const plugged = new Map<Spot, number>();
     const plug = (spot: Spot) => {
@@ -760,7 +928,8 @@ export class LabScene {
       const from = this.spotFor(w.from, w.to);
       const to = this.spotFor(w.to, w.from);
       if (!from || !to) return;
-      const curve = routeWire(plug(from), plug(to), obstacles, index);
+      const plugs = [plug(from), plug(to)] as const;
+      const curve = routeWire(plugs[0], plugs[1], obstacles, index);
       const geometry = wireGeometry(curve);
       this.wireTrash.push(geometry);
       const tube = new Mesh(geometry, wireMaterial(this.kit, this.theme.wire[w.color]));
@@ -768,13 +937,29 @@ export class LabScene {
       this.wireGroup.add(tube);
       this.shapes.set(index, { curve, samples: curve.getPoints(28) });
 
-      // A new wire draws itself from its first pin to its second.
+      // The buddy lays a new wire from its first pin to its second.
       const key = `${pinKey(w.from)}>${pinKey(w.to)}`;
       keys.add(key);
-      if (animate && !this.wireKeys.has(key)) this.growing.set(key, now + fresh++ * 90);
+      ends.set(key, [curve.getPoint(0), curve.getPoint(1)]);
+      if (byBuddy && !this.wireKeys.has(key)) this.assembly.add("wire", key);
+      else if (animate && !this.wireKeys.has(key)) {
+        this.growing.set(key, now + fresh++ * 90);
+        this.buddyVisit = curve.getPoint(1);
+      }
       if (this.growing.has(key)) this.grows.push({ key, geometry });
+      if (this.assembly.has("wire", key)) {
+        this.assembly.setWire(key, { curve, geometry, plugs: [plugs[0].object, plugs[1].object] });
+      }
     });
     for (const key of this.growing.keys()) if (!keys.has(key)) this.growing.delete(key);
+    // A wire taken away leaves a puff at each end (unless the buddy had not laid it yet).
+    for (const [key, at] of this.wireEnds) {
+      if (keys.has(key) || !animate || this.assembly.has("wire", key)) continue;
+      for (const end of at) this.fx.spark(end, now, 30, GONE);
+      this.buddyVisit = at[0].clone();
+    }
+    this.wireEnds = ends;
+    this.assembly.keepWires(keys);
     this.wireKeys = keys;
   }
 
@@ -899,7 +1084,10 @@ export class LabScene {
       this.highlight.add(edges, pad);
     } else if (s?.kind === "wire") {
       const curve = this.shapes.get(s.index)?.curve;
-      if (!curve) return;
+      const wire = this.netlist?.wires[s.index];
+      if (!curve || !wire) return;
+      // A wire the buddy is still laying gets its halo when it is finished (see render).
+      if (this.assembly.has("wire", `${pinKey(wire.from)}>${pinKey(wire.to)}`)) return;
       const geometry = wireGeometry(curve, 2.1);
       this.highlightTrash.push(geometry);
       this.highlight.add(
@@ -1050,7 +1238,14 @@ export class LabScene {
     const moving = !this.opts.reducedMotion;
     // Rings and current dots are decoration: 30 pictures a second is plenty, and it halves the
     // work on a slow phone while the simulator is running.
-    const busy = this.wanted || this.flight || this.dropping.size > 0 || this.growing.size > 0;
+    const busy =
+      this.wanted ||
+      this.flight ||
+      this.dropping.size > 0 ||
+      this.growing.size > 0 ||
+      this.assembly.busy ||
+      this.fx.busy ||
+      this.buddy.flying;
     // The board's own lights going on or off need a picture, but change nothing the still is
     // made of.
     const lights = this.boardLights;
@@ -1107,6 +1302,16 @@ export class LabScene {
 
     // Parts that move by themselves: a buzzer's rings, say.
     for (const node of this.nodes.values()) if (node.model.tick?.(now, moving)) again = true;
+    // The buddy's jobs first: they tell it where to be in this picture.
+    const live = moving && !this.hidden;
+    const jobs = this.assembly.left;
+    const building = this.assembly.tick(now, live);
+    if (this.assembly.left < jobs) this.applySelection();
+    if (this.buddy.tick(now, live, this.camera.position) || building) {
+      again = true;
+      this.shadowsStale = true;
+    }
+    if (this.fx.tick(now)) again = true;
 
     for (const { curve, dir, length, beads } of this.flows) {
       beads.forEach((bead, i) => {
@@ -1151,7 +1356,27 @@ export class LabScene {
     };
     const world = new Vector3();
     for (const node of this.nodes.values()) {
-      put(node.label, world.copy(node.labelAt).add(node.model.group.position));
+      // A part still waiting for the buddy to bring it has no name on the desk yet.
+      put(
+        node.label,
+        world.copy(node.labelAt).add(node.model.group.position),
+        node.model.group.visible,
+      );
+    }
+    if (this.bubbleOn) {
+      // Over the buddy's antenna, and kept inside the picture.
+      at.copy(this.buddy.group.position).setY(this.buddy.group.position.y + 88);
+      at.project(this.camera);
+      const bw = this.bubble.offsetWidth / 2 + 6;
+      const bh = this.bubble.offsetHeight + 6;
+      const over = ((at.x + 1) / 2) * this.size.w;
+      const x = clamp(over, bw, Math.max(bw, this.size.w - bw));
+      const y = clamp(((1 - at.y) / 2) * this.size.h, bh, Math.max(bh, this.size.h));
+      // Pushed in from an edge, its tail still points at the buddy.
+      const tail = clamp(50 + ((over - x) / (this.bubble.offsetWidth || 1)) * 100, 12, 88);
+      this.bubble.style.setProperty("--tail", `${tail.toFixed(1)}%`);
+      this.bubble.style.visibility = "visible";
+      this.bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     const named = this.hover ?? this.pendingSpot;
     if (named) put(this.tag, world.copy(named.at).setY(named.at.y + 7));
@@ -1243,7 +1468,7 @@ export class LabScene {
   }
 
   private endPress() {
-    if (this.press?.grip) this.controls.enabled = true;
+    if (this.press?.grip || this.press?.buddy) this.controls.enabled = true;
     this.press = null;
     this.canvas.style.cursor = "";
   }
@@ -1270,8 +1495,12 @@ export class LabScene {
       grip: component ? grip : null,
       origin,
       last: origin,
+      // On the buddy's head or body (the ray is still aimed where `pick` left it).
+      buddy:
+        pick.kind !== "pin" &&
+        this.raycaster.ray.distanceSqToPoint(this.buddy.group.position) < 46 ** 2,
     };
-    if (this.press.grip) {
+    if (this.press.grip || this.press.buddy) {
       // The drag belongs to the part, not to the camera.
       this.controls.enabled = false;
       this.canvas.setPointerCapture(e.pointerId);
@@ -1306,8 +1535,12 @@ export class LabScene {
     // A mouse shows what it is over before the click.
     const under = this.pick(e.clientX, e.clientY, false);
     const hover = under.kind === "pin" ? under.spot : null;
-    this.canvas.style.cursor =
-      under.kind === "pin"
+    const onBuddy =
+      under.kind !== "pin" &&
+      this.raycaster.ray.distanceSqToPoint(this.buddy.group.position) < 46 ** 2;
+    this.canvas.style.cursor = onBuddy
+      ? "pointer"
+      : under.kind === "pin"
         ? "crosshair"
         : under.kind === "part"
           ? "move"
@@ -1334,6 +1567,12 @@ export class LabScene {
     const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_PX;
     if (press.moved || far || performance.now() - press.t > TAP_MS) return;
     const { pick } = press;
+    // A tap on the buddy: it waves, and the page may start listening.
+    if (press.buddy) {
+      this.buddyReact("wave");
+      this.opts.onBuddy();
+      return;
+    }
     if (pick.kind === "pin") this.opts.onPin(pick.spot.end);
     else if (pick.kind === "wire") this.opts.onPick({ kind: "wire", index: pick.index });
     else if (pick.kind === "part") this.opts.onPick({ kind: "component", id: pick.id });

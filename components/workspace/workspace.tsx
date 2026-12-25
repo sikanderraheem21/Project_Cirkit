@@ -491,7 +491,9 @@ export function Workspace({
             <AiPanel
               canBuildHere={isNew}
               parts={partMap}
+              typeOf={typeOf}
               onStartHere={startFresh}
+              onRun={run}
               onStop={stop}
               onShowCircuit={() => chooseView("circuit")}
               onAskMentor={() => askMentor("failedFixes")}
