@@ -32,6 +32,8 @@ const WOKWI = {
   },
   "led-red": { tag: "wokwi-led", pins: { A: "A", C: "C" } },
   "led-green": { tag: "wokwi-led", pins: { A: "A", C: "C" } },
+  "led-yellow": { tag: "wokwi-led", pins: { A: "A", C: "C" } },
+  "led-blue": { tag: "wokwi-led", pins: { A: "A", C: "C" } },
   resistor: { tag: "wokwi-resistor", pins: { 1: "1", 2: "2" } },
   "push-button": { tag: "wokwi-pushbutton", pins: { 1: "1.l", 2: "2.l" } },
   potentiometer: { tag: "wokwi-potentiometer", pins: { VCC: "VCC", SIG: "SIG", GND: "GND" } },
@@ -120,10 +122,24 @@ const HAND = {
   },
   "lipo-1s": { w: 132, h: 60, pins: { "+": [131, 22], "-": [131, 38] } },
   joystick: { w: 80, h: 88, pins: { GND: [22, 1], VCC: [34, 1], VRX: [46, 1], VRY: [58, 1] } },
+  // Everyday parts for small projects: a fan and a temperature sensor.
+  "fan-module-l9110": {
+    w: 150,
+    h: 164,
+    pins: { INA: [57, 163], INB: [69, 163], VCC: [81, 163], GND: [93, 163] },
+  },
+  lm35: { w: 44, h: 58, pins: { VS: [13, 57], OUT: [22, 57], GND: [31, 57] } },
 };
 
 /** Extra drawing anchors: where an LED's light shows (glow centre and radius). */
-const GLOW = { "led-red": [20, 13, 13], "led-green": [20, 13, 13] };
+const GLOW = {
+  "led-red": [20, 13, 13],
+  "led-green": [20, 13, 13],
+  "led-yellow": [20, 13, 13],
+  "led-blue": [20, 13, 13],
+};
+/** Where a fan's propeller turns: the shaft and the blades' reach (centre and radius). */
+const SPIN = { "fan-module-l9110": [75, 66, 61] };
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -188,6 +204,7 @@ await browser.close();
 
 for (const [slug, l] of Object.entries(HAND)) layouts[slug] = l;
 for (const [slug, glow] of Object.entries(GLOW)) layouts[slug].glow = glow;
+for (const [slug, spin] of Object.entries(SPIN)) layouts[slug].spin = spin;
 
 // Every part that can be placed must have a layout covering all its pins.
 for (const file of readdirSync(join(root, "data", "parts"))) {

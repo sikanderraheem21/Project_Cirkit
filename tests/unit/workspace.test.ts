@@ -215,4 +215,50 @@ describe("sensor inputs and outputs", () => {
     const n = reference();
     expect(outputStates(computeBindings(n, lookup), null).led1).toEqual({ kind: "idle" });
   });
+
+  describe("a fan module", () => {
+    const withFan = (...wires: [string, string][]): Netlist => ({
+      board: "arduino-uno",
+      components: [{ id: "fan1", part: "fan-module-l9110", x: 0, y: 0, props: {} }],
+      wires: wires.map(([from, to]) => ({
+        from: end("uno", from),
+        to: end("fan1", to),
+        color: "signal" as const,
+      })),
+    });
+    const wired = withFan(["D9", "INA"], ["D10", "INB"], ["5V", "VCC"], ["GND", "GND"]);
+    const fan = (n: Netlist, f: Frame | null) => outputStates(computeBindings(n, lookup), f).fan1;
+
+    it("turns when its two inputs differ, at the speed of the difference", () => {
+      const on = frame({ D9: { level: "HIGH", duty: 1 }, D10: {} });
+      expect(fan(wired, on)).toEqual({ kind: "fan", speed: 1 });
+      const half = frame({ D9: { duty: 0.5 }, D10: {} });
+      expect(fan(wired, half)).toEqual({ kind: "fan", speed: 0.5 });
+      const back = frame({ D9: {}, D10: { level: "HIGH", duty: 1 } });
+      expect(fan(wired, back)).toEqual({ kind: "fan", speed: -1 });
+    });
+
+    it("stops when both inputs are the same", () => {
+      expect(fan(wired, frame({ D9: {}, D10: {} }))).toEqual({ kind: "idle" });
+      const both = frame({ D9: { level: "HIGH", duty: 1 }, D10: { level: "HIGH", duty: 1 } });
+      expect(fan(wired, both)).toEqual({ kind: "idle" });
+      expect(fan(wired, null)).toEqual({ kind: "idle" });
+    });
+
+    it("an input left unwired is pulled HIGH on the board, so it is the other way round", () => {
+      const oneWire = withFan(["D9", "INA"], ["5V", "VCC"], ["GND", "GND"]);
+      expect(fan(oneWire, frame({ D9: { level: "HIGH", duty: 1 } }))).toEqual({ kind: "idle" });
+      expect(fan(oneWire, frame({ D9: {} }))).toEqual({ kind: "fan", speed: -1 });
+    });
+
+    it("stays still without power or ground", () => {
+      const on = frame({ D9: { level: "HIGH", duty: 1 }, D10: {} });
+      expect(fan(withFan(["D9", "INA"], ["D10", "INB"], ["GND", "GND"]), on)).toEqual({
+        kind: "idle",
+      });
+      expect(fan(withFan(["D9", "INA"], ["D10", "INB"], ["5V", "VCC"]), on)).toEqual({
+        kind: "idle",
+      });
+    });
+  });
 });

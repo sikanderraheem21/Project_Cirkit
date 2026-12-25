@@ -18,6 +18,8 @@ const TWO_PIN: Record<string, TwoPin> = {
   resistor: { kind: "resistor", pins: ["1", "2"] },
   "led-red": { kind: "led", pins: ["A", "C"] },
   "led-green": { kind: "led", pins: ["A", "C"] },
+  "led-yellow": { kind: "led", pins: ["A", "C"] },
+  "led-blue": { kind: "led", pins: ["A", "C"] },
   ldr: { kind: "ldr", pins: ["1", "2"] },
   "push-button": { kind: "button", pins: ["1", "2"] },
   "piezo-buzzer": { kind: "buzzer", pins: ["+", "-"] },

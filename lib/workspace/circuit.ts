@@ -2,7 +2,7 @@
 // analog pins, and what each output part is doing in the current simulator frame.
 // Zod-free and pure: used by client components and unit-tested.
 import { primarySignal, type Binding } from "@/lib/netlist/bindings";
-import { Circuit } from "@/lib/netlist/graph";
+import { Circuit, isPowerPin } from "@/lib/netlist/graph";
 import type { Netlist } from "@/lib/netlist/schema";
 import type { Frame } from "@/lib/sim/protocol";
 
@@ -64,15 +64,42 @@ export function analogInputs(
 }
 
 export type OutputState =
-  { kind: "led"; brightness: number } | { kind: "buzzer"; hz: number } | { kind: "idle" };
+  | { kind: "led"; brightness: number }
+  | { kind: "buzzer"; hz: number }
+  /** A fan: how fast it turns, 0 to 1, and which way (−1 to 0 is the other way). */
+  | { kind: "fan"; speed: number }
+  | { kind: "idle" };
 
-/** What each LED and buzzer shows for a simulator frame, judged through the real wiring. */
+/**
+ * A fan module (L9110 driver): it turns when its two inputs differ, at the speed of the
+ * difference, and stops when they are the same. An input that reaches no Uno pin counts as HIGH.
+ * Codrey's write-up of the module (read 2026-12-26): both inputs are "hardwired to the positive
+ * rail (VCC) ... through a couple of 10KΩ pull-up resistors", and both HIGH "puts the motor in
+ * stop mode". Keyestudio KS0168 (read 2026-12-26): analogWrite(INA, 255) with INB LOW turns it
+ * one way, the other way round turns it back, and both LOW stops it.
+ */
+function fanSpeed(b: Binding, frame: Frame): number {
+  const level = (pin: "INA" | "INB") => {
+    const boardPin = b.signals[pin]?.boardPin;
+    if (!boardPin || isPowerPin(boardPin)) return 1;
+    return frame.pins[boardPin]?.duty ?? 0;
+  };
+  return level("INA") - level("INB");
+}
+
+/** What each LED, buzzer and fan shows for a simulator frame, judged through the real wiring. */
 export function outputStates(
   bindings: Binding[],
   frame: Frame | null,
 ): Record<string, OutputState> {
   const out: Record<string, OutputState> = {};
   for (const b of bindings) {
+    if (b.simModel === "fan") {
+      // Its power comes through VCC and GND; without both it stays still.
+      const speed = frame && b.powered && b.grounded ? fanSpeed(b, frame) : 0;
+      out[b.componentId] = Math.abs(speed) > 0.01 ? { kind: "fan", speed } : { kind: "idle" };
+      continue;
+    }
     if (b.simModel !== "led" && b.simModel !== "buzzer") continue;
     const pin = primarySignal(b)?.boardPin;
     const snap = pin ? frame?.pins[pin] : undefined;

@@ -1,0 +1,100 @@
+{
+  "slug": "lm35",
+  "name": {
+    "en": "Temperature sensor (LM35)",
+    "ur": "درجہ حرارت کا سینسر (LM35)"
+  },
+  "category": "sensors",
+  "level": "beginner",
+  "job": {
+    "en": "Feels how warm it is and gives it as a number.",
+    "ur": "محسوس کرتا ہے کہ کتنی گرمی ہے اور اسے ایک عدد میں بتاتا ہے۔"
+  },
+  "description": {
+    "en": "A small black part with three legs. Its middle leg gives a voltage that grows with the heat: 10 mV for every degree Celsius. Read it with analogRead, where one step is about half a degree, and multiply by 0.488 to get degrees. Pair it with a fan or a buzzer to react when it gets hot."
+  },
+  "image": "/parts/lm35.svg",
+  "pins": [
+    {
+      "id": "VS",
+      "label": "+VS",
+      "type": "power",
+      "description": {
+        "en": "Connect to 5V. It needs at least 4 V, so 3.3V is too little."
+      }
+    },
+    {
+      "id": "OUT",
+      "label": "VOUT",
+      "type": "analog",
+      "description": {
+        "en": "Connect to an analog pin (A0 to A5). 10 mV for every degree."
+      }
+    },
+    {
+      "id": "GND",
+      "label": "GND",
+      "type": "ground",
+      "description": {
+        "en": "Connect to GND."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 4,
+    "max": 30
+  },
+  "wokwiElement": null,
+  "simModel": "analog-sensor",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Legs the wrong way round. Then the sensor gets hot very fast. Check which leg is which in your part's datasheet before you connect power, and unplug it if it feels warm."
+    },
+    {
+      "en": "Expecting big jumps. One step of analogRead is about half a degree, so the number moves slowly."
+    }
+  ],
+  "codeExample": "const int SENSOR = A0;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int reading = analogRead(SENSOR);\n  float degrees = reading * 0.488;  // 10 mV for each degree\n  Serial.println(degrees);\n  delay(1000);\n}",
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "control": {
+      "en": "Temperature",
+      "ur": "درجہ حرارت"
+    },
+    "readingLabel": "analogRead(A0)",
+    "min": 0,
+    "max": 102,
+    "step": 1,
+    "initial": 51,
+    "minLabel": {
+      "en": "Cold (0 °C)",
+      "ur": "ٹھنڈا (⁦0 °C⁩)"
+    },
+    "maxLabel": {
+      "en": "Hot (50 °C)",
+      "ur": "گرم (⁦50 °C⁩)"
+    },
+    "ranges": [
+      {
+        "max": 61,
+        "label": {
+          "en": "Cool: fan off",
+          "ur": "ٹھنڈا: پنکھا بند"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 102,
+        "label": {
+          "en": "Hot (over 30 °C): fan on",
+          "ur": "گرم (⁦30 °C⁩ سے اوپر): پنکھا آن"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

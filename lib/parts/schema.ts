@@ -72,7 +72,16 @@ export const TryItSchema = z.discriminatedUnion("kind", [
     offValue: z.string(),
     onLabel: LocalizedSchema,
     offLabel: LocalizedSchema,
-    visual: z.enum(["led-red", "led-green", "buzzer", "button", "relay"]),
+    visual: z.enum([
+      "led-red",
+      "led-green",
+      "led-yellow",
+      "led-blue",
+      "buzzer",
+      "button",
+      "relay",
+      "fan",
+    ]),
   }),
   z.object({
     kind: z.literal("ohms"),
@@ -113,6 +122,7 @@ export const PartSchema = z.object({
     "servo",
     "lcd-i2c",
     "relay",
+    "fan",
     // The arena's machines (lib/arena/wiring.ts reads these): no model in the pin simulator.
     "motor-driver",
     "dc-motor",

@@ -385,6 +385,11 @@ export class LabScene {
     this.requestRender();
   }
 
+  /** The student's building speed, as a share of the buddy's full speed (1). */
+  setPace(motion: number) {
+    this.assembly.pace = motion;
+  }
+
   /**
    * The lab's panels float over the edges of the view. Tell the scene how much they cover, and
    * the circuit is framed in the part that is left.
@@ -434,7 +439,7 @@ export class LabScene {
         .map(([id, s]) =>
           s.kind === "led"
             ? `${id}:${s.brightness.toFixed(2)}`
-            : `${id}:${s.kind === "buzzer" ? s.hz : 0}`,
+            : `${id}:${s.kind === "buzzer" ? s.hz : s.kind === "fan" ? s.speed.toFixed(2) : 0}`,
         )
         .join("|");
     if (key(outputs) === key(this.outputs)) return;

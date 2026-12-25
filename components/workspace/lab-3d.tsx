@@ -3,7 +3,7 @@
 import { Grid2x2, Maximize2, Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useAgentRun } from "@/lib/agents/run-store";
+import { paceMotion, useAgentRun } from "@/lib/agents/run-store";
 import { originOf } from "@/lib/canvas/layout";
 import { pickTier } from "@/lib/canvas3d/pipeline";
 import { LabScene } from "@/lib/canvas3d/scene";
@@ -166,6 +166,7 @@ export function Lab3D({
     }
     scene.current = lab;
     lab.setGreeting(hello.current);
+    lab.setPace(paceMotion(useAgentRun.getState().pace));
     // The Uno's TX light blinks when the program prints: a simulator frame with text in it.
     const unsubscribe = useWorkspace.subscribe((s, before) => {
       if (s.frame !== before.frame && s.frame?.serial) lab.blinkBoard();
@@ -196,6 +197,10 @@ export function Lab3D({
     };
   }, []);
 
+  const pace = useAgentRun((s) => s.pace);
+  useEffect(() => {
+    scene.current?.setPace(paceMotion(pace));
+  }, [pace]);
   useEffect(() => {
     scene.current?.setShown(shown);
   }, [shown]);

@@ -1,0 +1,17 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: LM35 temperature sensor (TO-92), flat face towards you -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 58">
+  <!-- three legs: +VS, VOUT, GND -->
+  <g fill="#b9bcbf">
+    <rect x="11.7" y="28" width="2.6" height="30" rx="1"/>
+    <rect x="20.7" y="28" width="2.6" height="30" rx="1"/>
+    <rect x="29.7" y="28" width="2.6" height="30" rx="1"/>
+  </g>
+  <!-- black plastic body, flat face -->
+  <path d="M5 31V11a8 8 0 0 1 8-8h18a8 8 0 0 1 8 8v20z" fill="#1b1d1f"/>
+  <path d="M5 31V11a8 8 0 0 1 8-8h18a8 8 0 0 1 8 8" fill="none" stroke="#3a3f44" stroke-width="1"/>
+  <rect x="5" y="29" width="34" height="2.4" fill="#0d0e0f"/>
+  <g fill="#e9e6dc" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">
+    <text x="22" y="15" font-size="7.4">LM35</text>
+    <text x="22" y="24" font-size="5.2">DZ</text>
+  </g>
+</svg>

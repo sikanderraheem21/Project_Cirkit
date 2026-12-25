@@ -400,6 +400,10 @@ async function buildUntilFailure(page: Page) {
 
 test.describe("AI helper", () => {
   test.setTimeout(AI_TIMEOUT);
+  // The fastest building speed (the pace meter's rabbit end), so each flow fits its time limit.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cirkit:pace", "5"));
+  });
 
   test("an idea from Home is planned, built, tested, and the AI fixes the D7 wire", async ({
     page,

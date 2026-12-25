@@ -553,6 +553,12 @@
       "seeCircuit": "See the circuit",
       "askMentor": "Ask a mentor",
       "startOver": "Start a new idea",
+      "pace": {
+        "label": "Building speed",
+        "why": "Go slower to watch each part and wire go in, and to hear why.",
+        "slow": "Slow",
+        "fast": "Fast"
+      },
       "retry": "Try again",
       "error": {
         "invalid": "The lab sent something the AI cannot read. Start a new idea to try again.",
@@ -1232,6 +1238,11 @@
     "ideaHeard": "Good idea. Let me make a plan.",
     "notUnderstood": "I did not get that. Try “add a buzzer” or “connect pin 13 to the LED”.",
     "sayYes": "Say yes, or tap your choice.",
+    "explainEmpty": "Nothing is built yet. Tell me what to build, like an alarm for my plant, and I will explain each step.",
+    "explainBench": "On the bench there is: {parts}. Ask me to build something, and I will say what each part is for.",
+    "help": "I can add a part, connect two pins, run the circuit, undo a step and explain this project. Or tell me an idea, and we build it together.",
+    "hello": "Hello! I am your lab buddy. Ask me to explain this project, or tell me what to build.",
+    "cannotAnswer": "I cannot answer that yet. I only know this lab. Ask me to explain this project, or to add, connect or run something.",
     "testPassed": "Every test passes!",
     "testFailed": "A test failed. Let us look at it together.",
     "boardPin": "pin {n}",

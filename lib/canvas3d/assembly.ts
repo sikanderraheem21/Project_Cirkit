@@ -1,7 +1,8 @@
 // The buddy does the building. A new part is not dropped from the sky: the buddy carries it
 // over in its beam and sets it down. A new wire does not draw itself: the buddy plugs in one
 // end, flies along the path and plugs in the other. Changes wait their turn in a queue, and the
-// buddy hurries when the queue grows, so it never falls far behind the AI or the student.
+// buddy hurries when the queue grows, so it never falls far behind the AI or the student. The
+// student's building speed (the pace meter) slows all of it down.
 //
 // The scene owns the parts and the wires. It hands each one over here while it waits or is
 // being built (`setPart`, `setWire`), and this file only ever moves, shows and hides them.
@@ -60,6 +61,8 @@ export class Assembly {
   private last = 0;
   private pos = new Vector3();
   private look = new Vector3();
+  /** The student's building speed: 1 is the buddy's full speed, less is slower. */
+  pace = 1;
 
   constructor(
     private buddy: Buddy,
@@ -157,7 +160,7 @@ export class Assembly {
     const dt = clamp(now - this.last, 0, 50);
     this.last = now;
     const job = this.jobs[0]!;
-    job.clock += dt * Math.min(MOST_HASTE, 1 + 0.5 * (this.jobs.length - 1));
+    job.clock += dt * this.pace * Math.min(MOST_HASTE, 1 + 0.5 * (this.jobs.length - 1));
     const spot = job.kind === "part" ? this.carry(job, now) : this.lay(job, now);
     if (spot) {
       this.jobs.shift();

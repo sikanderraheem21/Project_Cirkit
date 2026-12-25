@@ -173,9 +173,17 @@ function AnalogPanel({ tryIt }: { tryIt: Analog }) {
   );
 }
 
+/** Each LED's colour lit and unlit. */
+const LED_COLOURS = {
+  "led-red": ["#FF6B57", "#5A2A24"],
+  "led-green": ["#7EE07A", "#23401F"],
+  "led-yellow": ["#FFD84A", "#4D3F10"],
+  "led-blue": ["#6AA8FF", "#1B2F57"],
+} as const;
+
 function DigitalVisual({ visual, on }: { visual: Digital["visual"]; on: boolean }) {
-  if (visual === "led-red" || visual === "led-green") {
-    const colour = visual === "led-red" ? (on ? "#FF6B57" : "#5A2A24") : on ? "#7EE07A" : "#23401F";
+  if (visual in LED_COLOURS) {
+    const colour = LED_COLOURS[visual as keyof typeof LED_COLOURS][on ? 0 : 1];
     return (
       <svg viewBox="0 0 80 80" className="size-20" aria-hidden="true">
         {on && <circle cx="40" cy="34" r="30" fill={colour} opacity="0.25" />}
@@ -186,6 +194,30 @@ function DigitalVisual({ visual, on }: { visual: Digital["visual"]; on: boolean 
           strokeWidth="2.5"
         />
         <line x1="22" y1="54" x2="58" y2="54" stroke="#15181B" strokeWidth="3" />
+      </svg>
+    );
+  }
+  if (visual === "fan") {
+    // Three blades round a shaft; they turn while the pin is HIGH.
+    return (
+      <svg viewBox="0 0 80 80" className="size-20" aria-hidden="true">
+        <g
+          className={on ? "animate-spin motion-reduce:animate-none" : undefined}
+          style={{ transformOrigin: "40px 40px", animationDuration: "0.6s" }}
+          fill={on ? "#F5A623" : "#C9CED3"}
+          stroke="#15181B"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        >
+          {[0, 120, 240].map((turn) => (
+            <path
+              key={turn}
+              d="M40 40C31 31 30 14 40 5 49 15 48 31 40 40z"
+              transform={`rotate(${turn} 40 40)`}
+            />
+          ))}
+        </g>
+        <circle cx="40" cy="40" r="5" fill="#15181B" />
       </svg>
     );
   }

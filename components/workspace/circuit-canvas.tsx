@@ -23,6 +23,9 @@ import type { WorkspacePart } from "@/lib/workspace/types";
 const GRID = 5;
 const snap = (n: number) => Math.round(n / GRID) * GRID;
 const ZOOMS = [1, 1.5, 2, 3];
+/** Each LED colour's light. A red LED (and any other) keeps the interface's own LED colour. */
+const LED_LIGHT: Record<string, string> = { green: "#7EE07A", yellow: "#FFD84A", blue: "#6AA8FF" };
+const ledLight = (colour: unknown) => LED_LIGHT[String(colour)] ?? "var(--color-led-on)";
 
 type Drag = {
   id: string;
@@ -258,16 +261,51 @@ export function CircuitCanvas({
                       cx={o.x + layout.glow[0]}
                       cy={o.y + layout.glow[1]}
                       r={layout.glow[2] * 1.9}
-                      fill="var(--color-led-on)"
+                      fill={ledLight(c.props.color)}
                       opacity={0.22 * out.brightness}
                     />
                     <circle
                       cx={o.x + layout.glow[0]}
                       cy={o.y + layout.glow[1]}
                       r={layout.glow[2] * 0.8}
-                      fill="var(--color-led-on)"
+                      fill={ledLight(c.props.color)}
                       opacity={0.85 * out.brightness}
                     />
+                  </g>
+                )}
+                {out?.kind === "fan" && layout.spin && (
+                  // A running fan: a blur over the drawn propeller, with streaks that go round.
+                  <g pointerEvents="none" data-fan-on={c.id}>
+                    <circle
+                      cx={o.x + layout.spin[0]}
+                      cy={o.y + layout.spin[1]}
+                      r={layout.spin[2]}
+                      fill="#f5a623"
+                      opacity={0.7}
+                    />
+                    <g
+                      className="animate-spin motion-reduce:animate-none"
+                      style={{
+                        transformOrigin: `${o.x + layout.spin[0]}px ${o.y + layout.spin[1]}px`,
+                        animationDuration: `${(0.45 / Math.max(0.2, Math.abs(out.speed))).toFixed(2)}s`,
+                        animationDirection: out.speed < 0 ? "reverse" : "normal",
+                      }}
+                    >
+                      {[0, 120, 240].map((turn) => (
+                        <line
+                          key={turn}
+                          x1={o.x + layout.spin![0]}
+                          y1={o.y + layout.spin![1]}
+                          x2={o.x + layout.spin![0]}
+                          y2={o.y + layout.spin![1] - layout.spin![2] * 0.9}
+                          transform={`rotate(${turn} ${o.x + layout.spin![0]} ${o.y + layout.spin![1]})`}
+                          stroke="#fff3d6"
+                          strokeWidth={5}
+                          strokeLinecap="round"
+                          opacity={0.8}
+                        />
+                      ))}
+                    </g>
                   </g>
                 )}
                 {out?.kind === "buzzer" && (

@@ -2,6 +2,7 @@ import arduinoUno from "@/data/parts/arduino-uno.json";
 import batteryPack from "@/data/parts/battery-pack-4aa.json";
 import breadboard from "@/data/parts/breadboard.json";
 import dht11 from "@/data/parts/dht11.json";
+import fanModule from "@/data/parts/fan-module-l9110.json";
 import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
 import jumperWires from "@/data/parts/jumper-wires.json";
@@ -9,10 +10,13 @@ import lcd from "@/data/parts/lcd-16x2-i2c.json";
 import droneMotor from "@/data/parts/drone-motor.json";
 import joystick from "@/data/parts/joystick.json";
 import ldr from "@/data/parts/ldr.json";
+import ledBlue from "@/data/parts/led-blue.json";
 import ledGreen from "@/data/parts/led-green.json";
 import ledRed from "@/data/parts/led-red.json";
+import ledYellow from "@/data/parts/led-yellow.json";
 import lineSensor from "@/data/parts/line-sensor-tcrt5000.json";
 import lipo from "@/data/parts/lipo-1s.json";
+import lm35 from "@/data/parts/lm35.json";
 import switchBoard from "@/data/parts/mosfet-switch-4ch.json";
 import motorDriver from "@/data/parts/motor-driver-l298n.json";
 import motionSensor from "@/data/parts/mpu-6050.json";
@@ -33,7 +37,9 @@ const RAW: unknown[] = [
   breadboard,
   jumperWires,
   ledRed,
+  ledYellow,
   ledGreen,
+  ledBlue,
   resistor,
   pushButton,
   potentiometer,
@@ -41,9 +47,11 @@ const RAW: unknown[] = [
   soilMoisture,
   waterLevel,
   dht11,
+  lm35,
   hcSr04,
   piezoBuzzer,
   servo,
+  fanModule,
   lcd,
   relayModule,
   // The sumo robot (docs/arena.md).

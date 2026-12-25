@@ -18,14 +18,26 @@ the voice goes.
 - **A sentence that asks for something is an idea for the AI helper**, as if it had been typed:
   "build an alarm that beeps when my plant is thirsty" or "I want a night light" starts the plan.
   "Yes" picks the recommended choice.
+- **"Explain this project" gets it explained.** Also "what does this do", "how does it work",
+  "what did you build". The answer is text the lab already has, not an AI call: the AI's plan
+  if it made one (title, what it senses, how it decides, how it tells you), else the ready-made
+  project's explanation (`voice.intro.*`), else the parts on the bench. "What can you do" lists
+  what it understands, and "hi buddy" gets a hello.
+- **It says when it cannot answer.** The helper has no AI behind its ears, so it cannot hold a
+  conversation. A question put to it by name ("buddy, why is the sky blue") or about itself
+  ("who are you", "why…", "tell me…") gets one honest line and what to ask instead.
 - **Other talk is left alone.** The microphone is open, so a sentence that is not a command and
-  does not ask for anything ("so, as you can see…", a stray "okay") changes nothing and gets no
-  answer. The bar still shows what was heard.
+  does not ask for anything ("so, as you can see…", "what do you think about this one", a stray
+  "okay") changes nothing and gets no answer. The bar still shows what was heard.
 - **It does not hear itself.** Listening stops while the helper talks and starts again 0.3 s
   after it has finished. A sentence said over the helper's voice is lost.
-- **The helper talks back.** Its answers are read aloud, and so are its own lines while it builds
-  (a wire's reason is skipped while it is still talking, because wires land faster than speech).
-  The speaker button turns the voice off. Everything said is also on the screen.
+- **The helper talks back.** Its answers are read aloud, and so are its own lines while it builds.
+  The build waits for each reason to be said before the next change (for 12 s at most), so every
+  part and wire is explained; at the fastest building speed it does not wait, and a wire's
+  reason is skipped while the helper is still talking. See "Building speed" in
+  [lab-3d.md](lab-3d.md).
+  **The voice starts muted** (asked for by a human, 2026-12-26): the speaker button on the open
+  voice bar turns it on and off. Everything said is also on the screen.
 - English and Urdu sentence shapes are both understood. Part names are matched in the language
   the lab is shown in.
 
@@ -108,7 +120,8 @@ MDN, read on 2026-12-25. Each line is something the code relies on.
   recogniser: everything after "the browser heard this sentence" works. The listening itself,
   the permission prompt and the voice need a person at a real browser.
 - Fixed sentence shapes, not real understanding (`shortcut:` note at the top of `commands.ts`).
-  A Claude call with the lab's tools would understand more; live mode is still untested.
+  The helper cannot chat or answer a question it has no text for. A Claude call with the lab's
+  tools and the circuit would make it a real conversation; live mode is still untested.
 - Urdu: whether the browser recognises Urdu, and whether the device has an Urdu voice, is not
   known. With no Urdu voice the helper answers in writing and says so. The Urdu strings and
   sentence shapes were written by the build session, not read by a native speaker.

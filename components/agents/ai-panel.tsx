@@ -23,6 +23,7 @@ import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { GuideSteps } from "./guide-steps";
 import { IdeaForm } from "./idea-form";
+import { PaceMeter } from "./pace-meter";
 import { PlanCard } from "./plan-card";
 import { TestResults } from "./test-results";
 
@@ -42,6 +43,7 @@ export function AiPanel({
   canBuildHere,
   parts,
   typeOf,
+  about,
   onStartHere,
   onRun,
   onStop,
@@ -56,6 +58,8 @@ export function AiPanel({
   parts: Map<string, WorkspacePart>;
   /** A pin's type, so a wire added by voice gets its usual colour. */
   typeOf: PinTypeOf;
+  /** What this ready-made project is and does, for "explain this" said aloud. */
+  about?: string;
   /** Starts the simulation ("run", said aloud). */
   onRun: () => void;
   /** Clears the lab for a fresh build. Returns false if the student said no. */
@@ -124,6 +128,7 @@ export function AiPanel({
       slot={voiceSlot}
       parts={parts}
       typeOf={typeOf}
+      about={about}
       onRun={onRun}
       onStop={onStop}
       onIdea={startIdea}
@@ -174,6 +179,9 @@ export function AiPanel({
       </p>
 
       {run.plan && <PlanCard plan={run.plan} parts={parts} open={planOpen} />}
+
+      {/* Build it for me: how fast. Guide me has no building to pace. */}
+      {run.mode === "build" && !run.finished && <PaceMeter />}
 
       {run.hints.length > 0 && <GuideSteps key={run.hints.join("\n")} hints={run.hints} />}
 

@@ -52,6 +52,8 @@ const waitForChoice = (id: string) =>
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchStub);
+  // The fastest building speed: no wait between the AI's changes, so each test fits its limit.
+  useAgentRun.getState().setPace(5);
   useWorkspace.getState().init("new", empty(), blankSketch.code, {});
   useAgentRun.getState().connect({
     sensorInitial: (part) => (part === "soil-moisture-capacitive" ? 420 : undefined),
@@ -123,6 +125,24 @@ describe("the run store (demo run, end to end)", () => {
     run().choose("approve");
     expect(run().finished).toBe(true);
     expect(run().items.at(-1)).toMatchObject({ kind: "note", note: "aiFixed" });
+  }, 60_000);
+
+  it("builds at the student's pace, and the pace meter works in the middle of a build", async () => {
+    const run = useAgentRun.getState();
+    run.setPace(99);
+    expect(useAgentRun.getState().pace).toBe(5);
+    run.setPace(4); // one second between two changes
+    const placed = () => useWorkspace.getState().netlist.components.length;
+    run.start(IDEA, "en");
+    await waitForChoice("approvePlan");
+    useAgentRun.getState().choose("build");
+    await until(() => placed() === 1);
+    const first = Date.now();
+    await until(() => placed() === 2);
+    expect(Date.now() - first).toBeGreaterThanOrEqual(900);
+    // The rabbit end of the meter: the rest arrives at once.
+    useAgentRun.getState().setPace(5);
+    await until(() => placed() === 4, 1000);
   }, 60_000);
 
   it("praises the student who finds the mistake themselves", async () => {

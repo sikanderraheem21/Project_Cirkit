@@ -20,6 +20,8 @@ const PARTS = {
   "arduino-uno": { tag: "wokwi-arduino-uno", attrs: { led13: "", ledPower: "" } },
   "led-red": { tag: "wokwi-led", attrs: { color: "red", value: "" } },
   "led-green": { tag: "wokwi-led", attrs: { color: "green", value: "" } },
+  "led-yellow": { tag: "wokwi-led", attrs: { color: "yellow", value: "" } },
+  "led-blue": { tag: "wokwi-led", attrs: { color: "blue", value: "" } },
   resistor: { tag: "wokwi-resistor", attrs: { value: "220" } },
   "push-button": { tag: "wokwi-pushbutton", attrs: { color: "green" } },
   potentiometer: { tag: "wokwi-potentiometer", attrs: { value: "40" } },
