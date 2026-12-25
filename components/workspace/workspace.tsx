@@ -38,6 +38,7 @@ import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { CircuitCanvas } from "./circuit-canvas";
+import { CircuitDiagram } from "./circuit-diagram";
 import { CodePanel } from "./code-panel";
 import { PartsPanel } from "./parts-panel";
 import { SelectionBar } from "./selection-bar";
@@ -124,8 +125,14 @@ function Lab3DLoading() {
   );
 }
 
-/** A link can open the lab straight in 3D: `?view=3d`. */
-const startsIn3d = () => new URLSearchParams(window.location.search).get("view") === "3d";
+/** How the circuit is shown: the flat drawing, the 3D desk, or a circuit diagram with symbols. */
+type CanvasView = "2d" | "3d" | "diagram";
+const CANVAS_VIEWS: CanvasView[] = ["2d", "3d", "diagram"];
+/** A link can open the lab straight in 3D or as a diagram: `?view=3d`, `?view=diagram`. */
+const linkedView = (): CanvasView => {
+  const v = new URLSearchParams(window.location.search).get("view");
+  return v === "3d" || v === "diagram" ? v : "2d";
+};
 const never = () => () => {};
 
 type View = "circuit" | "parts" | "code" | "help";
@@ -172,10 +179,12 @@ export function Workspace({
   const [muted, setMuted] = useState(false);
   // Wide screens: the code and the AI helper share one floating sheet, which can be put away.
   const [sheetOpen, setSheetOpen] = useState(true);
-  // 2D is the default. 3D shows the same circuit and changes it through the same store.
-  const linked3d = useSyncExternalStore(never, startsIn3d, () => false);
-  const [chosen3d, setChosen3d] = useState<boolean | null>(null);
-  const show3d = chosen3d ?? linked3d;
+  // 2D is the default. 3D and the diagram show the same circuit from the same store; 3D can also
+  // change it, the diagram only shows it.
+  const linked = useSyncExternalStore(never, linkedView, () => "2d" as const);
+  const [chosenView, setChosenView] = useState<CanvasView | null>(null);
+  const canvasView = chosenView ?? linked;
+  const show3d = canvasView === "3d";
 
   const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
 
@@ -550,7 +559,13 @@ export function Workspace({
                 parts={partMap}
                 boardPins={board?.pins.map((p) => p.id) ?? []}
                 typeOf={typeOf}
-                hint={show3d ? t("canvas.hint3d") : undefined}
+                hint={
+                  show3d
+                    ? t("canvas.hint3d")
+                    : canvasView === "diagram"
+                      ? t("canvas.hintDiagram")
+                      : undefined
+                }
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 lg:pointer-events-auto lg:shrink-0 lg:flex-nowrap lg:rounded-full lg:p-1 lg:hud-glass">
@@ -559,20 +574,21 @@ export function Workspace({
                 aria-label={t("canvas.viewLabel")}
                 className="inline-flex rounded-input border border-ws-line lg:rounded-full lg:border-0"
               >
-                {[false, true].map((is3d) => (
+                {CANVAS_VIEWS.map((v) => (
                   <button
-                    key={String(is3d)}
+                    key={v}
                     type="button"
-                    aria-pressed={show3d === is3d}
+                    aria-pressed={canvasView === v}
                     onClick={() => {
-                      setChosen3d(is3d);
-                      if (!is3d) setClosed3d(true);
+                      setChosenView(v);
+                      // Leaving 3D gives its graphics back; opening it again builds it then.
+                      if (v !== "3d") setClosed3d(true);
                     }}
                     className={`min-h-11 min-w-11 rounded-input px-3 text-sm font-medium lg:rounded-full ${
-                      show3d === is3d ? "bg-lime text-ink" : "text-ws-muted hover:text-ws-text"
+                      canvasView === v ? "bg-lime text-ink" : "text-ws-muted hover:text-ws-text"
                     }`}
                   >
-                    {t(is3d ? "canvas.view3d" : "canvas.view2d")}
+                    {t(`canvas.view${v === "2d" ? "2d" : v === "3d" ? "3d" : "Diagram"}`)}
                   </button>
                 ))}
               </div>
@@ -605,9 +621,13 @@ export function Workspace({
             </div>
           )}
           {ready && !show3d && !ring && (
-            // Wide screens: the flat drawing sits in the part the floating panels leave free.
+            // Wide screens: the flat drawing (or the diagram) sits in the part the floating panels leave free.
             <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[var(--hud-top)] lg:bottom-[var(--hud-bottom)]">
-              <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+              {canvasView === "diagram" ? (
+                <CircuitDiagram parts={partMap} outputs={outputs} />
+              ) : (
+                <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+              )}
             </div>
           )}
           {/* Not during a round or a flight: the ring is there instead. */}

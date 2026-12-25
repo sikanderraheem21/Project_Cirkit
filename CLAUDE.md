@@ -129,7 +129,8 @@ shared memory, so keep it true.
   `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
   `lib/marketplace/limits.ts`, `lib/marketplace/shrink-photo.ts`, `lib/marketplace/feed.ts`,
   `lib/marketplace/categories.ts`, `lib/marketplace/filter.ts`, `lib/marketplace/conditions.ts`,
-  `lib/marketplace/map-tiles.ts`, `lib/moderation/redact.ts`, and `import type` from schema files.
+  `lib/marketplace/map-tiles.ts`, `lib/schematic/*`, `lib/moderation/redact.ts`, and `import type` from
+  schema files.
   Importing a value from a `*schema.ts` file adds ~30 KB gzipped.
 - First-load JS is ~200 KB gzipped, almost all framework baseline (React + Next + next-intl). Check
   any new client dependency against the 200 KB budget.
@@ -359,6 +360,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   `main`: a human said to ship it. Both are ready-made projects beside the Thirsty Plant Alarm
   (`/projects`), and the AI can build each from an idea (recorded runs). The drone stays on the screen
   only; the physics is a toy, for the demo. Details in `docs/arena.md`.
+- 2026-12-26 · The lab has a third view, Diagram, beside 2D and 3D (asked for by a human): the circuit as a
+  circuit diagram with IEC symbols (rectangle resistor), laid out tidily by `lib/schematic` from the same
+  netlist, so it always matches. View only: tapping a part selects it in every view; changes are made in 2D
+  or 3D. 5V and GND are drawn as power and ground symbols; a wire that would cross the board becomes a name
+  tag at each end. Plain SVG, no new dependency. `?view=diagram` opens it.
 
 ## Who is on what
 
@@ -366,5 +372,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- Shumail-Hassan · Circuit diagram view in the lab (the 2D / 3D / Diagram switch in
-  `components/workspace/workspace.tsx`, `components/workspace/circuit-diagram.tsx`, `lib/schematic/`) · since 2026-12-26

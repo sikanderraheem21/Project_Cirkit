@@ -343,11 +343,17 @@
       "viewLabel": "How you look at the circuit",
       "view2d": "2D",
       "view3d": "3D",
+      "viewDiagram": "Diagram",
       "hint3d": "Drag parts to move them. Tap two pins to add a wire. Drag the desk to look around.",
+      "hintDiagram": "Your circuit drawn with the symbols from science books. Tap a part to find it; change the circuit in 2D or 3D.",
       "label3d": "3D view of your circuit. Drag a part to move it. Tap a pin, then another pin, to add a wire. With a keyboard: Enter picks the next part, the arrow keys move it or turn the view, F goes close to it, Delete removes it, plus and minus zoom.",
       "viewAbove": "Look from above",
       "loading3d": "Getting the 3D view ready…",
       "unsupported3d": "This device cannot show the 3D view. Go back to 2D: your circuit is the same there."
+    },
+    "diagram": {
+      "label": "Circuit diagram",
+      "partLabel": "{id}: {name}. Tap to pick it in every view."
     },
     "selection": {
       "connect": "Connect pins",
