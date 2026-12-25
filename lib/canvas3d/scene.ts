@@ -125,6 +125,13 @@ const REACH = { pin: { touch: 18, mouse: 10 }, wire: { touch: 14, mouse: 7 } };
 const BEAD_SPEED = 0.11;
 /** The shortest time between two pictures when only a glow or a dot is moving (about 30 a second). */
 const AMBIENT_MS = 30;
+/**
+ * How long the Uno's TX light shows for one burst of printing (ms). The real one is lit while
+ * bytes go to the computer and a few milliseconds more (docs/lab-3d.md, "What Arduino's
+ * documentation says"). shortcut: three pictures on a 60 Hz screen, so one short line is not
+ * missed; make it follow the bytes if the simulator ever reports when each one left.
+ */
+const TX_MS = 50;
 /** Marks the moving dots as out of date after the wires are laid again. */
 const STALE = "stale";
 
@@ -206,6 +213,9 @@ export class LabScene {
   private homeRadius = 1000;
   private outputs: Record<string, OutputState> = {};
   private boardLight = 0;
+  /** The Uno's TX light is lit until this time, and whether the last picture showed it lit. */
+  private txUntil = 0;
+  private txShown = false;
   private values: Record<string, number> = {};
   private selection: Selection = null;
   private pending: Endpoint | null = null;
@@ -344,6 +354,18 @@ export class LabScene {
     this.applyBoardLight();
     this.requestRender();
   }
+
+  /**
+   * The program printed something: the Uno's TX light blinks. Not for students who asked for
+   * less motion: a light that flickers by itself is the kind of thing they turned off.
+   */
+  blinkBoard() {
+    if (this.opts.reducedMotion || !this.board?.blink) return;
+    this.txUntil = performance.now() + TX_MS;
+    if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
+  }
+
+  private lightTx = (on: boolean) => this.board?.blink?.(on);
 
   /** Where each "Fake the real world" slider is, by component id. */
   setValues(values: Record<string, number>) {
@@ -1008,7 +1030,10 @@ export class LabScene {
     // Rings and current dots are decoration: 30 pictures a second is plenty, and it halves the
     // work on a slow phone while the simulator is running.
     const busy = this.wanted || this.flight || this.dropping.size > 0 || this.growing.size > 0;
-    if (!busy && !this.refining && now - this.lastDraw < AMBIENT_MS) {
+    // A blink starting or ending needs a picture, but changes nothing the still is made of.
+    const tx = now < this.txUntil;
+    const blinked = tx !== this.txShown;
+    if (!busy && !this.refining && !blinked && now - this.lastDraw < AMBIENT_MS) {
       this.raf = requestAnimationFrame(this.render);
       return;
     }
@@ -1078,9 +1103,15 @@ export class LabScene {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowsStale = false;
     }
-    this.refining = this.pipeline.render(changed, this.controls.target, now);
+    this.refining = this.pipeline.render(
+      changed,
+      this.controls.target,
+      now,
+      tx ? this.lightTx : null,
+    );
+    this.txShown = tx;
     this.placeLabels();
-    if ((again || this.refining) && !this.raf) this.raf = requestAnimationFrame(this.render);
+    if ((again || this.refining || tx) && !this.raf) this.raf = requestAnimationFrame(this.render);
   };
 
   private placeLabels() {

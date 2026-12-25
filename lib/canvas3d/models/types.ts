@@ -41,6 +41,12 @@ export type PartModel = {
   light?: { at: Vector3; colour: Color };
   /** Show what the simulator says this part is doing right now. */
   setOutput?(state: OutputState): void;
+  /**
+   * A light that blinks by itself for a moment (the Uno's TX): light it or put it out. The
+   * picture pipeline calls this round its own drawings, so a blink does not start the still
+   * picture over (pipeline.ts). Leave the light out otherwise.
+   */
+  blink?(on: boolean): void;
   /** A part with a "Fake the real world" slider: where the slider is, from 0 to 1. */
   setValue?(t: number): void;
   /**

@@ -925,10 +925,14 @@ export const buildUno: ModelBuilder = (kit, spec) => {
   // design), and the Blink example shows "an UNO board that has D13 as the LED_BUILTIN value"
   // and says a LOW "turns the LED off". So the light follows pin 13, with nothing plugged in.
   // The same page says TX and RX "flash when data is being transmitted via the USB-to-serial
-  // chip". They stay dark here: a flash for every Serial.print would restart the picture's
-  // refinement about once a second (pipeline.ts), and the still picture would never settle.
+  // chip". The USB chip's firmware (arduino/ArduinoCore-avr, firmwares/atmegaxxu2/
+  // arduino-usbserial, read 2026-12-25) lights TX when it passes on bytes that came from the
+  // main chip and RX for bytes from the computer. So TX blinks when the program prints. RX
+  // stays dark: nothing here types to the board. The documentation does not give the lights'
+  // colour; TX is drawn the same amber as L.
   // The detailed board has the light as a part of its own; the plain one glows over its paint.
   let lamp: MeshStandardMaterial | null = null;
+  let txLamp: MeshStandardMaterial | null = null;
   if (rich) {
     const { l, w, h } = USB;
     put(
@@ -1008,7 +1012,7 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     top.add(chipParts(kit, "arduino-uno", SMALL));
 
     // The lights. ON glows a soft green whenever the board is on the desk; L follows pin 13;
-    // TX and RX stay dark. Their clear lenses are a pale yellow.
+    // TX blinks while the program prints; RX stays dark. Their clear lenses are a pale yellow.
     const lit = kit.share("uno-on-lens", () => {
       const lens: MeshStandardMaterial = ledEpoxy(kit, "#46e05c").clone();
       lens.emissiveIntensity = 1.9;
@@ -1018,36 +1022,48 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     lamp = ledEpoxy(kit, "#efe5bf").clone();
     lamp.emissive.set(L_GLOW);
     put(smdLed(kit, "#efe5bf", "0805", lamp), LEDS.l);
-    for (const at of [LEDS.tx, LEDS.rx]) put(smdLed(kit, "#efe5bf", "0805"), at);
+    txLamp = ledEpoxy(kit, "#efe5bf").clone();
+    txLamp.emissive.set(L_GLOW);
+    txLamp.emissiveIntensity = 0;
+    put(smdLed(kit, "#efe5bf", "0805", txLamp), LEDS.tx);
+    put(smdLed(kit, "#efe5bf", "0805"), LEDS.rx);
   }
 
-  // A cheap phone's board has its lights painted on: there a lit "L" is an amber tile over the
-  // painted lens, with a soft glow round it.
+  // A cheap phone's board has its lights painted on: there a lit "L" or "TX" is an amber tile
+  // over the painted lens, with a soft glow round it.
   let haze: SpriteMaterial | null = null;
+  let txHaze: SpriteMaterial | null = null;
   let tile: MeshBasicMaterial | null = null;
   const shown: Object3D[] = [];
+  const txShown: Object3D[] = [];
   if (!rich) {
-    tile = new MeshBasicMaterial({ color: L_TILE, toneMapped: false });
-    const lens = new Mesh(
-      kit.share("uno-l-tile", () => new BoxGeometry(mm(1.3), mm(0.04), mm(1.05))),
-      tile,
-    );
-    lens.position.y = mm(0.03);
-    haze = new SpriteMaterial({
-      map: kit.glow,
-      color: L_GLOW,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      opacity: 0,
-      toneMapped: false,
-    });
-    const glow = new Sprite(haze);
-    glow.position.y = mm(0.2);
-    glow.scale.setScalar(mm(5));
-    for (const thing of [lens, glow]) {
-      thing.visible = false;
-      shown.push(put(thing, LEDS.l));
-    }
+    const face = new MeshBasicMaterial({ color: L_TILE, toneMapped: false });
+    tile = face;
+    const light = (at: readonly [number, number], opacity: number, list: Object3D[]) => {
+      const lens = new Mesh(
+        kit.share("uno-l-tile", () => new BoxGeometry(mm(1.3), mm(0.04), mm(1.05))),
+        face,
+      );
+      lens.position.y = mm(0.03);
+      const mist = new SpriteMaterial({
+        map: kit.glow,
+        color: L_GLOW,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        opacity,
+        toneMapped: false,
+      });
+      const glow = new Sprite(mist);
+      glow.position.y = mm(0.2);
+      glow.scale.setScalar(mm(5));
+      for (const thing of [lens, glow]) {
+        thing.visible = false;
+        list.push(put(thing, at));
+      }
+      return mist;
+    };
+    haze = light(LEDS.l, 0, shown);
+    txHaze = light(LEDS.tx, L_HAZE, txShown);
   }
 
   const sockets: Record<string, Socket[]> = {};
@@ -1069,9 +1085,15 @@ export const buildUno: ModelBuilder = (kit, spec) => {
       if (haze) haze.opacity = b * L_HAZE;
       for (const thing of shown) thing.visible = b > 0;
     },
+    blink(on) {
+      if (txLamp) txLamp.emissiveIntensity = on ? L_BRIGHT : 0;
+      for (const thing of txShown) thing.visible = on;
+    },
     dispose() {
       lamp?.dispose();
+      txLamp?.dispose();
       haze?.dispose();
+      txHaze?.dispose();
       tile?.dispose();
     },
   };

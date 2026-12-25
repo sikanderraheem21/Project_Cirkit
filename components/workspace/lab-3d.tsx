@@ -120,12 +120,17 @@ export function Lab3D({
       return;
     }
     scene.current = lab;
+    // The Uno's TX light blinks when the program prints: a simulator frame with text in it.
+    const unsubscribe = useWorkspace.subscribe((s, before) => {
+      if (s.frame !== before.frame && s.frame?.serial) lab.blinkBoard();
+    });
     const observer = new ResizeObserver(([entry]) => {
       if (entry) lab.resize(entry.contentRect.width, entry.contentRect.height);
     });
     observer.observe(frame.current);
     return () => {
       observer.disconnect();
+      unsubscribe();
       lab.dispose();
       scene.current = null;
     };

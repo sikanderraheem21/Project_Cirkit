@@ -36,6 +36,9 @@ opens it straight in 3D.
   shows light on its face.
 - The Uno's own "L" light glows whenever the code sets pin 13 high, with nothing plugged in, as
   on the real board (on both tiers; forced on for a picture, not yet seen with real code).
+- The Uno's "TX" light blinks whenever the program prints with `Serial`, as the real one does
+  while it sends to the computer (on both tiers; not for students who asked for less motion).
+  The blink is laid over the finished picture, so it does not start the picture over.
 - With a part chosen, F goes close to it.
 - A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
   a change made by the AI is easy to follow.
@@ -114,6 +117,12 @@ every shape is three.js geometry and every print is drawn on a canvas.
   field. Then glow, a little darkening at the corners and tone mapping. While something moves the
   student sees one sharp picture, and it refines when they stop. If moving frames take over 30 ms,
   the costliest step is dropped, twice at most.
+- **A light that only blinks is laid over the still.** The Uno's TX light would start the 48
+  pictures over at every blink. So the scene is drawn once with the light dark and once lit, and
+  the difference is added on top of the average while the blink lasts (`drawGlint` in
+  `pipeline.ts`; a model offers such a light as `blink`). Checked with the simulator running:
+  the picture between blinks stayed the same, byte for byte. The blink is drawn through the
+  middle of the lens, so a blinking light outside the sharp zone would stay sharp.
 - **Going close looks like a close-up photograph.** F (or a double tap) brings the camera as
   close as the part needs to fill most of the picture, down to about 4 cm however big the
   circuit is. Closer than about 26 cm the lens stops shrinking with the distance, so the part is
@@ -253,10 +262,19 @@ them empty):
   `LED_BUILTIN`. So the 3D board's "L" light follows pin 13.
 - "The RX and TX LEDs on the board will flash when data is being transmitted via the
   USB-to-serial chip and USB connection to the computer (but not for serial communication on
-  pins 0 and 1)." (same retired-board page). The 3D board does not do this yet: a flash for
-  every `Serial.print` would restart the picture's refinement about once a second, so the still
-  picture would never settle. It needs a way to change one small light without starting the
-  average again.
+  pins 0 and 1)." (same retired-board page).
+- The USB chip's firmware says which light is which (github.com/arduino/ArduinoCore-avr,
+  `firmwares/atmegaxxu2/arduino-usbserial/Arduino-usbserial.c` and its `makefile`, read on
+  2026-12-25). Bytes that came from the main chip and go on to the computer: `LEDs_TurnOnLEDs(LEDMASK_TX)`.
+  Bytes from the computer to the main chip: `LEDs_TurnOnLEDs(LEDMASK_RX)`. Each light is put out
+  by a countdown that starts at `TX_RX_LED_PULSE_MS=3` and steps once each time the chip's flush
+  timer runs out, so it stays lit a few milliseconds after the last byte.
+- So the 3D board's TX blinks when the program prints, and RX stays dark (the lab has no way to
+  type to the board). One blink is shown for 50 ms, longer than the real few milliseconds, so a
+  60 Hz screen does not miss a short line. The simulator reports printed text every 33 ms, not
+  byte by byte, so the blink starts up to that much late.
+- The documentation and the firmware do not give the colour of the TX and RX lights. They are
+  drawn the same amber as L.
 
 ## The packages
 
