@@ -23,6 +23,8 @@ import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 
 const noChange = () => () => {};
+/** The browser can read text aloud (speech synthesis), whether or not it can listen. */
+const speechAvailable = () => "speechSynthesis" in window;
 
 /** A pause before listening again, so the helper's own voice has left the room. */
 const AGAIN_MS = 300;
@@ -98,6 +100,8 @@ export function VoiceControl({
   const locale = useLocale() === "ur" ? "ur" : "en";
   // Only the browser knows. On the server (if this is ever rendered there) the answer is "no".
   const supported = useSyncExternalStore(noChange, canListen, () => false);
+  // Speaking is separate from listening: a browser that cannot listen may still read answers aloud.
+  const canSpeak = useSyncExternalStore(noChange, speechAvailable, () => false);
   /** The microphone is open: it listens for sentence after sentence. */
   const [on, setOn] = useState(false);
   /** The browser is listening right now (not while the helper talks). */
@@ -357,9 +361,9 @@ export function VoiceControl({
   // The helper's voice is on, so the wave can show when it speaks.
   const talking = useVoice((v) => v.talking);
 
-  if (!supported) return <p className="order-last text-xs text-ws-muted">{t("unsupported")}</p>;
-
-  const speaker = (
+  // Mute and unmute the helper's voice: its own round button beside the voice pill, always in
+  // reach, not only while the microphone is open.
+  const speaker = canSpeak && (
     <button
       type="button"
       onClick={() => {
@@ -368,7 +372,9 @@ export function VoiceControl({
       }}
       aria-pressed={loud}
       aria-label={t(loud ? "voiceOff" : "voiceOn")}
-      className="grid size-11 shrink-0 place-items-center rounded-full text-ws-muted hover:text-ws-text"
+      title={t(loud ? "voiceOff" : "voiceOn")}
+      data-testid="voice-speaker"
+      className="pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full border border-ws-line bg-ws-panel-2 text-ws-text shadow-lg hover:bg-ws-line"
     >
       {loud ? (
         <Volume2 className="size-5" aria-hidden="true" />
@@ -377,6 +383,15 @@ export function VoiceControl({
       )}
     </button>
   );
+
+  if (!supported) {
+    return (
+      <>
+        <p className="order-last text-xs text-ws-muted">{t("unsupported")}</p>
+        {slot && speaker && createPortal(speaker, slot)}
+      </>
+    );
+  }
 
   // Closed: one small pill at the bottom of the lab. Open: a bar with the sound wave, the words
   // as they are heard, and the helper's answer.
@@ -395,7 +410,7 @@ export function VoiceControl({
   ) : (
     <div
       data-testid="voice-bar"
-      className="pointer-events-auto flex w-full max-w-xl animate-[rise-in_0.25s_ease-out] flex-col gap-2 motion-reduce:animate-none"
+      className="pointer-events-auto flex min-w-0 flex-1 animate-[rise-in_0.25s_ease-out] flex-col gap-2 motion-reduce:animate-none"
     >
       {/* Said the first time it opens: a child should know where their voice goes. */}
       {(!said || noVoice) && (
@@ -419,7 +434,6 @@ export function VoiceControl({
             {heard || reply || t("listening")}
           </p>
         </div>
-        {speaker}
         <button
           type="button"
           onClick={toggle}
@@ -445,7 +459,15 @@ export function VoiceControl({
           {t("privacy")}
         </p>
       )}
-      {slot && createPortal(bar, slot)}
+      {slot &&
+        createPortal(
+          // The speaker sits outside the pill, so the helper can be muted without opening it.
+          <div className="flex w-full max-w-xl items-end justify-center gap-2">
+            {speaker}
+            {bar}
+          </div>,
+          slot,
+        )}
     </>
   );
 }
