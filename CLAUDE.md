@@ -372,3 +372,6 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
+- harisshakeel · Parts library: new parts (a fan, more LED colours, simple sensors) in `data/parts`,
+  `lib/parts`, `public/parts`, and how the lab shows outputs (`lib/workspace/circuit.ts`); the buddy's
+  voice answers and building pace (`lib/voice`, `lib/agents/run-store.ts`) · since 2026-12-26
