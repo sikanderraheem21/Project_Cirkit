@@ -15,6 +15,16 @@ the voice goes.
 - **Commands change the bench at once.** "Add a red LED", "connect pin 13 to the LED", "connect the
   LED to ground", "remove the buzzer", "run", "stop", "undo". The part or wire appears as the
   sentence ends, and the helper answers in a short line ("Connected pin 13 to Red LED.").
+- **The part being talked about is the newest one on the bench.** After "add an LED", "connect it
+  to pin 8", "connect its short leg to ground" and "connect pin 9 to the other leg" all mean that
+  LED. With only the part named ("connect the buzzer", "connect wires to it", "wire it up") every
+  pin that has no wire yet goes where it usually goes: power to 5V, ground to GND, a signal to the
+  first free Uno pin of its kind (D2 upward, the ~ pins for a servo, A0 upward, A4 and A5 for SDA
+  and SCL). It does not add a resistor for an LED (the safety check says so) and it leaves a
+  resistor's own legs to the student. "To" heard as "two", "too" or "2" is understood.
+- **Mute, not close.** The open bar has a microphone button beside the cross. It rests the
+  microphone and keeps the bar, the last sentence and the answer; a second tap listens again. The
+  cross still closes the bar. (The speaker button is separate: it mutes the helper's voice.)
 - **A sentence that asks for something is an idea for the AI helper**, as if it had been typed:
   "build an alarm that beeps when my plant is thirsty" or "I want a night light" starts the plan.
   "Yes" picks the recommended choice.
@@ -49,9 +59,11 @@ touched the page yet, the hello waits for the first tap or key and the bubble sh
 it. In a ready-made project (the plant alarm, the sumo robot, the drone) the hello is a short
 explanation of that project and which button to press (`voice.intro.*`).
 
-The helper sounds like a robot: on a device that has one of the voices Zarvox, Trinoids or Fred
-(macOS does) it uses that; anywhere else it keeps the device's voice, lower (`pitch` 0.55) and a
-little slower (`rate` 0.92). Urdu keeps the Urdu voice, lowered the same way.
+The helper sounds a little like a robot, but clear first (changed by a human's request,
+2026-12-26: the novelty voices Zarvox and Trinoids were hard to understand). It picks a clear
+voice by name (Samantha, Daniel or Karen on Apple devices, then common Windows and Chrome ones),
+else the device's default voice for the language, and speaks a little lower (`pitch` 0.8) and a
+little slower (`rate` 0.95). Urdu keeps the Urdu voice, tuned the same way.
 
 ## Where the code is
 
@@ -109,7 +121,9 @@ MDN, read on 2026-12-25. Each line is something the code relies on.
   represents the voice"; `getVoices()` lists "all the available voices on the current device",
   and which voices a device has is not stated. `pitch` is 0 to 2 and `rate` 0.1 to 10, both 1
   when unset; "some speech synthesis engines or voices may constrain the minimum and maximum
-  rates further". The three robot voice names were seen on a Mac (`say -v '?'`), not in MDN.
+  rates further". A voice's `default` says "whether the voice is the default voice for the
+  current app" (a note there: on some devices, for the voice's language). The Apple voice names were seen on a Mac (`say -v '?'`), not in MDN; the Windows and
+  Chrome names were not checked on those devices.
 - **Not stated on the pages read**: whether a secure page or a tap is required for listening (so
   also whether a new session may start without a tap), and which languages work. Urdu is not
   mentioned anywhere.

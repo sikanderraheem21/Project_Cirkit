@@ -148,26 +148,41 @@ let talking = 0;
 // drop an utterance nobody holds before it fires `end`, and the microphone waits for that `end`.
 const saying = new Set<SpeechSynthesisUtterance>();
 
-// The helper is a robot, so it sounds like one. MDN (read 2026-12-26): a voice's `name` is "a
-// human-readable name that represents the voice", and `getVoices()` lists "all the available
-// voices on the current device"; which voices a device has is not stated. So the names below are
-// only a wish: macOS has these three (seen on a Mac with `say -v '?'`, 2026-12-26), and a device
-// without them keeps its usual voice, spoken lower and a little slower. `pitch` goes from 0 to 2
-// and `rate` from 0.1 to 10, both 1 when unset; "some speech synthesis engines or voices may
-// constrain the minimum and maximum rates further".
-const ROBOT_VOICES = ["zarvox", "trinoids", "fred"];
-const ROBOT_PITCH = 0.55;
-const ROBOT_RATE = 0.92;
+// The helper is a robot, but it must be easy to follow: a clear voice, a little lower and a
+// little slower than usual. (Changed by a human's request, 2026-12-26: the novelty voices
+// Zarvox and Trinoids were hard to understand.) MDN (read 2026-12-26): a voice's `name` is "a
+// human-readable name that represents the voice", `default` says "whether the voice is the
+// default voice for the current app" (a note: on some devices, for the voice's language), and
+// `getVoices()` lists "all the available voices on the
+// current device"; which voices a device has is not stated. So the names below are only a wish:
+// clear voices seen on macOS (`say -v '?'`, 2026-12-26), then common Windows and Chrome ones (not
+// checked on those devices). Voices on the device come before Chrome's "Google" voices, which
+// are made on a server. A device with none of them uses its default voice for the language.
+// `pitch` goes from 0 to 2 and `rate` from 0.1 to 10, both 1 when unset; "some speech synthesis
+// engines or voices may constrain the minimum and maximum rates further".
+const CLEAR_VOICES = [
+  "samantha",
+  "daniel",
+  "karen",
+  "microsoft aria",
+  "microsoft jenny",
+  "microsoft zira",
+  "google us english",
+  "google uk english",
+];
+const ROBOT_PITCH = 0.8;
+const ROBOT_RATE = 0.95;
 
-function voiceFor(locale: VoiceLocale): { voice?: SpeechSynthesisVoice; robot: boolean } {
+function voiceFor(locale: VoiceLocale): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis
     .getVoices()
     .filter((v) => v.lang.toLowerCase().startsWith(locale));
-  for (const name of ROBOT_VOICES) {
+  for (const name of CLEAR_VOICES) {
     const voice = voices.find((v) => v.name.toLowerCase().includes(name));
-    if (voice) return { voice, robot: true };
+    if (voice) return voice;
   }
-  return { voice: voices[0], robot: false };
+  // Not simply the first: on macOS that is a novelty voice.
+  return voices.find((v) => v.default) ?? voices[0];
 }
 
 /** True while something queued by `speak` has not finished. */
@@ -179,17 +194,14 @@ export const isTalking = (): boolean => talking > 0;
  */
 export function speak(text: string, locale: VoiceLocale): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  const { voice, robot } = voiceFor(locale);
+  const voice = voiceFor(locale);
   if (locale === "ur" && !voice) return false;
   // Bidi isolates and backticks are for the eye, not the ear.
   const utterance = new SpeechSynthesisUtterance(text.replace(/[\u2066-\u2069`*_]/g, ""));
   utterance.lang = LANG[locale];
   if (voice) utterance.voice = voice;
-  // A robot voice already sounds like one; any other is made to.
-  if (!robot) {
-    utterance.pitch = ROBOT_PITCH;
-    utterance.rate = ROBOT_RATE;
-  }
+  utterance.pitch = ROBOT_PITCH;
+  utterance.rate = ROBOT_RATE;
   talking++;
   useVoice.setState({ talking: true });
   saying.add(utterance);

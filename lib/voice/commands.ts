@@ -20,11 +20,13 @@ export type VoicePart = {
 export type VoiceContext = { parts: readonly VoicePart[]; netlist: Netlist };
 
 /** Why a sentence that looked like a command could not be done. */
-export type Unclear = "noPart" | "notOnBench" | "noPin" | "sameEnd";
+export type Unclear = "noPart" | "notOnBench" | "noPin" | "sameEnd" | "wired";
 
 export type VoiceCommand =
   | { kind: "addPart"; slug: string }
   | { kind: "connect"; a: Endpoint; b: Endpoint }
+  /** "Connect the LED", "wire it up": every free pin of one part goes where it usually goes. */
+  | { kind: "wireUp"; id: string; wires: { a: Endpoint; b: Endpoint }[] }
   | { kind: "removePart"; id: string }
   | { kind: "run" }
   | { kind: "stop" }
@@ -204,7 +206,15 @@ type End =
   | { kind: "part"; id: string; part: VoicePart }
   | { kind: "none"; why: Unclear };
 
-/** One side of "connect X to Y": a part on the bench, else a pin of the Uno. */
+/** "It", "its long leg", "the other end": words that point at the part being talked about. */
+// `\b` only knows Latin letters, so the Urdu words are matched between spaces.
+const THAT_PART =
+  /\b(?:it|its|that|this|them|these|those|other|leg|end|side|wires?)\b|(?:^|\s)(?:اس|اسے|یہ|وہ)(?:\s|$)|ٹانگ/;
+
+/**
+ * One side of "connect X to Y": a part on the bench, else a pin of the Uno, else the part being
+ * talked about, which is the newest one on the bench ("add an LED", then "connect it to pin 8").
+ */
 function findEnd(said: string, ctx: VoiceContext): End {
   const onBench = ctx.parts.filter((p) => ctx.netlist.components.some((c) => c.part === p.slug));
   const part = bestPart(said, onBench);
@@ -215,6 +225,9 @@ function findEnd(said: string, ctx: VoiceContext): End {
   }
   const pin = boardPin(said);
   if (pin) return { kind: "board", pin };
+  const newest = ctx.netlist.components.filter((c) => c.id !== BOARD_ID).at(-1);
+  const meant = newest && THAT_PART.test(said) && ctx.parts.find((p) => p.slug === newest.part);
+  if (meant) return { kind: "part", id: newest.id, part: meant };
   return { kind: "none", why: bestPart(said, ctx.parts) ? "notOnBench" : "noPart" };
 }
 
@@ -242,6 +255,53 @@ function connect(left: string, right: string, ctx: VoiceContext): VoiceCommand {
   return { kind: "connect", a: from, b: to };
 }
 
+/** Uno pins a signal may use, in the order they are tried. D0 and D1 carry the serial monitor. */
+const DIGITAL_PINS = ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13"];
+// The Uno's PWM pins, the ones marked ~ on the board.
+const PWM_PINS = ["D9", "D10", "D11", "D6", "D5", "D3"];
+const ANALOG_PINS = ["A0", "A1", "A2", "A3", "A4", "A5"];
+
+/**
+ * Wires for every pin of a part that has none yet: power to 5V, ground to GND, a signal to the
+ * first Uno pin of its kind that is free (SDA and SCL to A4 and A5, where the Uno has them).
+ * shortcut: it does not know what the code expects or that an LED wants a resistor (the lab's
+ * safety check says so). A leg with no fixed job (a resistor's, a relay's contacts) is left for
+ * the student to place. Upgrade when voice goes through the AI's tools.
+ */
+function wireUp(end: End & { kind: "part" }, ctx: VoiceContext): VoiceCommand {
+  const used = (c: string, pin: string) =>
+    ctx.netlist.wires.some(
+      (w) => (w.from.c === c && w.from.pin === pin) || (w.to.c === c && w.to.pin === pin),
+    );
+  const taken = new Set<string>();
+  const freeOf = (pins: string[]) => {
+    const pin = pins.find((p) => !used(BOARD_ID, p) && !taken.has(p));
+    if (pin) taken.add(pin);
+    return pin ?? null;
+  };
+  const wires: { a: Endpoint; b: Endpoint }[] = [];
+  const open = end.part.pins.filter((p) => !used(end.id, p.id));
+  for (const pin of open) {
+    const to =
+      pin.type === "power"
+        ? "5V"
+        : pin.type === "ground"
+          ? "GND"
+          : pin.type === "analog"
+            ? freeOf(ANALOG_PINS)
+            : pin.type === "i2c"
+              ? freeOf([/scl/i.test(pin.id) ? "A5" : "A4"])
+              : pin.type === "pwm"
+                ? freeOf(PWM_PINS)
+                : pin.type === "digital"
+                  ? freeOf(DIGITAL_PINS)
+                  : null;
+    if (to) wires.push({ a: { c: end.id, pin: pin.id }, b: { c: BOARD_ID, pin: to } });
+  }
+  if (wires.length === 0) return { kind: "unclear", why: open.length === 0 ? "wired" : "noPin" };
+  return { kind: "wireUp", id: end.id, wires };
+}
+
 const RUN =
   /^(?:run|start|play|go|simulate|test)(?: it| the (?:circuit|code|simulation|program))?$/;
 const RUN_UR = /^(?:اسے )?(?:چلاؤ|چلائیں|چلا دو|شروع کرو|شروع کریں)$/;
@@ -253,10 +313,15 @@ const YES =
 const ADD = /^(?:add|place|put|insert|drop)\s+(.+)$/;
 const ADD_UR = /^(.+?)\s+(?:لگاؤ|لگائیں|لگا دو|شامل کرو|شامل کریں|رکھو|رکھیں)$/;
 const JOIN =
-  "^(?:connect|wire|attach|join|link|plug|hook)(?: up)?\\s+(?:(?:a |the )?wire\\s+)?(?:from\\s+)?";
+  "^(?:connect|wire|attach|join|link|plug|hook)(?: up)?\\s+(?:(?:a |the |some |all |all the )?wires?\\s+)?(?:from\\s+)?";
 // "to" first: "the temperature and humidity sensor to pin 2" must not be cut at "and".
 const CONNECT = new RegExp(`${JOIN}(.+?)\\s+(?:to|into|with)\\s+(.+)$`);
 const CONNECT_AND = new RegExp(`${JOIN}(.+?)\\s+and\\s+(.+)$`);
+// The browser often hears "to" as "two", "too" or "2": "connect the LED 2 pin 8". Tried last.
+const CONNECT_HEARD = new RegExp(`${JOIN}(.+?)\\s+(?:too|two|2)\\s+(.+)$`);
+// One end only: "connect the LED", "connect wires to the buzzer", "wire it up".
+const WIRE_UP = new RegExp(`${JOIN}(?:(?:to|for|of|on)\\s+)?(.+?)(?:\\s+up)?$`);
+const WIRE_UP_UR = /^(.+?)\s+(?:کو\s+)?(?:جوڑو|جوڑیں|جوڑ دو)$/;
 const CONNECT_UR = /^(.+?)\s+کو\s+(.+?)\s+(?:سے|کے ساتھ)\s+(?:جوڑو|جوڑیں|جوڑ دو|لگاؤ|لگائیں)$/;
 const REMOVE = /^(?:remove|delete|take away|take off|take out|get rid of)\s+(.+)$/;
 const REMOVE_UR = /^(.+?)\s+(?:ہٹاؤ|ہٹائیں|ہٹا دو|نکالو|نکالیں)$/;
@@ -307,7 +372,22 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
   if (YES.test(said)) return { kind: "yes" };
 
   const join = said.match(CONNECT) ?? said.match(CONNECT_AND) ?? said.match(CONNECT_UR);
-  if (join?.[1] && join[2]) return connect(join[1], join[2], ctx);
+  // "Connect wires to the LED" names one end only: the wires are not a place.
+  const justWires = join?.[1] && /^(?:(?:a|the|some|all)\s+)*wires?$/.test(join[1]);
+  if (join?.[1] && join[2] && !justWires) return connect(join[1], join[2], ctx);
+  // "to" misheard as a number: only when both sides then make sense.
+  const loose = justWires ? null : said.match(CONNECT_HEARD);
+  if (loose?.[1] && loose[2]) {
+    const guess = connect(loose[1], loose[2], ctx);
+    if (guess.kind === "connect") return guess;
+  }
+  const one = said.match(WIRE_UP) ?? said.match(WIRE_UP_UR);
+  if (one?.[1]) {
+    const end = findEnd(justWires && join?.[2] ? join[2] : one[1], ctx);
+    if (end.kind === "part") return wireUp(end, ctx);
+    if (end.kind === "none" && end.why === "notOnBench") return { kind: "unclear", why: end.why };
+    // Anything else ("connect the dots") is talk in the room: the microphone stays open.
+  }
 
   const remove = said.match(REMOVE) ?? said.match(REMOVE_UR);
   if (remove?.[1]) {

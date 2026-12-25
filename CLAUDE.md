@@ -399,5 +399,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · voice: wiring a part by voice and a microphone mute (`lib/voice/commands.ts`,
-  `components/voice/voice-control.tsx`) · since 2026-12-26

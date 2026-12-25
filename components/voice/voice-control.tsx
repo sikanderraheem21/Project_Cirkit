@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -104,6 +104,9 @@ export function VoiceControl({
   const canSpeak = useSyncExternalStore(noChange, speechAvailable, () => false);
   /** The microphone is open: it listens for sentence after sentence. */
   const [on, setOn] = useState(false);
+  /** The bar is open but the microphone is off for now. What was said and answered stays. */
+  const [muted, setMuted] = useState(false);
+  const paused = useRef(false);
   /** The browser is listening right now (not while the helper talks). */
   const [listening, setListening] = useState(false);
   /** The words of the sentence being said, and the last whole sentence. */
@@ -213,6 +216,20 @@ export function VoiceControl({
           change(() => lab.connect(command.a, command.b, typeOf));
           return answer(t("connected", { a: nameOf(command.a), b: nameOf(command.b) }));
         }
+        case "wireUp": {
+          if (building) return answer(t("busy"));
+          const slug = lab.netlist.components.find((c) => c.id === command.id)?.part;
+          const part = slug ? parts.get(slug) : undefined;
+          const label = (pin: string) => part?.pins.find((p) => p.id === pin)?.label ?? pin;
+          change(() => {
+            // The newest state each time: every wire builds on the one before.
+            for (const w of command.wires) useWorkspace.getState().connect(w.a, w.b, typeOf);
+          });
+          const list = command.wires
+            .map((w) => t("wire", { pin: label(w.a.pin), to: nameOf(w.b) }))
+            .join(", ");
+          return answer(t("wiredUp", { part: part?.name ?? command.id, list }));
+        }
         case "removePart": {
           if (building) return answer(t("busy"));
           const part = nameOf({ c: command.id, pin: "" });
@@ -267,7 +284,30 @@ export function VoiceControl({
     [parts, typeOf, about, onRun, onStop, onIdea, answer, t],
   );
 
+  /** Stops the microphone without closing the bar. */
+  const quiet = () => {
+    wanted.current = false;
+    if (again.current !== null) window.clearTimeout(again.current);
+    again.current = null;
+    if (stopListening.current) {
+      cut.current = true;
+      stopListening.current();
+    }
+  };
+
+  /** Mute: the microphone rests and the bar keeps what was said. Unmute: it listens again. */
+  const mute = () => {
+    paused.current = !paused.current;
+    setMuted(paused.current);
+    if (paused.current) return quiet();
+    dead.current = 0;
+    wanted.current = true;
+    begin();
+  };
+
   const off = () => {
+    paused.current = false;
+    setMuted(false);
     wanted.current = false;
     setOn(false);
     if (again.current !== null) window.clearTimeout(again.current);
@@ -313,6 +353,9 @@ export function VoiceControl({
         if (text) {
           setSaid(text);
           latest.current.handle(text);
+        } else if (paused.current) {
+          // Muted while it was listening: nothing to say, and no listening again until unmuted.
+          return;
         } else if (problem && problem !== "silence") {
           off();
           return latest.current.answer(t(`problem.${problem}`));
@@ -327,7 +370,7 @@ export function VoiceControl({
   };
 
   const toggle = () => {
-    if (wanted.current) return off();
+    if (wanted.current || paused.current) return off();
     hush();
     setUsed(true);
     setReply(null);
@@ -419,24 +462,53 @@ export function VoiceControl({
         </p>
       )}
       <div className="flex items-center gap-2 rounded-full border border-lime bg-ws-panel-2 p-1.5 shadow-[0_0_28px_-6px_var(--color-lime)]">
-        <Wave mode={hearing ? "hearing" : listening ? "waiting" : talking ? "talking" : "still"} />
+        <Wave
+          mode={
+            hearing ? "hearing" : listening ? "waiting" : talking && !muted ? "talking" : "still"
+          }
+        />
         <div className="min-w-0 flex-1">
-          {said && !heard && (
-            <p className="truncate text-xs text-ws-muted" dir="auto" data-testid="voice-heard">
-              {t("youSaid", { words: said })}
+          {muted ? (
+            <p className="truncate text-xs text-ws-muted" data-testid="voice-muted">
+              {t("muted")}
             </p>
+          ) : (
+            said &&
+            !heard && (
+              <p className="truncate text-xs text-ws-muted" dir="auto" data-testid="voice-heard">
+                {t("youSaid", { words: said })}
+              </p>
+            )
           )}
           {/* Nothing said yet: two things to try, one for the bench and one for the AI. */}
-          {!said && !heard && !reply && (
+          {!muted && !said && !heard && !reply && (
             <p className="truncate text-xs text-ws-muted">{t("try")}</p>
           )}
           <p className="line-clamp-2 text-sm text-ws-text" aria-live="polite" dir="auto">
-            {heard || reply || t("listening")}
+            {heard || reply || (muted ? t("mutedHint") : t("listening"))}
           </p>
         </div>
+        {/* Mute, not close: the microphone rests, and nothing said so far is lost. */}
         <button
           type="button"
-          onClick={toggle}
+          onClick={mute}
+          aria-pressed={muted}
+          aria-label={t(muted ? "unmute" : "mute")}
+          title={t(muted ? "unmute" : "mute")}
+          data-testid="voice-mute"
+          className={`grid size-11 shrink-0 place-items-center rounded-full ${
+            muted ? "bg-lime text-ink" : "border border-ws-line text-ws-text hover:bg-ws-line"
+          }`}
+        >
+          {muted ? (
+            <MicOff className="size-5" aria-hidden="true" />
+          ) : (
+            <Mic className="size-5" aria-hidden="true" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={off}
           aria-pressed={true}
           aria-label={t("stop")}
           data-testid="voice-mic"

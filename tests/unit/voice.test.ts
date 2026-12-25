@@ -139,6 +139,113 @@ describe("voice commands: joining pins", () => {
   });
 });
 
+describe("voice commands: wiring the part just added", () => {
+  const wire = (pin: string, to: string, id = "led-red-1") => ({
+    a: { c: id, pin },
+    b: { c: "uno", pin: to },
+  });
+
+  it("takes 'it' and 'its long leg' as the newest part on the bench", () => {
+    const b = bench("piezo-buzzer", "led-red");
+    expect(hear("connect it to pin 8", b)).toEqual({
+      kind: "connect",
+      a: { c: "led-red-1", pin: "A" },
+      b: { c: "uno", pin: "D8" },
+    });
+    expect(hear("connect its short leg to ground", b)).toMatchObject({
+      a: { c: "led-red-1", pin: "C" },
+      b: { c: "uno", pin: "GND" },
+    });
+    expect(hear("connect pin 9 to the other leg", b)).toMatchObject({
+      a: { c: "uno", pin: "D9" },
+      b: { c: "led-red-1" },
+    });
+    // Nothing on the bench: there is no "it" yet.
+    expect(hear("connect it to pin 8")).toEqual({ kind: "unclear", why: "noPart" });
+  });
+
+  it("wires a whole part when only the part is named", () => {
+    const b = bench("piezo-buzzer", "led-red");
+    const led = { kind: "wireUp", id: "led-red-1", wires: [wire("A", "D2"), wire("C", "GND")] };
+    for (const said of [
+      "connect the LED",
+      "connect wires to the LED",
+      "connect the wires",
+      "wire it up",
+      "connect it",
+      "hook up the led",
+      "ایل ای ڈی جوڑو",
+    ]) {
+      expect(hear(said, b, said.includes("جوڑو") ? partsIn("ur") : parts), said).toEqual(led);
+    }
+  });
+
+  it("gives each signal a free Uno pin of its kind, and power and ground their own", () => {
+    const b: Netlist = {
+      ...bench("hc-sr04", "potentiometer", "servo-sg90", "lcd-16x2-i2c"),
+      wires: [{ from: { c: "uno", pin: "D2" }, to: { c: "x", pin: "1" }, color: "signal" }],
+    };
+    expect(hear("connect the distance sensor", b)).toMatchObject({
+      wires: [
+        wire("VCC", "5V", "hc-sr04-0"),
+        wire("TRIG", "D3", "hc-sr04-0"),
+        wire("ECHO", "D4", "hc-sr04-0"),
+        wire("GND", "GND", "hc-sr04-0"),
+      ],
+    });
+    expect(hear("connect the knob", b)).toMatchObject({
+      wires: expect.arrayContaining([wire("SIG", "A0", "potentiometer-1")]),
+    });
+    expect(hear("wire up the servo", b)).toMatchObject({
+      wires: expect.arrayContaining([wire("SIG", "D9", "servo-sg90-2")]),
+    });
+    expect(hear("connect the screen", b)).toMatchObject({
+      wires: expect.arrayContaining([
+        wire("SDA", "A4", "lcd-16x2-i2c-3"),
+        wire("SCL", "A5", "lcd-16x2-i2c-3"),
+      ]),
+    });
+  });
+
+  it("says so when there is nothing left to wire, or no way to guess", () => {
+    const done: Netlist = {
+      ...bench("led-red"),
+      wires: [
+        { from: { c: "led-red-0", pin: "A" }, to: { c: "uno", pin: "D8" }, color: "signal" },
+        { from: { c: "led-red-0", pin: "C" }, to: { c: "uno", pin: "GND" }, color: "ground" },
+      ],
+    };
+    expect(hear("connect the LED", done)).toEqual({ kind: "unclear", why: "wired" });
+    expect(hear("connect the resistor", bench("resistor"))).toEqual({
+      kind: "unclear",
+      why: "noPin",
+    });
+    expect(hear("connect the buzzer", bench("led-red"))).toEqual({
+      kind: "unclear",
+      why: "notOnBench",
+    });
+    // Talk in the room is still left alone.
+    expect(hear("connect the dots", bench("led-red")).kind).toBe("idea");
+  });
+
+  it("hears 'to' said as 'two', 'too' or '2'", () => {
+    const b = bench("led-red");
+    for (const said of [
+      "connect the LED 2 pin 8",
+      "connect the led two pin 8",
+      "connect led too pin 8",
+    ]) {
+      expect(hear(said, b), said).toMatchObject({
+        kind: "connect",
+        a: { c: "led-red-0", pin: "A" },
+        b: { c: "uno", pin: "D8" },
+      });
+    }
+    // A real "to" still wins: pin 2 is a pin, not the word.
+    expect(hear("connect pin 2 to the LED", b)).toMatchObject({ a: { c: "uno", pin: "D2" } });
+  });
+});
+
 describe("voice commands: the rest", () => {
   it("removes a part that is on the bench", () => {
     expect(hear("remove the buzzer", bench("led-red", "piezo-buzzer"))).toEqual({
