@@ -5,22 +5,26 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonArrow, buttonClasses } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { LISTING_CATEGORIES } from "@/lib/marketplace/categories";
+import { LISTING_CONDITIONS } from "@/lib/marketplace/conditions";
 import { LISTING_LIMITS as L } from "@/lib/marketplace/limits";
 import type { CreateListingResponse, ListingField } from "@/lib/marketplace/schema";
 import { LocationPicker, type Coordinates } from "./location-picker";
 import { PhotoPicker } from "./photo-picker";
 
-type Problem = ListingField | "photoUnreadable" | "tooLarge" | "failed";
+type Problem = ListingField | "photoUnreadable" | "tooLarge" | "failed" | "signIn" | "tooMany";
 type TextField = "name" | "description" | "area";
 
 const inputClasses =
   "w-full rounded-input border bg-surface px-3 text-base placeholder:text-muted/80 aria-[invalid=true]:border-warn-fg";
 
-/** Checks the text fields before sending, so a slow connection does not upload a photo for nothing. */
-function firstTextProblem(data: FormData): TextField | null {
+/** Checks the fields before sending, so a slow connection does not upload a photo for nothing. */
+function firstTextProblem(data: FormData): TextField | "category" | "condition" | null {
   const length = (key: string) => String(data.get(key) ?? "").trim().length;
   if (length("name") < L.nameMin) return "name";
   if (length("description") < L.descriptionMin) return "description";
+  if (!data.get("category")) return "category";
+  if (!data.get("condition")) return "condition";
   if (length("area") < L.areaMin) return "area";
   return null;
 }
@@ -29,11 +33,14 @@ function problemOf(body: CreateListingResponse): Problem | null {
   if (body.ok) return null;
   if (body.reason === "too-large") return "tooLarge";
   if (body.reason === "bad-photo") return "photoUnreadable";
+  if (body.reason === "signIn" || body.reason === "tooMany") return body.reason;
   return body.field ?? "failed";
 }
 
 export function ListingForm() {
   const t = useTranslations("marketplace.form");
+  const tc = useTranslations("marketplace.categories");
+  const tcond = useTranslations("marketplace.conditions");
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -156,6 +163,60 @@ export function ListingForm() {
       </div>
 
       <div className="flex flex-col gap-2">
+        <label htmlFor="listing-category" className="font-semibold">
+          {t("category")}
+        </label>
+        <select
+          id="listing-category"
+          name="category"
+          defaultValue=""
+          aria-invalid={invalid("category")}
+          aria-describedby={invalid("category") ? "category-error" : undefined}
+          className={`${inputClasses} min-h-12 border-border-input`}
+        >
+          <option value="" disabled>
+            {t("categoryPlaceholder")}
+          </option>
+          {LISTING_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {tc(c)}
+            </option>
+          ))}
+        </select>
+        {invalid("category") && (
+          <p id="category-error" className="text-sm font-medium text-warn-fg" role="alert">
+            {t("errors.category")}
+          </p>
+        )}
+      </div>
+
+      <fieldset
+        className="flex flex-col gap-2"
+        aria-describedby={invalid("condition") ? "condition-error" : undefined}
+      >
+        <legend className="mb-2 font-semibold">{t("condition")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {LISTING_CONDITIONS.map((c) => (
+            <label
+              key={c}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border bg-surface px-4 text-sm font-medium has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+                invalid("condition") ? "border-warn-fg" : "border-border-input"
+              }`}
+            >
+              <input type="radio" name="condition" value={c} className="sr-only" />
+              {tcond(c)}
+            </label>
+          ))}
+        </div>
+        <p className="text-sm text-muted">{t("conditionHint")}</p>
+        {invalid("condition") && (
+          <p id="condition-error" className="text-sm font-medium text-warn-fg" role="alert">
+            {t("errors.condition")}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
         <label htmlFor="listing-area" className="font-semibold">
           {t("area")}
         </label>
@@ -189,9 +250,17 @@ export function ListingForm() {
         {t("contactNote")}
       </p>
 
-      {problem === "failed" && (
+      {(problem === "failed" || problem === "tooMany") && (
         <p className="text-sm font-medium text-warn-fg" role="alert">
-          {t("errors.failed")}
+          {t(`errors.${problem}`)}
+        </p>
+      )}
+      {problem === "signIn" && (
+        <p className="text-sm font-medium text-warn-fg" role="alert">
+          {t("errors.signIn")}{" "}
+          <Link href="/sign-in" className="underline">
+            {t("signInLink")}
+          </Link>
         </p>
       )}
 

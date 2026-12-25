@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { LISTING_CATEGORIES } from "./categories";
+import { LISTING_CONDITIONS } from "./conditions";
 import { LISTING_LIMITS as L } from "./limits";
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -15,6 +17,8 @@ export const ListingFieldsSchema = z
   .object({
     name: text(L.nameMin, L.nameMax),
     description: text(L.descriptionMin, L.descriptionMax),
+    category: z.enum(LISTING_CATEGORIES),
+    condition: z.enum(LISTING_CONDITIONS),
     area: text(L.areaMin, L.areaMax),
     latitude: optionalNumber(-90, 90),
     longitude: optionalNumber(-180, 180),
@@ -26,7 +30,15 @@ export const ListingFieldsSchema = z
 export type ListingFields = z.infer<typeof ListingFieldsSchema>;
 
 /** The form field a failure points at, so the form can show the message in the right place. */
-export const ListingField = z.enum(["photo", "name", "description", "area", "location"]);
+export const ListingField = z.enum([
+  "photo",
+  "name",
+  "description",
+  "category",
+  "condition",
+  "area",
+  "location",
+]);
 export type ListingField = z.infer<typeof ListingField>;
 
 /** Maps the first key of a Zod issue path to a form field. */
@@ -45,8 +57,14 @@ export const CreateListingResponseSchema = z.discriminatedUnion("ok", [
       "too-large", // the request is bigger than the limit
       "bad-photo", // not a JPEG we can read
       "failed", // our side broke: try again
+      "signIn", // only signed-in people can share (the owner marks it delivered)
+      "notAllowed", // sent from another site
+      "tooMany", // shared a lot in a short time
     ]),
     field: ListingField.optional(),
   }),
 ]);
 export type CreateListingResponse = z.infer<typeof CreateListingResponseSchema>;
+
+/** The [id] in /api/marketplace/[id]/delivered. */
+export const ListingIdSchema = z.uuid();

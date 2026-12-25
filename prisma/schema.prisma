@@ -548,27 +548,56 @@ model Report {
 
 // ───────────────────────────── Marketplace (Parts Bank) ─────────────────────────────
 
+/// The parts library's categories, plus OTHER for chargers, wires and old gadgets.
+enum ListingCategory {
+  BOARDS
+  SENSORS
+  INPUTS
+  OUTPUTS
+  MOTORS
+  DISPLAYS
+  PASSIVES
+  OTHER
+}
+
+/// What state the part is in, so a taker knows what they get.
+enum ListingCondition {
+  WORKS
+  REPAIR
+  SALVAGE
+}
+
+/// Available until the owner hands the part over in person and marks it delivered.
+enum ListingStatus {
+  AVAILABLE
+  DELIVERED
+}
+
 /// A used part someone offers so it gets reused instead of thrown away.
 /// Text is saved with contact details already removed. latitude/longitude are rounded
 /// to about 1 km on the phone (and again on the server), so a pin never marks a home.
 model Listing {
-  id          String    @id @default(uuid())
+  id          String           @id @default(uuid())
   name        String
   description String
+  category    ListingCategory  @default(OTHER)
+  condition   ListingCondition @default(WORKS)
   area        String
   latitude    Float?
   longitude   Float?
   /// File name inside UPLOADS_DIR (a JPEG with its metadata stripped).
   photoFile   String
-  /// Empty until sign-in exists (M6).
+  status      ListingStatus    @default(AVAILABLE)
+  deliveredAt DateTime?
+  /// Set for every listing posted since sign-in exists; empty only on early test listings.
   uploaderId  String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   deletedAt   DateTime?
 
   uploader User? @relation(fields: [uploaderId], references: [id])
 
-  @@index([createdAt])
+  @@index([status, createdAt])
 }
 
 // ───────────────────────────── Offline sync (later) ─────────────────────────────
