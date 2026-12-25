@@ -47,6 +47,8 @@ export type PartModel = {
    * picture over (pipeline.ts). Leave the light out otherwise.
    */
   blink?(on: boolean): void;
+  /** Where the board's own small lights are, in the part's space: how soft the lens draws them. */
+  lightsAt?: Vector3;
   /** A part with a "Fake the real world" slider: where the slider is, from 0 to 1. */
   setValue?(t: number): void;
   /**

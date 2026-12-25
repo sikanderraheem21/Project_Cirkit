@@ -69,7 +69,7 @@ import { currentFlow } from "./flow";
 import { type Disposable, Kit, type LabTheme, type Tier, UP } from "./kit";
 import { buildModel } from "./models";
 import type { PartModel, Socket } from "./models/types";
-import { pickTier, Pipeline } from "./pipeline";
+import { type Overlay, pickTier, Pipeline } from "./pipeline";
 import { type Lit, Stage } from "./stage";
 import { loadPartBitmap } from "./textures";
 import { growWire, plugOn, routeWire, wireGeometry, wireMaterial } from "./wires";
@@ -213,9 +213,21 @@ export class LabScene {
   private homeRadius = 1000;
   private outputs: Record<string, OutputState> = {};
   private boardLight = 0;
-  /** The Uno's TX light is lit until this time, and whether the last picture showed it lit. */
+  /** The Uno's TX light is lit until this time, and whether the picture being made shows it. */
   private txUntil = 0;
-  private txShown = false;
+  private tx = false;
+  /**
+   * The Uno's own lights ("L" and TX) come and go by themselves, so they are laid over the still
+   * picture and not made part of it (pipeline.ts). The board is left dark between drawings.
+   */
+  private boardLights: Overlay = {
+    key: 0,
+    at: new Vector3(),
+    light: (on) => {
+      this.board?.setOutput?.({ kind: "led", brightness: on ? this.boardLight : 0 });
+      this.board?.blink?.(on && this.tx);
+    },
+  };
   private values: Record<string, number> = {};
   private selection: Selection = null;
   private pending: Endpoint | null = null;
@@ -230,6 +242,8 @@ export class LabScene {
   private flight: { from: View; to: View; start: number; ms: number } | null = null;
   private raf = 0;
   private disposed = false;
+  /** Built ahead of time behind the 2D view: kept up to date, but nothing moves by itself. */
+  private hidden = false;
   /** Something asked for a picture, as opposed to a glow or a dot moving on by itself. */
   private wanted = false;
   private lastDraw = 0;
@@ -351,8 +365,23 @@ export class LabScene {
     const next = clamp(share, 0, 1);
     if (Math.abs(next - this.boardLight) < 0.01) return;
     this.boardLight = next;
-    this.applyBoardLight();
-    this.requestRender();
+    this.poke();
+  }
+
+  /**
+   * False while the view waits behind 2D, built ahead so that opening it is quick. It still
+   * takes every change and draws one picture for it (which also gets its shaders ready), but
+   * runs no animation and does not refine the picture.
+   */
+  setShown(shown: boolean) {
+    if (this.hidden === !shown) return;
+    this.hidden = !shown;
+    if (shown) this.requestRender();
+  }
+
+  /** Ask for a picture of the same scene: something laid over it changed. */
+  private poke() {
+    if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
   }
 
   /**
@@ -362,10 +391,8 @@ export class LabScene {
   blinkBoard() {
     if (this.opts.reducedMotion || !this.board?.blink) return;
     this.txUntil = performance.now() + TX_MS;
-    if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
+    this.poke();
   }
-
-  private lightTx = (on: boolean) => this.board?.blink?.(on);
 
   /** Where each "Fake the real world" slider is, by component id. */
   setValues(values: Record<string, number>) {
@@ -774,12 +801,6 @@ export class LabScene {
     }
     this.stage.setLamps(lit);
     this.layFlow(active);
-    // The loop above told the board it is idle (it is no LED in the circuit): light it again.
-    this.applyBoardLight();
-  }
-
-  private applyBoardLight() {
-    this.board?.setOutput?.({ kind: "led", brightness: this.boardLight });
   }
 
   private applyValues() {
@@ -1025,15 +1046,17 @@ export class LabScene {
 
   private render = (now: number) => {
     this.raf = 0;
-    if (this.disposed) return;
+    if (this.disposed || (this.hidden && !this.wanted)) return;
     const moving = !this.opts.reducedMotion;
     // Rings and current dots are decoration: 30 pictures a second is plenty, and it halves the
     // work on a slow phone while the simulator is running.
     const busy = this.wanted || this.flight || this.dropping.size > 0 || this.growing.size > 0;
-    // A blink starting or ending needs a picture, but changes nothing the still is made of.
-    const tx = now < this.txUntil;
-    const blinked = tx !== this.txShown;
-    if (!busy && !this.refining && !blinked && now - this.lastDraw < AMBIENT_MS) {
+    // The board's own lights going on or off need a picture, but change nothing the still is
+    // made of.
+    const lights = this.boardLights;
+    this.tx = now < this.txUntil;
+    const key = Math.round(this.boardLight * 100) * 2 + (this.tx ? 1 : 0);
+    if (!busy && !this.refining && key === lights.key && now - this.lastDraw < AMBIENT_MS) {
       this.raf = requestAnimationFrame(this.render);
       return;
     }
@@ -1103,15 +1126,18 @@ export class LabScene {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowsStale = false;
     }
+    lights.key = key;
+    const board = this.board;
+    if (board?.lightsAt) lights.at.copy(board.lightsAt).add(board.group.position);
     this.refining = this.pipeline.render(
       changed,
       this.controls.target,
       now,
-      tx ? this.lightTx : null,
+      key > 0 ? lights : null,
     );
-    this.txShown = tx;
     this.placeLabels();
-    if ((again || this.refining || tx) && !this.raf) this.raf = requestAnimationFrame(this.render);
+    if (!this.hidden && (again || this.refining || this.tx) && !this.raf)
+      this.raf = requestAnimationFrame(this.render);
   };
 
   private placeLabels() {

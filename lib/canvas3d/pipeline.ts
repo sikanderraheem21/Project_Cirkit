@@ -14,12 +14,15 @@
 // While something moves there is no time to average, so the student sees one sharp picture, and
 // it refines as soon as they stop.
 //
-// A light that only blinks (the Uno's TX) would start that average over every time, so it is
-// kept out of it: the scene is drawn once with the light dark and once lit, the difference is
-// kept as its own thin picture (the "glint"), and that is added on top of the average while the
-// blink lasts. shortcut: the glint is drawn through the middle of the lens, so a blinking light
-// far outside the sharp zone stays sharp while the things round it are soft. Upgrade when
-// something bigger than a 2 mm board light needs to blink.
+// A small light that comes and goes by itself (the Uno's "L" and TX) would start that average
+// over every time, so it is kept out of it: the scene is drawn once with the light dark and
+// once lit, the difference is kept as its own thin picture (the "glint"), and that is added on
+// top of the average while the light is on. The glint is drawn through the middle of the lens
+// and then spread over the disc a point at the light's distance makes in the average, so it is
+// as soft as the board round it.
+// shortcut: one softness for the whole glint, right for lights that sit together on one board
+// and throw no light on anything. Upgrade (a glint per light, or lit and dark averages) before
+// an LED that lights the desk goes through here.
 //
 // three.js 0.187.0, checked in the installed source on 2026-12-25:
 // - A material applies the renderer's tone mapping only when drawing to the screen, not into a
@@ -63,8 +66,15 @@ export function pickTier(): Tier {
   return coarse || (navigator.hardwareConcurrency ?? 4) <= 4 ? "low" : "high";
 }
 
-/** Lights a blinking light for one drawing (true), or puts it out again (false). */
-export type Blink = (on: boolean) => void;
+/** Small lights that are laid over the still picture and not made part of it. */
+export type Overlay = {
+  /** Changes whenever the lights change. 0 means all dark. */
+  key: number;
+  /** Lights them for one drawing (true), or puts them out again (false). */
+  light: (on: boolean) => void;
+  /** Where they are, in the world. */
+  at: Vector3;
+};
 
 /** How many pictures a still is averaged from. */
 const SAMPLES = 48;
@@ -153,8 +163,8 @@ export class Pipeline {
   private level = 2;
   private slow = 0;
   private lastMove = 0;
-  /** The glint is of the scene and the view as they are now. */
-  private glinting = false;
+  /** The lights the glint was drawn for (`Overlay.key`), or -1 when it has to be drawn again. */
+  private glintKey = -1;
   private w = 1;
   private h = 1;
   private right = new Vector3();
@@ -226,6 +236,7 @@ export class Pipeline {
         tDiffuse: { value: null },
         tGlint: { value: null },
         glint: { value: 0 },
+        spread: { value: new Vector2() },
         aspect: { value: 1 },
       },
       vertexShader: VERTEX,
@@ -233,10 +244,21 @@ export class Pipeline {
         uniform sampler2D tDiffuse;
         uniform sampler2D tGlint;
         uniform float glint;
+        uniform vec2 spread;
         uniform float aspect;
         varying vec2 vUv;
         void main() {
-          vec3 colour = texture2D(tDiffuse, vUv).rgb + texture2D(tGlint, vUv).rgb * glint;
+          vec3 colour = texture2D(tDiffuse, vUv).rgb;
+          if (glint > 0.0) {
+            // The glint, spread evenly over the lens's disc: 24 points on a sunflower spiral.
+            vec3 lit = vec3(0.0);
+            for (int i = 0; i < 24; i++) {
+              float r = sqrt((float(i) + 0.5) / 24.0);
+              float a = float(i) * 2.39996323;
+              lit += texture2D(tGlint, vUv + vec2(cos(a), sin(a)) * r * spread).rgb;
+            }
+            colour += lit / 24.0 * glint;
+          }
           // A lens is a little darker towards its corners.
           vec2 p = (vUv - 0.5) * vec2(min(aspect, 1.6), 1.0);
           float edge = smoothstep(0.38, 0.95, length(p));
@@ -301,22 +323,22 @@ export class Pipeline {
     rich.finish.uniforms.aspect!.value = w / h;
     this.count = 0;
     this.slow = 0;
-    this.glinting = false;
+    this.glintKey = -1;
   }
 
   /**
    * Draw one picture. `changed` says the scene or the view is different from the last picture;
-   * `focus` is the point the camera looks at (what the lens keeps sharpest). `blink` is given
-   * while a blinking light is on: it is lit only for the drawings made here, and left dark.
+   * `focus` is the point the camera looks at (what the lens keeps sharpest). `overlay` is given
+   * while one of its lights is on: they are lit only for the drawings made here, and left dark.
    * Returns true when another picture of the same, still scene would make it look better.
    */
-  render(changed: boolean, focus: Vector3, now: number, blink: Blink | null = null): boolean {
+  render(changed: boolean, focus: Vector3, now: number, overlay: Overlay | null = null): boolean {
     const { renderer, scene, camera } = this;
     const rich = this.rich;
     if (!rich) {
-      blink?.(true);
+      overlay?.light(true);
       renderer.render(scene, camera);
-      blink?.(false);
+      overlay?.light(false);
       return false;
     }
     if (changed) {
@@ -324,8 +346,8 @@ export class Pipeline {
       this.watchSpeed(now);
     }
     const keep = renderer.autoClear;
-    if (blink && (changed || !this.glinting)) this.drawGlint(rich, blink);
-    this.glinting = blink !== null;
+    if (overlay && (changed || overlay.key !== this.glintKey)) this.drawGlint(rich, overlay);
+    this.glintKey = overlay ? overlay.key : -1;
 
     const first = this.count === 0;
     // A finished still gets no more pictures: only what is laid over it can still change.
@@ -355,7 +377,10 @@ export class Pipeline {
 
     renderer.autoClear = false;
     rich.finish.uniforms.tDiffuse!.value = rich.mean.texture;
-    rich.finish.uniforms.glint!.value = blink ? 1 : 0;
+    rich.finish.uniforms.glint!.value = overlay ? 1 : 0;
+    // One picture is sharp everywhere; from the second on the average has the lens in it.
+    const soft = overlay && this.count > 1 ? this.softness(focus, overlay.at) : 0;
+    (rich.finish.uniforms.spread!.value as Vector2).set(soft / this.w, soft / this.h);
     rich.quad.material = rich.finish;
     renderer.setRenderTarget(rich.work);
     rich.quad.render(renderer);
@@ -369,11 +394,11 @@ export class Pipeline {
   }
 
   /**
-   * What the blinking light adds, as the camera sees it now: the scene with the light dark,
-   * then lit, and the first taken from the second. Uses `beauty` and `shaded` as scratch paper,
-   * so it runs before the picture of the scene itself.
+   * What the overlay's lights add, as the camera sees them now: the scene with them dark, then
+   * lit, and the first taken from the second. Uses `beauty` and `shaded` as scratch paper, so it
+   * runs before the picture of the scene itself.
    */
-  private drawGlint(rich: Rich, blink: Blink) {
+  private drawGlint(rich: Rich, overlay: Overlay) {
     const { renderer, scene, camera } = this;
     const keep = renderer.autoClear;
     renderer.setRenderTarget(rich.beauty);
@@ -387,10 +412,10 @@ export class Pipeline {
     rich.quad.render(renderer);
     renderer.autoClear = keep;
 
-    blink(true);
+    overlay.light(true);
     renderer.setRenderTarget(rich.beauty);
     renderer.render(scene, camera);
-    blink(false);
+    overlay.light(false);
 
     renderer.autoClear = false;
     rich.differ.uniforms.tLit!.value = rich.beauty.texture;
@@ -401,6 +426,28 @@ export class Pipeline {
     renderer.autoClear = keep;
   }
 
+  /** The radius of the lens when it is focused `distance` away. */
+  private lens(distance: number): number {
+    const macro = Math.min(MACRO_MAX, Math.max(1, Math.sqrt(MACRO_FROM / distance)));
+    return distance * APERTURE * macro;
+  }
+
+  /**
+   * How wide the lens spreads a point at `at` in the averaged picture: the radius of its disc,
+   * in CSS pixels. Nothing at the focus distance, more the nearer or further the point is. It is
+   * `lookThrough`'s own sum: from a point `l` off the middle of the lens, a thing `depth` away
+   * lands `l * focal / depth` to the side, and the picture is moved back by `l * focal / distance`.
+   */
+  private softness(focus: Vector3, at: Vector3): number {
+    const { camera, h } = this;
+    const distance = camera.position.distanceTo(focus);
+    const ahead = camera.getWorldDirection(this.up);
+    const depth = this.right.subVectors(at, camera.position).dot(ahead);
+    if (depth <= 1) return 0;
+    const focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    return this.lens(distance) * focal * Math.abs(1 / depth - 1 / distance);
+  }
+
   /** Put the camera at one point of the lens, aimed so that `focus` stays where it was. */
   private lookThrough(i: number, focus: Vector3) {
     const { camera, w, h } = this;
@@ -408,8 +455,7 @@ export class Pipeline {
     this.home.copy(camera.position);
     const distance = camera.position.distanceTo(focus);
     // A point on the lens, spread evenly over its disc.
-    const macro = Math.min(MACRO_MAX, Math.max(1, Math.sqrt(MACRO_FROM / distance)));
-    const r = Math.sqrt(halton(i, 2)) * distance * APERTURE * macro;
+    const r = Math.sqrt(halton(i, 2)) * this.lens(distance);
     const angle = halton(i, 3) * Math.PI * 2;
     const lx = Math.cos(angle) * r;
     const ly = Math.sin(angle) * r;

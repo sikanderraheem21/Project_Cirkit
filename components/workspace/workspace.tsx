@@ -35,11 +35,58 @@ const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) =>
   ssr: false,
 });
 
-// three.js is big, so the 3D view loads only when a student opens it.
-const Lab3D = dynamic(() => import("./lab-3d").then((m) => m.Lab3D), {
+// three.js is big, so the 3D view stays out of first-load JavaScript. Its code is fetched in the
+// background once the lab is showing (`useWarm3d`), and on a laptop or desktop the view is then
+// built hidden behind 2D, so the switch to 3D does not wait for either.
+const load3d = () => import("./lab-3d");
+const Lab3D = dynamic(() => load3d().then((m) => m.Lab3D), {
   ssr: false,
   loading: Lab3DLoading,
 });
+
+type Connection = { saveData?: boolean; effectiveType?: string };
+
+/**
+ * Fetch the 3D view's code while the student is still in 2D, when the browser has a quiet moment.
+ * Returns true once the view should also be built ahead, hidden (`buildsAhead` in lab-3d.tsx).
+ * Not for a student who asked the browser to save data, or on a 2G link: there it waits for the
+ * tap, as before.
+ * MDN, read 2026-12-25: `navigator.connection.saveData` is true "if the user has set a reduced
+ * data usage option on the user agent"; `effectiveType` is `slow-2g`, `2g`, `3g` or `4g`. Both,
+ * and `requestIdleCallback`, are "Limited availability", so each is looked for before it is used.
+ */
+function useWarm3d(ready: boolean): boolean {
+  const [ahead, setAhead] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const link = (navigator as Navigator & { connection?: Connection }).connection;
+    if (link?.saveData || link?.effectiveType?.endsWith("2g")) return;
+    let gone = false;
+    // A fetch that fails here is left for the switch to 3D to deal with.
+    const warm = () =>
+      void load3d().then(
+        (m) => !gone && m.buildsAhead() && setAhead(true),
+        () => undefined,
+      );
+    const stop = () => {
+      gone = true;
+      setAhead(false);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => {
+        window.cancelIdleCallback(id);
+        stop();
+      };
+    }
+    const id = setTimeout(warm, 1500);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
+  }, [ready]);
+  return ahead;
+}
 
 function Lab3DLoading() {
   const t = useTranslations("workspace.canvas");
@@ -81,6 +128,10 @@ export function Workspace({
   const frame = useWorkspace((s) => s.frame);
   const problem = useWorkspace((s) => s.problem);
   const ready = useWorkspace((s) => s.loadedFor === project.slug);
+  // Built ahead once, for the first time 3D is opened. Going back to 2D takes the view away, as
+  // before (that gives the graphics context back), and opening it again builds it then.
+  const ahead = useWarm3d(ready);
+  const [closed3d, setClosed3d] = useState(false);
   const isNew = project.slug === NEW_SLUG;
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew ? "help" : "code");
@@ -354,7 +405,10 @@ export function Workspace({
                     key={String(is3d)}
                     type="button"
                     aria-pressed={show3d === is3d}
-                    onClick={() => setChosen3d(is3d)}
+                    onClick={() => {
+                      setChosen3d(is3d);
+                      if (!is3d) setClosed3d(true);
+                    }}
                     className={`min-h-11 min-w-11 rounded-input px-3 text-sm font-medium ${
                       show3d === is3d ? "bg-lime text-ink" : "text-ws-muted hover:text-ws-text"
                     }`}
@@ -373,17 +427,19 @@ export function Workspace({
               </button>
             </div>
           </div>
-          {ready &&
-            (show3d ? (
+          {ready && (show3d || (ahead && !closed3d)) && (
+            // `contents`: the view sits in the column as if this wrapper were not here.
+            <div className={show3d ? "contents" : "hidden"}>
               <Lab3D
                 parts={partMap}
                 outputs={outputs}
                 pin13={status === "running" ? (frame?.pins.D13?.duty ?? 0) : 0}
                 typeOf={typeOf}
+                shown={show3d}
               />
-            ) : (
-              <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
-            ))}
+            </div>
+          )}
+          {ready && !show3d && <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
             <WorldInputs parts={partMap} bindings={bindings} />
             <SerialMonitor />

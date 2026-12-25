@@ -307,7 +307,9 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   and the agents call `lib/safety` directly.
 - 2026-12-25 · 3D view of the lab (on `main`; started as an experiment): `three` 0.187.0 and `@types/three`,
   pinned and approved by a human. Plain three.js, no React Three Fiber. 2D stays the default; 3D can move parts
-  and add wires too, through the same store. three.js loads only when a student opens 3D. Details in
+  and add wires too, through the same store. three.js stays out of first-load JS: it is fetched in
+  the background once the lab shows, and built ahead behind 2D on laptops and desktops, so 3D opens
+  at once (changed by a human on 2026-12-25; before, it loaded only when 3D was opened). Details in
   `docs/lab-3d.md`.
 
 - 2026-12-25 · The deployed app (Vercel) uses Turso, hosted SQLite, because Vercel keeps no database

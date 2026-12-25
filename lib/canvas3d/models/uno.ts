@@ -1079,6 +1079,7 @@ export const buildUno: ModelBuilder = (kit, spec) => {
     group,
     sockets,
     height: TOP + mm(11),
+    lightsAt: new Vector3(X(LEDS.tx[0]), TOP, Z(LEDS.tx[1])),
     setOutput(state) {
       const b = state.kind === "led" ? Math.min(1, Math.max(0, state.brightness)) : 0;
       if (lamp) lamp.emissiveIntensity = b * L_BRIGHT;

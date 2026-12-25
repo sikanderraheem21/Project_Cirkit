@@ -38,7 +38,8 @@ opens it straight in 3D.
   on the real board (on both tiers; forced on for a picture, not yet seen with real code).
 - The Uno's "TX" light blinks whenever the program prints with `Serial`, as the real one does
   while it sends to the computer (on both tiers; not for students who asked for less motion).
-  The blink is laid over the finished picture, so it does not start the picture over.
+- Both lights are laid over the finished picture, so a Blink sketch or a printing one does not
+  start the picture over every second.
 - With a part chosen, F goes close to it.
 - A new part drops onto the desk and a new wire draws itself from its first pin to its second, so
   a change made by the AI is easy to follow.
@@ -91,10 +92,20 @@ not then start a pinch (a `shortcut:` comment in `scene.ts` marks it).
   simulator. Shadows are drawn again only when the circuit changes, not every frame.
 - **Closing 3D gives the graphics context back.** A browser allows a page only so many; without
   this, Chrome started dropping the oldest after about 16 switches between 2D and 3D.
-- **three.js loads only when 3D is opened** (`next/dynamic`), so first-load JavaScript is
-  unchanged. Checked in the browser and in the production build: the lab page's own scripts hold
-  no three.js. The 3D code is one extra file of 157 KB gzipped (626 KB before), fetched on the
-  first switch to 3D.
+- **three.js stays out of first-load JavaScript** (`next/dynamic`). Checked in the browser and in
+  the production build (before the change below): the lab page's own scripts hold no three.js.
+  The 3D code is one extra file of 157 KB gzipped (626 KB before).
+- **3D gets ready while the student is in 2D** (`useWarm3d` in `workspace.tsx`). When the lab
+  is showing and the browser has a quiet moment, the 3D code is fetched. On a device that gets
+  the full picture (a laptop or desktop, `buildsAhead` in `lab-3d.tsx`) the view is then built
+  hidden behind 2D: it follows every change and draws one small picture for each, which also
+  gets its shaders ready, but animates nothing (`setShown` in `scene.ts`). Opening 3D then only
+  shows it. Measured in headless Chrome on this Mac, dev server, starter project: from the tap
+  to the first 3D picture about 0.2 s built ahead, about 2.5 s without. The price is two pauses
+  in 2D (0.24 s and 0.45 s here) about two seconds after the lab loads. A phone only gets the
+  fetch: there the pause would be longer and memory is short, so it builds when 3D is opened.
+  Neither happens for a student who asked the browser to save data, or on a 2G link. It is done
+  once: going back to 2D takes the view away, and opening it again builds it then.
 - Colours of wires, glow, desk, pins and selection are read from the design tokens at run time.
 - Without WebGL 2 the student sees a short message and stays able to use 2D.
 - On a wide screen the view takes the height that is left, like the 2D canvas. On a phone the page
@@ -117,12 +128,14 @@ every shape is three.js geometry and every print is drawn on a canvas.
   field. Then glow, a little darkening at the corners and tone mapping. While something moves the
   student sees one sharp picture, and it refines when they stop. If moving frames take over 30 ms,
   the costliest step is dropped, twice at most.
-- **A light that only blinks is laid over the still.** The Uno's TX light would start the 48
-  pictures over at every blink. So the scene is drawn once with the light dark and once lit, and
-  the difference is added on top of the average while the blink lasts (`drawGlint` in
-  `pipeline.ts`; a model offers such a light as `blink`). Checked with the simulator running:
-  the picture between blinks stayed the same, byte for byte. The blink is drawn through the
-  middle of the lens, so a blinking light outside the sharp zone would stay sharp.
+- **The Uno's own lights are laid over the still.** "L" and TX come and go by themselves, and
+  each change would start the 48 pictures over. So the scene is drawn once with them dark and
+  once lit, and the difference is added on top of the average while one is on (`drawGlint` in
+  `pipeline.ts`, `boardLights` in `scene.ts`). Checked with the simulator running: the picture
+  between TX blinks stayed the same, byte for byte. The difference is drawn through the middle
+  of the lens and then spread over the disc the lens makes of a point at that distance, so the
+  light is as soft as the board round it. One softness for the whole layer: right for small
+  lights that sit together and light nothing else, so the LED parts do not go through it.
 - **Going close looks like a close-up photograph.** F (or a double tap) brings the camera as
   close as the part needs to fill most of the picture, down to about 4 cm however big the
   circuit is. Closer than about 26 cm the lens stops shrinking with the distance, so the part is
@@ -275,6 +288,20 @@ them empty):
   byte by byte, so the blink starts up to that much late.
 - The documentation and the firmware do not give the colour of the TX and RX lights. They are
   drawn the same amber as L.
+
+## What MDN says about the browser features the early loading uses
+
+Read on 2026-12-25 on developer.mozilla.org.
+
+- `NetworkInformation.saveData` "returns `true` if the user has set a reduced data usage option
+  on the user agent". `effectiveType` is "a string that is either `slow-2g`, `2g`, `3g`, or
+  `4g`". `navigator.connection` is "Limited availability": the code looks for it and loads early
+  when it is missing.
+- `requestIdleCallback(callback, options)`: "Currently only one property is defined: `timeout`",
+  and "a `timeout` option is strongly recommended for required work". Also "Limited
+  availability": without it the code waits 1.5 s on a timer.
+- The pages' browser tables did not come through, so which browsers lack each one is not
+  recorded here.
 
 ## The packages
 

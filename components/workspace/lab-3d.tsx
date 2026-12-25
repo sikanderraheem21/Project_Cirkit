@@ -4,6 +4,7 @@ import { Grid2x2, Maximize2, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { originOf } from "@/lib/canvas/layout";
+import { pickTier } from "@/lib/canvas3d/pipeline";
 import { LabScene, type LabTheme } from "@/lib/canvas3d/scene";
 import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { OutputState } from "@/lib/workspace/circuit";
@@ -49,6 +50,16 @@ function readQuality(): "high" | "low" | "auto" {
   return asked === "high" || asked === "low" ? asked : "auto";
 }
 
+/**
+ * Whether this device should build the 3D view ahead of time, hidden behind 2D, so that opening
+ * it is instant. Only where the full picture runs (a laptop or desktop): its many shaders are
+ * the long wait, and there is memory and time to spare. A phone builds it when it is opened.
+ */
+export function buildsAhead(): boolean {
+  const asked = readQuality();
+  return (asked === "auto" ? pickTier() : asked) === "high";
+}
+
 /** three.js needs WebGL 2. Old or locked-down devices may not have it. */
 function hasWebGL(): boolean {
   try {
@@ -68,12 +79,15 @@ export function Lab3D({
   outputs,
   pin13 = 0,
   typeOf,
+  shown = true,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
   /** How much of the time pin 13 is high (0 to 1): the Uno's own "L" light follows it. */
   pin13?: number;
   typeOf: PinTypeOf;
+  /** False while the view is built ahead of time behind 2D: it is kept ready, not animated. */
+  shown?: boolean;
 }) {
   const t = useTranslations("workspace.canvas");
   const netlist = useWorkspace((s) => s.netlist);
@@ -136,6 +150,9 @@ export function Lab3D({
     };
   }, []);
 
+  useEffect(() => {
+    scene.current?.setShown(shown);
+  }, [shown]);
   useEffect(() => {
     void scene.current?.setCircuit(netlist, parts);
   }, [netlist, parts]);
