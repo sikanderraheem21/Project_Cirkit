@@ -256,7 +256,8 @@ reasons, choices, Undo, Guide me) and the recorded Thirsty Plant Alarm run with 
 is built but untested against the real API. M5 safety is done: the lab's live Safety check and safety in the agent loop.
 M6 sign-in for students and volunteers is done (teacher view, guardian consent, saved projects and
 "Build for real" approval are not). M7 is done: Ask a mentor in the lab, volunteer ID checks on `/admin`,
-the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`).
+the mentor page `/mentor`, reports. The lab also has a 3D view (2D / 3D switch, `docs/lab-3d.md`), and
+voice: an open microphone in the AI tab and a robot buddy that builds in 3D (`docs/voice.md`).
 Per-requirement status is in `docs/requirements.md`.
 
 ## Decisions
@@ -316,6 +317,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   file. `@prisma/adapter-libsql` and `@libsql/client` were added for it (approved by a human). Local
   development keeps the SQLite file; the schema and migrations are the same for both. Photos on Vercel
   still need file storage (not decided).
+- 2026-12-26 · Voice in the lab uses the browser's own speech (Web Speech API): no dependency, no key,
+  no call to our server, and commands are understood by code, not AI. One tap opens the microphone and
+  it stays open; a project starts only from a sentence that asks for one. The browser may send the
+  sound to its maker's speech service, and the card says so before the first tap (shipped by a human's
+  request; the team may still limit it to on-device listening). Details in `docs/voice.md`.
 
 ## Who is on what
 
@@ -323,5 +329,3 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
-- harisshakeel · Voice in the lab: talk to the AI helper and it talks back (`lib/voice`,
-  `components/voice`, the lab's AI tab) · since 2026-12-25

@@ -848,5 +848,45 @@
       "danger": "If something could hurt someone, say stop, and explain why in simple words.",
       "report": "If a message worries you, press Report."
     }
+  },
+  "voice": {
+    "buddyHello": "Hi! I am your lab buddy. Tell me what to build, and I will put it together with you.",
+    "talk": "Talk to the AI helper",
+    "stop": "Stop listening",
+    "listening": "Listening…",
+    "hint": "Tap the microphone and tell me what to do. I keep listening until you tap it again.",
+    "youSaid": "You said: {words}",
+    "examples": "Try: “add a red LED”, “connect pin 13 to the LED”, “run”. Or start with “build”: “build an alarm for my thirsty plant”.",
+    "privacy": "Your browser turns your voice into words. It may send the sound to its own speech service to do that. Cirkit does not record or keep your voice.",
+    "unsupported": "This browser cannot listen yet. You can still type your idea below.",
+    "voiceOn": "Read answers aloud",
+    "voiceOff": "Stop reading answers aloud",
+    "noVoice": "This device has no voice for this language, so I answer in writing.",
+    "added": "Added: {part}. Tell me where to connect it.",
+    "connected": "Connected {a} to {b}.",
+    "alreadyConnected": "Those two are already connected.",
+    "removed": "Removed: {part}.",
+    "running": "Running your circuit.",
+    "stopped": "Stopped.",
+    "undone": "Undone.",
+    "nothingToUndo": "There is nothing to undo.",
+    "busy": "One moment, I am still building.",
+    "ideaHeard": "Good idea. Let me make a plan.",
+    "notUnderstood": "I did not get that. Try “add a buzzer” or “connect pin 13 to the LED”.",
+    "sayYes": "Say yes, or tap your choice.",
+    "testPassed": "Every test passes!",
+    "testFailed": "A test failed. Let us look at it together.",
+    "boardPin": "pin {n}",
+    "unclear": {
+      "noPart": "I do not know that part. Tap Add a part to see the names.",
+      "notOnBench": "That part is not on the bench yet. Say “add” and its name first.",
+      "noPin": "Which pin? Say, for example, “the long leg of the LED”.",
+      "sameEnd": "A wire needs two different places: a pin and a part, or two parts."
+    },
+    "problem": {
+      "denied": "I cannot use the microphone. Allow it in your browser, then tap again.",
+      "silence": "I did not hear anything. Tap and try again.",
+      "unavailable": "Listening is not working right now. You can type instead."
+    }
   }
 }

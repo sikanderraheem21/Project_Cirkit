@@ -1,12 +1,14 @@
 "use client";
 
-import { Grid2x2, Maximize2, Minus, Plus } from "lucide-react";
+import { Grid2x2, Maximize2, Mic, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useAgentRun } from "@/lib/agents/run-store";
 import { originOf } from "@/lib/canvas/layout";
 import { pickTier } from "@/lib/canvas3d/pipeline";
 import { LabScene, type LabTheme } from "@/lib/canvas3d/scene";
 import type { PinTypeOf } from "@/lib/netlist/edit";
+import { useVoice } from "@/lib/voice/store";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
@@ -15,6 +17,11 @@ import { IconButton } from "./circuit-canvas";
 const LABEL =
   "absolute start-0 top-0 rounded-sm bg-ws-bg/70 px-1 font-mono text-[10px] whitespace-nowrap";
 const PIN_TAG = `${LABEL} z-10 border border-lime bg-ws-bg text-xs text-ws-text`;
+/** The buddy's speech bubble, with a small tail that points down at it. */
+const BUBBLE =
+  "absolute start-0 top-0 z-20 max-w-40 rounded-2xl bg-paper px-3 py-1.5 text-center text-xs leading-snug sm:max-w-52 sm:text-sm text-ink shadow-signature after:absolute after:top-full after:start-[var(--tail,50%)] after:-ms-1.5 after:border-x-[6px] after:border-t-[7px] after:border-x-transparent after:border-t-paper after:content-['']";
+/** A line stays up long enough to read: longer for a longer line. */
+const readingMs = (text: string) => Math.min(8000, 2200 + text.length * 55);
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const;
 type Arrow = (typeof ARROWS)[number];
 const isArrow = (key: string): key is Arrow => (ARROWS as readonly string[]).includes(key);
@@ -90,10 +97,19 @@ export function Lab3D({
   shown?: boolean;
 }) {
   const t = useTranslations("workspace.canvas");
+  const tVoice = useTranslations("voice");
+  const tAi = useTranslations("workspace.ai");
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
   const sensorValues = useWorkspace((s) => s.sensorValues);
+  const talking = useVoice((s) => s.talking);
+  const listening = useVoice((s) => s.listening);
+  const micOn = useVoice((s) => s.on);
+  const words = useVoice((s) => s.heard);
+  const stage = useAgentRun((s) => s.running);
+  const lastItem = useAgentRun((s) => s.items.at(-1));
+  const answer = useVoice((s) => s.line);
 
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,11 +117,19 @@ export function Lab3D({
   const scene = useRef<LabScene | null>(null);
   // The scene is made once, so what it calls back into reads the newest props from here.
   const latest = useRef({ parts, typeOf });
+  const hello = useRef(tVoice("buddyHello"));
+  const seenAtStart = useRef(0);
   const [supported, setSupported] = useState(hasWebGL);
 
   useEffect(() => {
     latest.current = { parts, typeOf };
   }, [parts, typeOf]);
+  useEffect(() => {
+    hello.current = tVoice("buddyHello");
+  }, [tVoice]);
+  useEffect(() => {
+    seenAtStart.current = useAgentRun.getState().items.at(-1)?.id ?? 0;
+  }, []);
 
   useEffect(() => {
     if (!frame.current || !canvas.current || !labels.current) return;
@@ -118,6 +142,12 @@ export function Lab3D({
         labelClass: `${LABEL} text-ws-muted`,
         activeLabelClass: `${LABEL} text-lime`,
         pinTagClass: PIN_TAG,
+        bubbleClass: BUBBLE,
+        // A tap on the buddy: it says hello, and the microphone (if it is on the page) listens.
+        onBuddy: () => {
+          lab.say(hello.current, readingMs(hello.current));
+          useVoice.setState((s) => ({ taps: s.taps + 1 }));
+        },
         onPick: (picked) => store().select(picked),
         onPin: (end) => store().tapPin(end, latest.current.typeOf),
         onMove: (id, to) => store().movePart(id, to),
@@ -134,6 +164,7 @@ export function Lab3D({
       return;
     }
     scene.current = lab;
+    lab.setGreeting(hello.current);
     // The Uno's TX light blinks when the program prints: a simulator frame with text in it.
     const unsubscribe = useWorkspace.subscribe((s, before) => {
       if (s.frame !== before.frame && s.frame?.serial) lab.blinkBoard();
@@ -153,6 +184,35 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setShown(shown);
   }, [shown]);
+  // The buddy shows what the helper is doing, and says the helper's lines in a bubble.
+  useEffect(() => {
+    scene.current?.setBuddyMood({
+      talking,
+      listening,
+      working: stage !== null,
+      testing: stage === "test",
+    });
+  }, [talking, listening, stage]);
+  const saidUpTo = useRef(-1);
+  useEffect(() => {
+    if (!lastItem) return;
+    // Lines from before this view was made are not said again.
+    if (saidUpTo.current < 0) saidUpTo.current = seenAtStart.current;
+    if (lastItem.id <= saidUpTo.current) return;
+    saidUpTo.current = lastItem.id;
+    const text =
+      lastItem.kind === "test"
+        ? tVoice(lastItem.passed ? "testPassed" : "testFailed")
+        : lastItem.kind === "note"
+          ? tAi(`note.${lastItem.note}`)
+          : lastItem.text;
+    scene.current?.say(text, readingMs(text));
+    // Glad when the tests pass, sorry when one fails.
+    if (lastItem.kind === "test") scene.current?.buddyReact(lastItem.passed ? "happy" : "sad");
+  }, [lastItem, tVoice, tAi]);
+  useEffect(() => {
+    if (answer) scene.current?.say(answer.text, readingMs(answer.text));
+  }, [answer]);
   useEffect(() => {
     void scene.current?.setCircuit(netlist, parts);
   }, [netlist, parts]);
@@ -217,6 +277,22 @@ export function Lab3D({
     // has a fixed height and the view takes what is left, like the 2D canvas, so it never pushes
     // the bar above it out of shape.
     <div className="relative flex min-h-96 flex-1 flex-col lg:min-h-0">
+      {/* The open microphone, and the words as they are heard. For the eye only: the microphone
+          card in the AI helper tab is what a screen reader hears. */}
+      {micOn && (
+        <p
+          aria-hidden="true"
+          data-testid="voice-caption"
+          className={`pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto flex w-fit max-w-[90%] items-center gap-2 rounded-full bg-paper px-3 py-1.5 text-sm text-ink shadow-signature ${
+            talking ? "opacity-50" : ""
+          }`}
+        >
+          <Mic className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate" dir="auto">
+            {words || tVoice("listening")}
+          </span>
+        </p>
+      )}
       {supported && (
         <div className="absolute end-2 top-2 z-10 flex gap-1">
           <IconButton label={t("viewAbove")} onClick={() => scene.current?.viewFromAbove()}>
