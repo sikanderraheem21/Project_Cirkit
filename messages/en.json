@@ -577,9 +577,88 @@
     "title": "Marketplace",
     "intro": "A place to find spare and used parts for your projects. Old parts that still work can help another student build, and they stay out of the rubbish.",
     "addPart": "Add a part",
+    "categories": {
+      "boards": "Boards",
+      "sensors": "Sensors",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "motors": "Motors",
+      "displays": "Displays",
+      "passives": "Passives",
+      "other": "Other"
+    },
+    "conditions": {
+      "works": "Works",
+      "repair": "Needs repair",
+      "salvage": "For salvage"
+    },
+    "detail": {
+      "eyebrow": "Shared part",
+      "close": "Close",
+      "where": "Where to collect it",
+      "mapLabel": "Map of the area around {area}",
+      "mapNote": "The shaded circle is the rough area, about 1 km around. It is never an exact address.",
+      "openMap": "Open in OpenStreetMap",
+      "noMap": "No map for this part: the owner only gave the area name.",
+      "safety": "Meet in a public place, like your school, and take an adult with you. Never share your phone number or address.",
+      "goneTitle": "This part is not here any more",
+      "goneText": "It may already have been given to someone. Have a look at the other parts!"
+    },
+    "filters": {
+      "searchLabel": "Search the Marketplace",
+      "searchPlaceholder": "Search: charger, motor, Lahore…",
+      "clearSearch": "Clear search",
+      "categoryLabel": "Filter by type",
+      "all": "All",
+      "distance": "Distance",
+      "anyDistance": "Any distance",
+      "withinKm": "Within {km} km",
+      "posted": "Posted",
+      "postedAny": "Any time",
+      "postedWithin": {
+        "day": "Last 24 hours",
+        "week": "Last 7 days",
+        "month": "Last 30 days"
+      },
+      "sort": "Sort by",
+      "sortBy": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "nearest": "Nearest first"
+      },
+      "locating": "Finding your area, so we can show parts near you…",
+      "locationFailed": "We could not get your location, so distance is off. Your browser may have blocked it."
+    },
+    "signIn": {
+      "button": "Sign in",
+      "see": {
+        "title": "Sign in to see the Marketplace",
+        "why": "The Marketplace is only for Cirkit students and volunteers. Signing in keeps it safe: everyone knows who shared each part, and strangers cannot see what is offered or where."
+      },
+      "share": {
+        "title": "Sign in to share a part",
+        "why": "We ask so people know who shared it, and so only you can mark it as delivered once you hand it over."
+      }
+    },
     "list": {
-      "count": "{count, plural, one {# part shared} other {# parts shared}}",
+      "count": "{count, plural, one {# part available} other {# parts available}}",
       "added": "Added {time}",
+      "live": "Updates live",
+      "newParts": "{count, plural, one {# new part: show} other {# new parts: show}}",
+      "sharedBy": "Shared by <bdi>{name}</bdi>",
+      "yours": "Yours",
+      "deliver": "Mark as delivered",
+      "deliverConfirm": "Have you handed it over? It will leave the Marketplace.",
+      "deliverYes": "Yes, delivered",
+      "deliverNo": "Not yet",
+      "delivering": "Marking…",
+      "deliverFailed": "We could not mark it. Check your internet and try again.",
+      "delivered": "Marked as delivered. Thank you for helping another student build!",
+      "countFiltered": "{shown} of {total} parts",
+      "clearFilters": "Clear filters",
+      "noMatches": "No parts match. Try a shorter word, or clear the filters.",
+      "nearby": "Less than 1 km away",
+      "kmAway": "About {km} km away",
       "empty": "No parts shared yet.",
       "emptyHint": "Be the first! An old charger, motor or LED can help another student build something.",
       "examplesIntro": "Here are three examples, so you can see what a shared part looks like.",
@@ -615,6 +694,10 @@
       "namePlaceholder": "e.g. Old phone charger (5 V)",
       "description": "Description",
       "descriptionPlaceholder": "Does it still work? Is anything missing?",
+      "category": "Category",
+      "categoryPlaceholder": "Pick a category",
+      "condition": "Condition",
+      "conditionHint": "Be honest, so the person who takes it knows what to expect.",
       "area": "Area",
       "areaPlaceholder": "e.g. Gulberg, Lahore",
       "areaHint": "Your area or a school nearby. Never your home address, so you stay safe.",
@@ -640,8 +723,13 @@
         "description": "Say a little about the part ({min} to {max} letters).",
         "area": "Add your area ({min} to {max} letters), so people know where the part is.",
         "location": "We could not use that location. Remove it and try again.",
-        "failed": "Something went wrong on our side. Please try again."
-      }
+        "failed": "Something went wrong on our side. Please try again.",
+        "category": "Pick a category, so people can find the part.",
+        "condition": "Pick the part's condition: does it work, need repair, or is it for salvage?",
+        "signIn": "Please sign in again to share your part.",
+        "tooMany": "You have shared a lot of parts in a short time. Try again in a while."
+      },
+      "signInLink": "Sign in"
     }
   },
   "auth": {

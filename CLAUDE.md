@@ -101,7 +101,9 @@ shared memory, so keep it true.
   Config in `prisma.config.ts`; client generated to `lib/generated/prisma` (git-ignored, run
   `pnpm db:generate`). Import the client from `@/lib/db`. All models: UUID ids, timestamps, `deletedAt`.
   When `TURSO_DATABASE_URL` is set (Vercel), `lib/db.ts` uses Turso through `@prisma/adapter-libsql`
-  instead of the local file; `pnpm db:turso` applies `prisma/migrations` to it (after every new migration).
+  instead of the local file. Production deploys apply new `prisma/migrations` to it automatically (the
+  `vercel-build` script runs `pnpm db:turso` before building, and a failed migration stops the deploy), so
+  migrations must be additive: add columns or tables, never drop or rename in the same release.
 - Package manager: **pnpm**. Build scripts allowed are listed in `pnpm-workspace.yaml`.
 - **AI**: `@anthropic-ai/sdk` 1.25 is in `package.json`; the tutor and the agent loop call it (server only). Model IDs come from
   `AGENT_MODEL_MAIN` and `AGENT_MODEL_FAST` in `.env`, never hard-coded. Read Anthropic's current docs for
@@ -125,8 +127,10 @@ shared memory, so keep it true.
   Do not use the Wokwi web components on library pages: they add JavaScript.
 - **Keep Zod out of client components.** Client code imports only Zod-free modules:
   `lib/parts/categories.ts`, `lib/parts/search.ts`, `lib/parts/try-it.ts`, `lib/i18n/localized.ts`,
-  `lib/marketplace/limits.ts`, `lib/marketplace/shrink-photo.ts`, `lib/moderation/redact.ts`,
-  and `import type` from schema files. Importing a value from a `*schema.ts` file adds ~30 KB gzipped.
+  `lib/marketplace/limits.ts`, `lib/marketplace/shrink-photo.ts`, `lib/marketplace/feed.ts`,
+  `lib/marketplace/categories.ts`, `lib/marketplace/filter.ts`, `lib/marketplace/conditions.ts`,
+  `lib/marketplace/map-tiles.ts`, `lib/moderation/redact.ts`, and `import type` from schema files.
+  Importing a value from a `*schema.ts` file adds ~30 KB gzipped.
 - First-load JS is ~200 KB gzipped, almost all framework baseline (React + Next + next-intl). Check
   any new client dependency against the 200 KB budget.
 - Mixed Urdu + Latin runs (e.g. "20 mA") in `ur.json` are wrapped in Unicode isolates (U+2066 … U+2069)
@@ -229,7 +233,7 @@ pnpm test           # vitest (tests/unit)
 pnpm test:e2e       # playwright, phone-360 and desktop projects (tests/e2e)
 pnpm db:migrate     # create/apply a migration
 pnpm db:seed        # load data/parts and data/projects into SQLite
-pnpm db:turso       # apply prisma/migrations to the Turso database (needs TURSO_* in .env)
+pnpm db:turso       # apply prisma/migrations to Turso by hand (production deploys already do it)
 pnpm admin:create   # make an admin: ADMIN_PASSWORD=... pnpm admin:create <email> "<name>"
 pnpm compiler       # local compile service on :3300 (needs Homebrew arduino-cli + arduino:avr core)
 pnpm hex:fixtures   # recompile reference code into fixtures/hex (after changing referenceCode)
@@ -320,6 +324,23 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   file. `@prisma/adapter-libsql` and `@libsql/client` were added for it (approved by a human). Local
   development keeps the SQLite file; the schema and migrations are the same for both. Photos on Vercel
   still need file storage (not decided).
+- 2026-12-25 · Marketplace with sign-in (changed by a human; replaces "anyone can upload" from 2026-12-24):
+  only signed-in people (any role) share parts, and each listing belongs to its owner, shown as "Shared by".
+  Browsing stays open. Donor and taker meet in person: no requests or chat in the app. The owner marks a part
+  delivered (admins may too) and it leaves the list. The list updates live by polling every 10 s while open
+  (the mentor chat's pattern, no new dependency); listings from before sign-in (no owner) are hidden.
+- 2026-12-25 · Marketplace search and filters (changed by a human; replaces "no category for now" from
+  2026-12-24): every listing has a category, the parts library's 7 plus Other (older listings count as
+  Other). Search, category, distance, date posted and sort run in the browser on the live list. The viewer's
+  location for distance is rounded to about 1 km and never sent to the server.
+- 2026-12-25 · Marketplace detail and map: every listing has a condition (works, needs repair, for salvage).
+  A card opens a native `<dialog>` (`?part=<id>` in the address). Its map is OpenStreetMap tiles drawn as
+  one SVG with a shaded ~1 km circle, never a pin: no map library, no key, the credit line is required,
+  and the viewer's browser loads tiles from tile.openstreetmap.org only when a detail opens.
+- 2026-12-25 · The Marketplace is for signed-in members only (changed by a human; replaces "Browsing stays
+  open" above). Signed out, `/marketplace` shows a sign-in card instead of parts, and the feed
+  (`GET /api/marketplace`) and the photos answer 401. The header and Home footer links show only to
+  signed-in members (`components/marketplace/marketplace-link.tsx`), so signed out there is no way in.
 - 2026-12-26 · Voice in the lab uses the browser's own speech (Web Speech API): no dependency, no key,
   no call to our server, and commands are understood by code, not AI. One tap opens the microphone and
   it stays open; a project starts only from a sentence that asks for one. The browser may send the
@@ -329,6 +350,11 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   screen and the tools float over it as glass panels (a parts rail, one sheet for the code and the AI
   helper, a sensor strip, the voice pill at the bottom). Phones keep the four tabs. Asked for and
   approved by a human. Details in `docs/lab-3d.md`.
+- 2026-12-26 · Deploys migrate themselves (decided by a human): Vercel runs the `vercel-build` script, which
+  on production deploys only runs `pnpm db:turso` (with Vercel's own Turso token) and then builds; a failed
+  migration stops the deploy and the old site stays up. Previews never touch the database. GitHub Actions
+  (`.github/workflows/ci.yml`) runs typecheck, lint and unit tests on pushes to main and on pull requests,
+  with no secrets. The Vercel project's Build Command must stay the default for `vercel-build` to run.
 - 2026-12-26 · The arena (a sumo robot and a drone, built 2026-12-25 on `experiment/drone-sumo`) is on
   `main`: a human said to ship it. Both are ready-made projects beside the Thirsty Plant Alarm
   (`/projects`), and the AI can build each from an idea (recorded runs). The drone stays on the screen
