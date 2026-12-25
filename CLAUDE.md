@@ -323,3 +323,5 @@ Format: `- <GitHub login> · <area or FR ids> · since <date>`. See rule 2 in "W
 
 - Shumail-Hassan · Marketplace (area 6, FR-6.1, FR-6.5), `Listing` in `prisma/schema.prisma`,
   `lib/moderation` · since 2026-12-24
+- harisshakeel · Voice in the lab: talk to the AI helper and it talks back (`lib/voice`,
+  `components/voice`, the lab's AI tab) · since 2026-12-25
