@@ -83,7 +83,11 @@ docs/               scope.md, requirements.md, brief.md, structure.md, brand.md
 
 The full map, with where each milestone's new folders go, is in [docs/structure.md](docs/structure.md).
 
-## Licences of third-party code
+## Licence
+
+Cirkit is open source under the [MIT licence](LICENSE).
+
+### Licences of third-party code
 
 | Package                                                          | Licence     | Notes                                                                     |
 | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
