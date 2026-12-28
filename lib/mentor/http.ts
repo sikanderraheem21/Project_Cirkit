@@ -66,8 +66,9 @@ const MAX_BODY = 64 * 1024;
 export async function readBody<S extends z.ZodType>(
   request: Request,
   schema: S,
+  maxBytes = MAX_BODY,
 ): Promise<z.infer<S> | Response> {
-  const read = await readJson(request, MAX_BODY);
+  const read = await readJson(request, maxBytes);
   if (!read.ok) return failure("invalid");
   const parsed = schema.safeParse(read.body);
   return parsed.success ? parsed.data : failure("invalid");

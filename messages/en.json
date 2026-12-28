@@ -1406,5 +1406,26 @@
     "footer": "Made in the Cirkit lab",
     "steps": "How to wire it",
     "join": "{n}. Join {a} to {b}"
+  },
+  "saved": {
+    "metaTitle": "My project",
+    "save": "Save",
+    "saving": "Saving…",
+    "savedNow": "Saved",
+    "namePrompt": "Give your project a name:",
+    "signInLink": "Sign in (opens a new tab)",
+    "problem": {
+      "signIn": "Sign in to save, so your project is kept safe for you. Then press Save again: your circuit stays here.",
+      "full": "You have {max} saved projects, and that is the most. Remove one in My projects to save another.",
+      "offline": "Could not save. Check the internet and try again."
+    },
+    "mineTitle": "My projects",
+    "mineEmpty": "Nothing saved yet. Open a project, then press Save in the lab to keep it here.",
+    "new": "New project",
+    "changed": "Changed {date}",
+    "rename": "Rename",
+    "renamePrompt": "A new name for your project:",
+    "remove": "Remove",
+    "removeConfirm": "Remove “{title}”? You cannot get it back."
   }
 }

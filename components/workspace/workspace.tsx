@@ -58,6 +58,7 @@ import { CircuitDiagram } from "./circuit-diagram";
 import { CodePanel } from "./code-panel";
 import { PartsPanel } from "./parts-panel";
 import { SavePicture } from "./save-picture";
+import { SaveProject } from "./save-project";
 import { SelectionBar } from "./selection-bar";
 import { SerialMonitor } from "./serial-monitor";
 import { playSound, unlockAudio, useBuzzerSound } from "./use-buzzer";
@@ -208,6 +209,10 @@ export function Workspace({
   const ahead = useWarm3d(ready);
   const [closed3d, setClosed3d] = useState(false);
   const isNew = project.slug === NEW_SLUG;
+  // A project saved with the account lives on the server, so this device keeps no copy of it
+  // (the next person on a shared phone must not find it). The AI's own lab keeps none either.
+  const saved = project.saved;
+  const local = !isNew && !saved;
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew || bench ? "help" : "code");
   const [muted, setMuted] = useState(false);
@@ -224,7 +229,7 @@ export function Workspace({
 
   // Start from the circuit and code saved on this device, else the project's own.
   useEffect(() => {
-    const saves = project.slug !== NEW_SLUG;
+    const saves = project.slug !== NEW_SLUG && !project.saved;
     const saved = !saves
       ? null
       : parseStoredNetlist(localStorage.getItem(storageKey(project.slug)), new Set(partMap.keys()));
@@ -232,7 +237,8 @@ export function Workspace({
     // it (below). After that, and for a saved circuit, it opens as it was left.
     // shortcut: not for automated browsers (navigator.webdriver), like the welcome tour, so the
     // bench's e2e tests still open on the finished circuit. Upgrade with the tour's.
-    const builds = bench && saved === null && !navigator.webdriver && !builtBefore();
+    const builds =
+      bench && !project.saved && saved === null && !navigator.webdriver && !builtBefore();
     const start = builds ? BENCH_BUILD[0]!.netlist : (saved ?? project.netlist);
     const sensors: Record<string, number> = {};
     for (const c of start.components) {
@@ -292,23 +298,23 @@ export function Workspace({
 
   useEffect(() => {
     // Save only real changes, never the circuit we just loaded.
-    if (!ready || isNew || netlist === loaded.current?.netlist) return;
+    if (!ready || !local || netlist === loaded.current?.netlist) return;
     const id = setTimeout(
       () => localStorage.setItem(storageKey(project.slug), JSON.stringify(netlist)),
       300,
     );
     return () => clearTimeout(id);
-  }, [netlist, ready, isNew, project.slug]);
+  }, [netlist, ready, local, project.slug]);
 
   useEffect(() => {
-    if (!ready || isNew || code === loaded.current?.code) return;
+    if (!ready || !local || code === loaded.current?.code) return;
     const id = setTimeout(() => {
       // Back to the project's code: forget the saved copy.
       if (code === project.code) localStorage.removeItem(codeKey(project.slug));
       else localStorage.setItem(codeKey(project.slug), code);
     }, 300);
     return () => clearTimeout(id);
-  }, [code, ready, isNew, project.slug, project.code]);
+  }, [code, ready, local, project.slug, project.code]);
 
   const lookup: PartLookup = useCallback((slug) => partMap.get(slug), [partMap]);
   const typeOf: PinTypeOf = useCallback(
@@ -504,7 +510,7 @@ export function Workspace({
 
   const resetCircuit = () => {
     if (!window.confirm(t("canvas.resetConfirm"))) return;
-    localStorage.removeItem(storageKey(project.slug));
+    if (local) localStorage.removeItem(storageKey(project.slug));
     // On the first-circuit bench, starting again means the buddy builds it again.
     if (bench && !navigator.webdriver) setBuildRun((n) => n + 1);
     else useWorkspace.getState().replaceNetlist(project.netlist);
@@ -808,6 +814,13 @@ export function Workspace({
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("canvas.resetCircuit")}
               </button>
+              {ready && (
+                <SaveProject
+                  saved={saved?.id}
+                  base={saved?.base ?? project.slug}
+                  title={project.title}
+                />
+              )}
               <SavePicture
                 parts={partMap}
                 outputs={outputs}
@@ -948,7 +961,7 @@ export function Workspace({
             }
           >
             <CodePanel
-              projectSlug={project.slug}
+              projectSlug={saved?.base ?? project.slug}
               projectCode={project.code}
               diagnostics={diagnostics}
               onRun={run}

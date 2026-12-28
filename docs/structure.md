@@ -24,6 +24,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `components/agents/`            | The AI helper: idea box (Home and lab), the plan page's steps, the lab's AI tab, test results. |
 | `components/auth/`              | Sign-in form, the header's account area and sign-out button.                                   |
 | `components/mentor/`            | Mentor threads (lab and `/mentor`), Ask a mentor card, the project view, report and AI check.  |
+| `components/projects/`          | My projects: the signed-in person's saved projects on `/projects`, with Rename and Remove.     |
 | `components/admin/`             | The admin page's action buttons.                                                               |
 | `components/arena/`             | The arena: the 3D view, scoreboard, flight controls, AI helper, code.                          |
 | `components/voice/`             | The lab's voice bar: talk to the AI helper and it talks back ([voice.md](voice.md)).           |
@@ -97,6 +98,11 @@ drawings are `bench-overlay.tsx`.
 
 The lab's welcome tour is `components/workspace/lab-tour.tsx` (its steps: `lib/workspace/tour.ts`), and
 "Save a picture" is `components/workspace/save-picture.tsx` (the picture itself: `lib/workspace/picture.ts`).
+
+`lib/saved` is saved projects: what may be saved (`schema.ts`), the owner-only reads and writes
+(`projects.ts`), limits and the browser's calls. The routes are `app/api/projects/`, a saved project
+opens at `workspace/saved/[id]`, and the lab's button is `components/workspace/save-project.tsx`.
+`lib/workspace/load-parts.ts` gives both lab pages their localised parts.
 
 `lib/landing` holds what Home's animation is computed from: easing helpers (`motion.ts`) and the jumper
 wire's geometry (`wire.ts`). No React and no DOM, like `lib/sim`.

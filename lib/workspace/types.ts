@@ -40,4 +40,6 @@ export type WorkspaceProject = {
   netlist: Netlist;
   /** The first-circuit bench (lib/bench): no Uno, no code, and the circuit works by itself. */
   bench?: boolean;
+  /** A project saved with the account (lib/saved): its id, and the lab it was started in. */
+  saved?: { id: string; base: string };
 };
