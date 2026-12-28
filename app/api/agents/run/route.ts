@@ -2,6 +2,7 @@ import { demoModeFromEnv } from "@/lib/agents/tutor";
 import { runStage } from "@/lib/agents/orchestrator";
 import { AgentEventSchema, RunRequestSchema, type AgentEvent } from "@/lib/agents/run-schema";
 import { readJson } from "@/lib/http/read-limited";
+import { allowAi, allowWork } from "@/lib/http/request-limits";
 
 /** A live stage is a few model turns; tests take a few seconds of simulation. */
 export const maxDuration = 120;
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const demoMode = demoModeFromEnv();
+  const allowed = demoMode ? allowWork(request) : allowAi(request);
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const emit = (event: AgentEvent) => {
@@ -42,9 +46,15 @@ export async function POST(request: Request) {
         controller.enqueue(sse(checked.data));
       };
       try {
+        if (!allowed) {
+          // Sent as an event, so the lab says "busy, try again" instead of "invalid".
+          emit({ type: "error", reason: "busy" });
+          emit({ type: "done", next: null, attempt: parsed.data.attempt });
+          return;
+        }
         await runStage(
           parsed.data,
-          { demoMode: demoModeFromEnv(), pauseMs: DEMO_PAUSE_MS, signal: request.signal },
+          { demoMode, pauseMs: DEMO_PAUSE_MS, signal: request.signal },
           emit,
         );
       } catch (error) {

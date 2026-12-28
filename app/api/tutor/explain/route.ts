@@ -2,6 +2,7 @@ import { askExplanation } from "@/lib/agents/claude";
 import { MAX_EXPLAIN_BYTES, ExplainRequestSchema, type ExplainResponse } from "@/lib/agents/schema";
 import { demoModeFromEnv, explainCode } from "@/lib/agents/tutor";
 import { readJson } from "@/lib/http/read-limited";
+import { allowAi } from "@/lib/http/request-limits";
 
 const json = (body: ExplainResponse, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -14,6 +15,7 @@ const MAX_BODY_BYTES = MAX_EXPLAIN_BYTES * 2 + 1024;
  * A recorded explanation for unchanged starter code; otherwise the tutor model (not in demo mode).
  */
 export async function POST(request: Request) {
+  if (!allowAi(request)) return json({ ok: false, reason: "busy" }, 429);
   const read = await readJson(request, MAX_BODY_BYTES);
   if (!read.ok) return json({ ok: false, reason: "invalid" }, read.reason === "tooBig" ? 413 : 400);
 

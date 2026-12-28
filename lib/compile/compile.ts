@@ -44,7 +44,8 @@ export async function compileSketch(
         line: p.line,
         column: null,
         severity: "error",
-        message: "Include libraries by name only, like #include <Servo.h>.",
+        message:
+          "This line could read files on our server, so it is not allowed. Include libraries by name, like #include <Servo.h>.",
       })),
     );
   }

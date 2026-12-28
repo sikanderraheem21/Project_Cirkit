@@ -78,6 +78,43 @@ describe("#include checks", () => {
     ].join("\n");
     expect(unsafeIncludes(src).map((p) => p.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
+
+  it.each([
+    ['/**/ #include "/etc/passwd"', "after a comment"],
+    ['/*\n*/ #include "/etc/passwd"', "after a comment that began on another line"],
+    ['#/**/include "/etc/passwd"', "a comment inside the directive"],
+    ['#inc\\\nlude "/etc/passwd"', "split over two lines"],
+    ['%:include "/etc/passwd"', "the other spelling of #"],
+    ['#import "/etc/passwd"', "#import"],
+    ['#include_next "/etc/passwd"', "#include_next"],
+    ['#line 1 "/etc/passwd"', "#line, which quotes the file in errors"],
+    ['# 1 "/etc/passwd"', "a line marker"],
+    ['asm(".incbin \\"/etc/passwd\\"");', "inline assembly"],
+    ["#define A(x, y) x##y", "building a word from pieces"],
+    ['__attribute__((section("x"))) int a;', "a section name, which is copied into the assembly"],
+  ])("refuses %j (%s)", (src) => {
+    expect(unsafeIncludes(src)).not.toEqual([]);
+  });
+
+  it("allows ordinary directives, banners and long macros", () => {
+    const src = [
+      "//######## Pins ########",
+      "/* ## Setup ## */",
+      "#define LED 8",
+      "#define BLINK() \\",
+      "  digitalWrite(LED, HIGH)",
+      "#ifdef DEBUG",
+      "#endif",
+      "int colour = 0; // #1 choice",
+      'Serial.println("#include me");',
+    ].join("\n");
+    expect(unsafeIncludes(src)).toEqual([]);
+  });
+
+  it("allows every sketch we ship", () => {
+    for (const p of STARTER_PROJECTS) expect(unsafeIncludes(p.referenceCode ?? "")).toEqual([]);
+    for (const s of ARENA_SKETCHES) expect(unsafeIncludes(s.code)).toEqual([]);
+  });
 });
 
 describe("compiler diagnostics", () => {

@@ -6,6 +6,8 @@ import { readJson } from "@/lib/http/read-limited";
 
 /** 10 tries per name and address every 15 minutes. */
 const limiter = createLimiter(10, 15 * 60 * 1000);
+/** And 100 per address over all names, so one password cannot be tried on many accounts. */
+const addressLimiter = createLimiter(100, 15 * 60 * 1000);
 
 /** POST { login (username or email), password }. */
 export async function POST(request: Request) {
@@ -18,7 +20,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return reply({ ok: false, reason: "invalid" }, 400);
   const { login, password } = parsed.data;
 
-  if (!limiter.hit(`${clientIp(request)}|${login}`)) {
+  const ip = clientIp(request);
+  if (!addressLimiter.hit(ip) || !limiter.hit(`${ip}|${login}`)) {
     return reply({ ok: false, reason: "tooMany" }, 429);
   }
   const user = await signIn(login, password);

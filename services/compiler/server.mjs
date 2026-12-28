@@ -44,22 +44,45 @@ function normaliseSource(source) {
 }
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 
-/** Same rules as lib/compile/includes.ts (kept here too: never trust the caller). */
+/** Same rules as lib/compile/includes.ts, which explains them (kept here too: never trust the caller). */
+const DIRECTIVES = new Set(
+  "define undef if ifdef ifndef else elif endif error warning pragma include".split(" "),
+);
+const DIRECTIVE_RE = /^(?:[^\n]*\*\/)?\s*(?:#|%:)\s*([^\n]*)$/;
+const FORBIDDEN_RE =
+  /\b(?:asm|__asm|__asm__|__attribute|__attribute__|gnu|__gnu__|__has_include|__has_include_next)\b/;
+/** "##" matters only in a macro; the "*" + "/" case is a macro continued after a comment. */
+const MACRO_RE = /\bdefine\b|\*\//;
+
+function unsafeHeader(rest) {
+  const m = /^\s*(?:<([^<>"]*)>|"([^"]*)")/.exec(rest);
+  const h = (m?.[1] ?? m?.[2] ?? "").trim();
+  return (
+    h === "" ||
+    h.startsWith("/") ||
+    h.startsWith("~") ||
+    h.includes("\\") ||
+    h.includes(":") ||
+    h.split("/").includes("..")
+  );
+}
+
 function hasUnsafeInclude(source) {
-  if (/^[ \t]*#[ \t]*include[ \t]+[A-Za-z_]/m.test(source)) return true;
-  for (const m of source.matchAll(/^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]*)[>"]/gm)) {
-    const h = (m[1] ?? "").trim();
-    if (
-      h === "" ||
-      h.startsWith("/") ||
-      h.startsWith("~") ||
-      h.includes("\\") ||
-      h.includes(":") ||
-      h.split("/").includes("..")
-    )
-      return true;
-  }
-  return false;
+  // A backslash at the end of a line joins the next line on, as the compiler does.
+  const lines = source
+    .replace(/\r\n?/g, "\n")
+    .replace(/\\[^\S\n]*\n/g, "")
+    .split("\n");
+  return lines.some((line) => {
+    if (line.includes("\0") || FORBIDDEN_RE.test(line)) return true;
+    const macro = line.search(MACRO_RE);
+    if (macro >= 0 && /##|%:%:/.test(line.slice(macro))) return true;
+    const directive = DIRECTIVE_RE.exec(line)?.[1];
+    if (!directive) return false;
+    const name = /^[A-Za-z_]+/.exec(directive)?.[0] ?? "";
+    if (!DIRECTIVES.has(name)) return true;
+    return name === "include" && unsafeHeader(directive.slice(name.length));
+  });
 }
 
 // ---- cache (in memory, least recently used) -------------------------------------------
@@ -221,7 +244,7 @@ const server = createServer(async (req, res) => {
     const source = body?.source;
     if (typeof source !== "string" || source.length === 0) return invalid(res, "No code sent.");
     if (Buffer.byteLength(source) > MAX_SOURCE_BYTES) return invalid(res, "Code is too long.");
-    if (hasUnsafeInclude(source)) return invalid(res, "Include libraries by name only.");
+    if (hasUnsafeInclude(source)) return invalid(res, "This code could read files on the server.");
 
     const normalised = normaliseSource(source);
     const key = sha256(normalised);

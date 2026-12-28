@@ -2,6 +2,7 @@ import { createAccount } from "@/lib/auth/accounts";
 import { fieldErrors, MAX_AUTH_BODY, reply, sameOrigin, signedIn } from "@/lib/auth/http";
 import { SignUpSchema } from "@/lib/auth/schema";
 import { readJson } from "@/lib/http/read-limited";
+import { allowSignUp } from "@/lib/http/request-limits";
 
 /** POST { role: "student", username, password, locale } | { role: "volunteer", name, email, password, locale }. */
 export async function POST(request: Request) {
@@ -14,6 +15,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return reply({ ok: false, reason: "invalid", fields: fieldErrors(parsed.error) }, 400);
   }
+  if (!allowSignUp(request)) return reply({ ok: false, reason: "tooMany" }, 429);
   const created = await createAccount(parsed.data);
   if (!created.ok) {
     const field = parsed.data.role === "student" ? "username" : "email";

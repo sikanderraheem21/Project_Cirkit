@@ -395,6 +395,12 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
 - 2026-12-26 · The Hot Day Fan is a seventh starter project and Home's fourth example idea (asked for by a
   human): an LM35 on A0 turns the fan module on above about 30 °C. The scenario judge reads a fan on its
   first input (INA). In 3D the fan stands upright so the propeller shows; the real module's motor lies flat.
+- 2026-12-28 · Limits for the public launch (approved by a human): the routes open to everyone are limited
+  per address in `lib/http/request-limits.ts` (AI: 60 per 10 minutes, and 300 an hour in total), in memory
+  per server instance, so a spend limit in the Claude Console is still needed. Code sent to the compiler
+  may not use inline assembly, attributes, `##` macros or directives that read files
+  (`lib/compile/includes.ts`, mirrored in `services/compiler/server.mjs`: change both, and redeploy the
+  compiler). A plan's test simulates 10 seconds at most. Security headers are in `next.config.ts`.
 
 ## Who is on what
 

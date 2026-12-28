@@ -7,7 +7,8 @@ import { LevelSchema } from "@/lib/parts/schema";
 export const TestScenarioSchema = z.object({
   name: z.string().min(1),
   inputs: z.record(z.string().regex(/^A[0-5]$/), z.number().int().min(0).max(1023)),
-  runMs: z.number().int().positive(),
+  /** Capped: the server simulates this long, and a request can carry its own tests. */
+  runMs: z.number().int().positive().max(10_000),
   expect: z.record(
     z.string().regex(/^(D([0-9]|1[0-3])|A[0-5])$/),
     z.enum(["HIGH", "LOW", "tone", "silent"]),
