@@ -48,6 +48,7 @@ import type { AskReason } from "@/lib/mentor/limits";
 import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circuit";
 import { cheer } from "@/lib/workspace/cheer";
+import { codeKey, storageKey } from "@/lib/workspace/device";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useVoice } from "@/lib/voice/store";
 import { quietly, useWorkspace, type SimProblem } from "@/lib/workspace/store";
@@ -168,7 +169,6 @@ const INTROS: Record<string, "plant" | "sumo" | "drone" | undefined> = {
   "sumo-robot": "sumo",
   drone: "drone",
 };
-const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
 /** The buddy has already built the first circuit on this device (lib/bench/build.ts). */
 function builtBefore(): boolean {
   try {
@@ -177,7 +177,6 @@ function builtBefore(): boolean {
     return false;
   }
 }
-const codeKey = (slug: string) => `cirkit:code:${slug}`;
 /** Same limit as the compiler: anything bigger saved on the device is ignored. */
 const MAX_SAVED_CODE = 64 * 1024;
 
