@@ -386,7 +386,9 @@
       "closeSwitch": "Close the switch",
       "openSwitch": "Open the switch",
       "newBulb": "Put in a new bulb",
-      "newFuse": "Put in a new fuse"
+      "newFuse": "Put in a new fuse",
+      "ohms": "Resistor value",
+      "ohmsWhy": "A bigger number holds the current back more."
     },
     "connect": {
       "title": "Connect two pins",
@@ -412,7 +414,8 @@
       "editorLabel": "Arduino code",
       "runHint": "Press Ctrl + Enter (⌘ + Enter on a Mac) to run your code.",
       "reset": "Back to the project code",
-      "resetConfirm": "Replace your code with the project's tested code?"
+      "resetConfirm": "Replace your code with the project's tested code?",
+      "download": "Download code"
     },
     "explain": {
       "button": "Explain this code",

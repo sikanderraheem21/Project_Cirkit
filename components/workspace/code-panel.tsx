@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap, RotateCcw } from "lucide-react";
+import { Download, GraduationCap, RotateCcw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -24,6 +24,20 @@ const CodeEditor = dynamic(
 function LoadingCode() {
   const code = useWorkspace((s) => s.code);
   return <CodeView code={code} />;
+}
+
+/**
+ * Saves the code as an Arduino sketch file, to open in the Arduino program and send to a real
+ * board. Made on the device: nothing is uploaded. The name keeps to letters, digits and
+ * underscores.
+ */
+function downloadSketch(code: string, slug: string) {
+  const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${slug.replace(/[^a-z0-9]+/gi, "_") || "sketch"}.ino`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export function CodePanel({
@@ -84,6 +98,16 @@ export function CodePanel({
                 ? tx("buttonLine", { line: selection.from })
                 : tx("buttonLines", { from: selection.from, to: selection.to })
               : tx("button")}
+          </button>
+          <button
+            type="button"
+            data-testid="download-code"
+            onClick={() => downloadSketch(code, projectSlug)}
+            disabled={!code.trim()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text disabled:opacity-50"
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {t("download")}
           </button>
           {code !== projectCode && projectCode && (
             <button

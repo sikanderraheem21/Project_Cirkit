@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { BOARD_ID } from "@/lib/canvas/layout";
 import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { WireColor } from "@/lib/netlist/schema";
+import { ohmsLabel, RESISTOR_VALUES } from "@/lib/workspace/ohms";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { useGlow } from "./use-glow";
@@ -110,6 +111,31 @@ export function SelectionBar({
             )}
             {t(closed ? "selection.openSwitch" : "selection.closeSwitch")}
           </button>
+        )}
+        {c.part === "resistor" && (
+          // The value matters: too small a resistor and the safety check warns about the LED.
+          <fieldset className="flex flex-wrap items-center gap-1" title={t("selection.ohmsWhy")}>
+            <legend className="sr-only">
+              {t("selection.ohms")}. {t("selection.ohmsWhy")}
+            </legend>
+            {RESISTOR_VALUES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                data-testid={`ohms-${value}`}
+                aria-pressed={Number(c.props.ohms ?? 220) === value}
+                onClick={() => setPartProp(c.id, "ohms", value)}
+                dir="ltr"
+                className={`min-h-11 rounded-input border px-2 text-sm whitespace-nowrap ${
+                  Number(c.props.ohms ?? 220) === value
+                    ? "border-lime bg-lime font-semibold text-ink"
+                    : "border-ws-line bg-ws-panel-2 text-ws-text hover:bg-ws-line"
+                }`}
+              >
+                {ohmsLabel(value)}
+              </button>
+            ))}
+          </fieldset>
         )}
         {blown && (model === "bulb" || model === "fuse") && (
           <button

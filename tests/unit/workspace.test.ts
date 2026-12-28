@@ -450,3 +450,26 @@ describe("where a wire can go", () => {
     expect(chosen.active).toBe(false);
   });
 });
+
+describe("a resistor's value", () => {
+  it("is printed the way it is on a diagram", async () => {
+    const { ohmsLabel, RESISTOR_VALUES } = await import("@/lib/workspace/ohms");
+    expect(RESISTOR_VALUES.map(ohmsLabel)).toEqual([
+      "47 Ω",
+      "100 Ω",
+      "220 Ω",
+      "330 Ω",
+      "1 kΩ",
+      "10 kΩ",
+    ]);
+    expect(ohmsLabel("abc")).toBeNull();
+    expect(ohmsLabel(0)).toBeNull();
+  });
+
+  it("offers what the parts library offers", async () => {
+    const { RESISTOR_VALUES } = await import("@/lib/workspace/ohms");
+    const { getPart } = await import("@/lib/parts");
+    const tryIt = getPart("resistor")?.tryIt;
+    expect(tryIt?.kind === "ohms" && tryIt.values).toEqual([...RESISTOR_VALUES]);
+  });
+});

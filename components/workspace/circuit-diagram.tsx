@@ -8,6 +8,7 @@ import { buildBenchDiagram } from "@/lib/schematic/bench";
 import { buildDiagram, type Diagram, type Dir, type Pt } from "@/lib/schematic/layout";
 import { SYMBOL_W, type BlockIcon, type SymbolKind } from "@/lib/schematic/symbols";
 import type { OutputState } from "@/lib/workspace/circuit";
+import { ohmsLabel } from "@/lib/workspace/ohms";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { IconButton } from "./circuit-canvas";
@@ -15,15 +16,6 @@ import { IconButton } from "./circuit-canvas";
 const ZOOMS = [1, 1.5, 2, 3];
 const LINE = "stroke-ws-text";
 const path = (points: Pt[]) => points.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
-
-/** "220 Ω", "10 kΩ": a resistor's value as it is printed beside the symbol. */
-function ohms(value: number | string | undefined): string | null {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)} MΩ`;
-  if (n >= 1000) return `${+(n / 1000).toFixed(1)} kΩ`;
-  return `${n} Ω`;
-}
 
 /**
  * The circuit as a circuit diagram with IEC symbols, laid out tidily from the same netlist as 2D
@@ -221,7 +213,7 @@ export function CircuitDiagram({
           {diagram.symbols.map((s) => {
             const selected = selectedId === s.id;
             const out = outputs[s.id];
-            const value = s.kind === "resistor" ? ohms(byId.get(s.id)?.props.ohms) : null;
+            const value = s.kind === "resistor" ? ohmsLabel(byId.get(s.id)?.props.ohms) : null;
             const name = parts.get(s.part)?.name ?? s.part;
             const lit = out?.kind === "led" ? out.brightness : 0;
             const sounding = out?.kind === "buzzer" && out.hz > 0;
