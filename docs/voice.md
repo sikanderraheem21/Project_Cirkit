@@ -22,6 +22,11 @@ the voice goes.
   first free Uno pin of its kind (D2 upward, the ~ pins for a servo, A0 upward, A4 and A5 for SDA
   and SCL). It does not add a resistor for an LED (the safety check says so) and it leaves a
   resistor's own legs to the student. "To" heard as "two", "too" or "2" is understood.
+- **One request at a time** (asked for by a human, 2026-12-29): while the AI is working on what
+  was asked (a plan, a build, a fix, a question about the circuit), the microphone rests and the
+  bar says "Working on it…". It listens again when the AI has finished. A question the lab's own
+  words cannot answer ("why is my LED off?") now goes to the AI with the circuit that is there
+  (the `improve` stage), except on the first-circuit bench. Not tried with a real microphone.
 - **On the first-circuit bench** (`/workspace/first-circuit`, no Uno; asked for by a human,
   2026-12-29) the helper also closes and opens the switch ("close the switch", "turn it off",
   "سوئچ بند کرو"), says why the circuit does what it does ("why is it dark?", "what happened?")

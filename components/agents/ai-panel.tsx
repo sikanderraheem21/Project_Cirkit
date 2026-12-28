@@ -154,6 +154,16 @@ export function AiPanel({
     },
     [canBuildHere, onStartHere, router, locale],
   );
+  /** A question or a change for the circuit that is here, typed or spoken. False: not now. */
+  const askAi = useCallback(
+    (text: string) => {
+      if (useAgentRun.getState().running) return false;
+      onStop();
+      useAgentRun.getState().improve(text, locale, slug, title);
+      return true;
+    },
+    [onStop, locale, slug, title],
+  );
   // Second in both layouts below, so it keeps its state when a run starts.
   const voice = (
     <VoiceControl
@@ -166,6 +176,7 @@ export function AiPanel({
       onRun={onRun}
       onStop={onStop}
       onIdea={startIdea}
+      onAsk={canImprove ? askAi : undefined}
       onShowCircuit={onShowCircuit}
     />
   );
@@ -272,12 +283,7 @@ export function AiPanel({
       label={t("askLabel")}
       placeholder={t("askPlaceholder")}
       submitLabel={t("ask")}
-      onSubmit={(text) => {
-        if (useAgentRun.getState().running) return false;
-        onStop();
-        useAgentRun.getState().improve(text, locale, slug, title);
-        return true;
-      }}
+      onSubmit={askAi}
     />
   );
 

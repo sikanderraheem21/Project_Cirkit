@@ -1256,7 +1256,7 @@
     "stopped": "Stopped.",
     "undone": "Undone.",
     "nothingToUndo": "There is nothing to undo.",
-    "busy": "One moment, I am still building.",
+    "busy": "One moment, I am still working on the last thing you asked.",
     "ideaHeard": "Good idea. Let me make a plan.",
     "notUnderstood": "I did not get that. Try “add a buzzer” or “connect pin 13 to the LED”.",
     "sayYes": "Say yes, or tap your choice.",
@@ -1292,7 +1292,9 @@
     },
     "switchClosed": "Switch closed.",
     "switchOpened": "Switch open.",
-    "helpBench": "Say: add a cell. Connect the cell to the bulb. Close the switch. What is a fuse? Why is it dark? I will tell you what the circuit is doing, and why."
+    "helpBench": "Say: add a cell. Connect the cell to the bulb. Close the switch. What is a fuse? Why is it dark? I will tell you what the circuit is doing, and why.",
+    "thinking": "Let me look at your circuit. One moment.",
+    "working": "Working on it… I will listen again when I am done."
   },
   "ideaPlan": {
     "metaTitle": "Your plan",

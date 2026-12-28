@@ -86,6 +86,7 @@ export function VoiceControl({
   onRun,
   onStop,
   onIdea,
+  onAsk,
   onShowCircuit,
 }: {
   /** Where the bar is shown: an element at the bottom of the lab, outside the AI tab. */
@@ -103,6 +104,11 @@ export function VoiceControl({
   onStop: () => void;
   /** A sentence that is not a command. Answers false when no new idea can start now. */
   onIdea: (idea: string) => boolean;
+  /**
+   * A question the lab's own words cannot answer: it goes to the AI with the circuit that is
+   * here. Answers false when the AI cannot take it now. Not given where the AI cannot help.
+   */
+  onAsk?: (question: string) => boolean;
   /** Brings the circuit into view (a phone shows one tab at a time), so a glow can be seen. */
   onShowCircuit?: () => void;
 }) {
@@ -338,12 +344,14 @@ export function VoiceControl({
         case "hello":
           return answer(t("hello"));
         case "question":
-          return answer(t("cannotAnswer"));
+          // The AI reads the circuit and answers. One question at a time.
+          if (building) return answer(t("busy"));
+          return answer(onAsk?.(text.slice(0, 300)) ? t("thinking") : t("cannotAnswer"));
         case "unclear":
           return answer(t(`unclear.${command.why}`));
       }
     },
-    [parts, typeOf, about, coach, onRun, onStop, onIdea, onShowCircuit, answer, t],
+    [parts, typeOf, about, coach, onRun, onStop, onIdea, onAsk, onShowCircuit, answer, t],
   );
 
   /** Stops the microphone without closing the bar. */
@@ -389,7 +397,9 @@ export function VoiceControl({
 
   const begin = () => {
     // Not while the helper talks: it would hear itself. It listens again when the voice ends.
+    // Nor while the AI is working on the last thing asked: one request at a time.
     if (!wanted.current || stopListening.current || isTalking()) return;
+    if (useAgentRun.getState().running !== null) return;
     lastHeard.current = "";
     cut.current = false;
     setListening(true);
@@ -471,6 +481,17 @@ export function VoiceControl({
     [],
   );
 
+  // While the AI works on what was asked, the microphone rests and the bar says so: a second
+  // request would only pile up behind the first. It listens again when the AI has finished.
+  const working = useAgentRun((s) => s.running !== null);
+  useEffect(() => {
+    if (!working) return latest.current.later();
+    if (stopListening.current) {
+      cut.current = true;
+      stopListening.current();
+    }
+  }, [working]);
+
   // The helper's voice is on, so the wave can show when it speaks.
   const talking = useVoice((v) => v.talking);
 
@@ -534,7 +555,13 @@ export function VoiceControl({
       <div className="flex items-center gap-2 rounded-full border border-lime bg-ws-panel-2 p-1.5 shadow-[0_0_28px_-6px_var(--color-lime)]">
         <Wave
           mode={
-            hearing ? "hearing" : listening ? "waiting" : talking && !muted ? "talking" : "still"
+            hearing
+              ? "hearing"
+              : listening
+                ? "waiting"
+                : (talking || working) && !muted
+                  ? "talking"
+                  : "still"
           }
         />
         <div className="min-w-0 flex-1">
@@ -555,7 +582,7 @@ export function VoiceControl({
             <p className="truncate text-xs text-ws-muted">{t("try")}</p>
           )}
           <p className="line-clamp-2 text-sm text-ws-text" aria-live="polite" dir="auto">
-            {heard || reply || (muted ? t("mutedHint") : t("listening"))}
+            {heard || (working ? t("working") : reply) || (muted ? t("mutedHint") : t("listening"))}
           </p>
         </div>
         {/* Mute, not close: the microphone rests, and nothing said so far is lost. */}
@@ -583,6 +610,7 @@ export function VoiceControl({
           aria-label={t("stop")}
           data-testid="voice-mic"
           data-listening={listening}
+          data-working={working}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-led-on text-ink"
         >
           <X className="size-5" aria-hidden="true" />
