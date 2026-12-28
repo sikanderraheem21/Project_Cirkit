@@ -23,6 +23,7 @@
       "title": "Got an idea, but not sure how to build it?",
       "ideaCta": "Start with your idea",
       "tryCta": "Ready-made projects",
+      "firstCta": "New here? Light your first bulb",
       "tagline1": "Plan it.",
       "tagline2": "Wire it.",
       "tagline3": "Code it.",
@@ -266,10 +267,10 @@
     "steps": {
       "plan": "Plan",
       "learn": "Learn",
-      "make": "Wire · Code · Simulate",
+      "make": "Wire · Code · Test",
       "build": "Build for real"
     },
-    "run": "Run simulation",
+    "run": "Run it",
     "runRing": "Into the ring",
     "runFlight": "Take off",
     "stop": "Stop",
@@ -291,19 +292,19 @@
       "board": "Arduino Uno (always on the board)",
       "add": "Add a part",
       "closeAdd": "Close the parts list",
-      "addHint": "Only verified, low-voltage parts. Tap one to put it on the board.",
+      "addHint": "These parts are checked and safe. Tap one, or drag it onto the board.",
       "empty": "No parts yet. Add one to start."
     },
     "checks": {
-      "title": "Circuit check",
+      "title": "Is it wired right?",
       "ready": "All good",
       "toFix": "{count} to fix",
-      "allGood": "Every part has power, ground and a signal wire.",
-      "short": "5V is wired straight to GND. This is a short circuit: it can damage the board. Remove that wire.",
-      "notPowered": "{part} has no power. Wire its power pin to 5V, or it cannot work.",
-      "notGrounded": "{part} is not connected to GND. Current needs a way back, or it cannot work.",
-      "loosePin": "{part} pin {pin} is not connected to the Uno, so the code cannot use it.",
-      "pinConflict": "{part} pin {pin} reaches two Uno pins. Keep one wire, so the signal goes to one place."
+      "allGood": "Every part has power, a way back to GND, and a wire to the board.",
+      "short": "5V is joined straight to GND. This is a short circuit: it can damage the board. Take that wire away.",
+      "notPowered": "{part} has no power. Join its power pin to 5V, or it cannot work.",
+      "notGrounded": "{part} has no way back. Join its GND pin to GND: current must return to the board, or nothing works.",
+      "loosePin": "{part} pin {pin} is not joined to the board, so your code cannot talk to it.",
+      "pinConflict": "{part} pin {pin} is joined to two board pins. Keep one wire, so the message goes to one place."
     },
     "safety": {
       "review": {
@@ -1369,7 +1370,7 @@
       "hello": "Hi! I am your buddy. This is the lab. Let me show you around. It takes one minute.",
       "bench": "This is your circuit. The big board is the Arduino Uno: a tiny computer that does what your code says.",
       "parts": "Here are the parts in your circuit. Tap one to find it. You can add more too.",
-      "run": "Press this to switch your circuit on. It runs on the screen, so it is safe to try anything.",
+      "run": "Press Run it to switch your circuit on. It runs on the screen, so it is safe to try anything.",
       "side": "Here is the code that tells the board what to do, and the AI helper. Ask it anything, or build with it.",
       "views": "See your circuit three ways: flat, in 3D, or as a diagram like the ones in your science book.",
       "voice": "Tap the microphone and talk to me. Say: add an LED.",
@@ -1382,6 +1383,8 @@
     "saved": "Saved!",
     "notYet": "Make your circuit work first. Then you can save a picture of it.",
     "need": "What you need",
-    "footer": "Made in the Cirkit lab"
+    "footer": "Made in the Cirkit lab",
+    "steps": "How to wire it",
+    "join": "{n}. Join {a} to {b}"
   }
 }

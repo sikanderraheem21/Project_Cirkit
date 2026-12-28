@@ -1,9 +1,11 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 import { ButtonArrow, buttonClasses } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { BENCH_SLUG } from "@/lib/bench/parts";
 import { segment } from "@/lib/landing/motion";
 import { DISPLAY } from "./display";
 import { captionWindows, HeroScene, taglineStarts, taglinesLeave } from "./hero-scene";
@@ -78,6 +80,11 @@ export function Hero() {
               </span>
             </h1>
             <div inert={intro < 0.05} className="mt-2 flex flex-wrap justify-center gap-3">
+              {/* The way in for the youngest: a cell, a switch and a bulb, no board and no code. */}
+              <Link href={`/workspace/${BENCH_SLUG}`} className={buttonClasses("primary")}>
+                <Lightbulb aria-hidden="true" className="size-4 text-lime" strokeWidth={2.5} />
+                {t("firstCta")}
+              </Link>
               <a
                 href="#start"
                 className={buttonClasses("primary")}

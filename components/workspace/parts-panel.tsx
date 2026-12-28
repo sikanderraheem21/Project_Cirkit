@@ -2,8 +2,9 @@
 
 import { AlertTriangle, CheckCircle2, OctagonAlert, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { benchSpot } from "@/lib/bench/parts";
+import { layoutFor } from "@/lib/canvas/layout";
 import type { SafetyResult } from "@/lib/safety/checker";
 import type { CheckItem } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
@@ -41,6 +42,54 @@ export function PartsPanel({
   const boardless = useWorkspace((s) => s.boardless);
   const { select, addPart } = useWorkspace.getState();
   const [adding, setAdding] = useState(false);
+
+  /** Puts a part on the bench: where it was dropped, or in the next free-ish spot. */
+  const place = (p: WorkspacePart, at?: { x: number; y: number }) => {
+    const count = useWorkspace.getState().netlist.components.length;
+    addPart(p.slug, at ?? (boardless ? benchSpot(count) : dropPoint(count)), p.defaultProps);
+    setAdding(false);
+  };
+  // A part can also be dragged from the list onto the 2D bench (wide screens, where both show).
+  // MDN (read 2026-12-29): setPointerCapture makes the button "the capture target of future
+  // pointer events" until pointerup; elementFromPoint takes viewport coordinates and skips
+  // elements with `pointer-events: none`, so the picture that follows the pointer is not found.
+  const carried = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const dropped = useRef(false);
+  const [ghost, setGhost] = useState<{ image: string; x: number; y: number } | null>(null);
+  const onPick = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || !document.querySelector("svg[data-circuit-canvas]")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    carried.current = { x: e.clientX, y: e.clientY, moved: false };
+    dropped.current = false;
+  };
+  const onCarry = (e: PointerEvent<HTMLButtonElement>) => {
+    const from = carried.current;
+    if (!from) return;
+    if (!from.moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8) return;
+    from.moved = true;
+    const image = e.currentTarget.querySelector("img")?.getAttribute("src");
+    if (image) setGhost({ image, x: e.clientX, y: e.clientY });
+  };
+  const onDrop = (e: PointerEvent<HTMLButtonElement>, p: WorkspacePart) => {
+    const from = carried.current;
+    carried.current = null;
+    setGhost(null);
+    if (!from?.moved) return;
+    // The click that follows this pointerup must not add the part a second time.
+    dropped.current = true;
+    const svg = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<SVGSVGElement>("svg[data-circuit-canvas]");
+    const ctm = svg?.getScreenCTM();
+    // Let go anywhere else: nothing is added, as if the drag were called off.
+    if (!ctm) return;
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const size = layoutFor(p.slug);
+    place(p, {
+      x: Math.round((at.x - (size?.w ?? 0) / 2) / 5) * 5,
+      y: Math.round((at.y - (size?.h ?? 0) / 2) / 5) * 5,
+    });
+  };
   // The checks stay put away until asked for, except when something is not safe to build:
   // that comes to the student by itself (until they close it).
   const [wantChecks, setWantChecks] = useState<boolean | null>(null);
@@ -161,16 +210,22 @@ export function PartsPanel({
               <li key={p.slug}>
                 <button
                   type="button"
-                  onClick={() => {
-                    const count = netlist.components.length;
-                    addPart(
-                      p.slug,
-                      boardless ? benchSpot(count) : dropPoint(count),
-                      p.defaultProps,
-                    );
-                    setAdding(false);
+                  onPointerDown={onPick}
+                  onPointerMove={onCarry}
+                  onPointerUp={(e) => onDrop(e, p)}
+                  onPointerCancel={() => {
+                    carried.current = null;
+                    setGhost(null);
                   }}
-                  className="flex min-h-11 w-full flex-col items-center gap-1 rounded-input border border-ws-line bg-ws-panel-2 p-2 text-center text-xs text-ws-text hover:border-ws-muted"
+                  onClick={() => {
+                    // A drag has already put the part down.
+                    if (dropped.current) {
+                      dropped.current = false;
+                      return;
+                    }
+                    place(p);
+                  }}
+                  className="flex min-h-11 w-full flex-col items-center gap-1 rounded-input border border-ws-line bg-ws-panel-2 p-2 text-center text-xs text-ws-text hover:border-ws-muted lg:touch-none"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, works offline */}
                   <img src={p.image} alt="" className="h-10 w-full object-contain" />
@@ -180,6 +235,20 @@ export function PartsPanel({
             ))}
           </ul>
         </div>
+      )}
+
+      {/* The part being dragged follows the pointer. It catches no taps, so the bench under it
+          can be found when it is let go. */}
+      {ghost && (
+        // eslint-disable-next-line @next/next/no-img-element -- static SVG, works offline
+        <img
+          src={ghost.image}
+          alt=""
+          aria-hidden="true"
+          data-testid="part-ghost"
+          style={{ left: ghost.x, top: ghost.y }}
+          className="pointer-events-none fixed z-50 h-16 w-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-80"
+        />
       )}
 
       {!boardless && (

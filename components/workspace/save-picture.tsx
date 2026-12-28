@@ -2,12 +2,26 @@
 
 import { Check, ImageDown, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { BOARD_ID } from "@/lib/canvas/layout";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { savePicture, type PictureText } from "@/lib/workspace/picture";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { CircuitDiagram } from "./circuit-diagram";
+
+/**
+ * The picture is for paper: dark lines on white. The diagram is drawn with the lab's dark-screen
+ * tokens, so for the picture those tokens are given the light page's colours.
+ */
+const ON_PAPER = {
+  "--color-ws-bg": "white",
+  "--color-ws-panel": "white",
+  "--color-ws-panel-2": "var(--color-paper)",
+  "--color-ws-line": "var(--color-line)",
+  "--color-ws-text": "var(--color-ink)",
+  "--color-ws-muted": "var(--color-muted)",
+} as CSSProperties;
 
 /** A design token's colour as the page has it now, for a picture that has no stylesheet. */
 const token = (style: CSSStyleDeclaration, name: string, fallback: string) =>
@@ -15,7 +29,7 @@ const token = (style: CSSStyleDeclaration, name: string, fallback: string) =>
 
 /**
  * "Save a picture": once the circuit is complete, the student keeps it as an image (the circuit
- * diagram, the project's name and the parts it needs). It wakes up only when `complete`, so the
+ * diagram, the project's name, the parts it needs and how to wire them). It wakes up only when `complete`, so the
  * picture is always of a circuit that works. Made on the device: nothing is uploaded.
  */
 export function SavePicture({
@@ -42,10 +56,28 @@ export function SavePicture({
     const counts = new Map<string, number>();
     if (!boardless) counts.set("arduino-uno", 1);
     for (const c of netlist.components) counts.set(c.part, (counts.get(c.part) ?? 0) + 1);
+    const nameOf = (part: string) => parts.get(part)?.name ?? part;
+    /** "AA cell (+)", or "AA cell 2 (+)" when there are several: one end of a wire. */
+    const end = (id: string, pin: string) => {
+      if (id === BOARD_ID) return `${nameOf("arduino-uno")} (${pin})`;
+      const c = netlist.components.find((k) => k.id === id);
+      if (!c) return `${id} (${pin})`;
+      const alike = netlist.components.filter((k) => k.part === c.part);
+      const which = alike.length > 1 ? ` ${alike.indexOf(c) + 1}` : "";
+      const label = parts.get(c.part)?.pins.find((k) => k.id === pin)?.label ?? pin;
+      return `${nameOf(c.part)}${which} (${label})`;
+    };
     return {
       title,
-      heading: t("need"),
-      lines: [...counts].map(([part, n]) => `${n} × ${parts.get(part)?.name ?? part}`),
+      sections: [
+        { heading: t("need"), lines: [...counts].map(([part, n]) => `${n} × ${nameOf(part)}`) },
+        {
+          heading: t("steps"),
+          lines: netlist.wires.map((w, i) =>
+            t("join", { n: i + 1, a: end(w.from.c, w.from.pin), b: end(w.to.c, w.to.pin) }),
+          ),
+        },
+      ],
       footer: t("footer"),
       rtl,
     };
@@ -61,11 +93,12 @@ export function SavePicture({
       if (!svg) return;
       const style = getComputedStyle(svg);
       await savePicture(svg, `cirkit-${slug}`, text, {
-        bg: token(style, "--color-ws-bg", "black"),
-        panel: token(style, "--color-ws-panel", "black"),
-        ink: token(style, "--color-ws-text", "white"),
-        muted: token(style, "--color-ws-muted", "silver"),
-        accent: token(style, "--color-lime", "lime"),
+        bg: "white",
+        panel: token(style, "--color-ws-panel-2", "white"),
+        ink: token(style, "--color-ws-text", "black"),
+        muted: token(style, "--color-ws-muted", "gray"),
+        // Lime is a fill only, never words on white: the headings are ink.
+        accent: token(style, "--color-ws-text", "black"),
       });
     };
     void save().then(
@@ -110,6 +143,7 @@ export function SavePicture({
           ref={shot}
           aria-hidden="true"
           inert
+          style={ON_PAPER}
           className="pointer-events-none fixed -start-[200vw] top-0 flex h-[600px] w-[800px]"
         >
           <CircuitDiagram parts={parts} outputs={outputs} />

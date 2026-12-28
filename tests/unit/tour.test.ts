@@ -44,8 +44,10 @@ describe("the saved picture", () => {
   const colors = { bg: "black", panel: "black", ink: "white", muted: "silver", accent: "lime" };
   const text = {
     title: "Tom & <Jerry>",
-    heading: "What you need",
-    lines: ["1 × AA cell", "1 × Torch bulb"],
+    sections: [
+      { heading: "What you need", lines: ["1 × AA cell", "1 × Torch bulb"] },
+      { heading: "How to wire it", lines: ["1. Join AA cell (+) to Switch (1)"] },
+    ],
     footer: "Made in the Cirkit lab",
     rtl: false,
   };
@@ -55,6 +57,9 @@ describe("the saved picture", () => {
     expect(width).toBe(PICTURE_WIDTH);
     expect(svg).toContain('<svg id="d"/>');
     expect(svg).toContain("1 × Torch bulb");
+    expect(svg).toContain("1. Join AA cell (+) to Switch (1)");
+    // The parts come before the wiring steps.
+    expect(svg.indexOf("What you need")).toBeLessThan(svg.indexOf("How to wire it"));
     expect(svg).toContain(`height="${height}"`);
   });
 
@@ -66,7 +71,13 @@ describe("the saved picture", () => {
 
   it("grows with the parts list, and keeps a very tall drawing on the page", () => {
     const short = pictureSvg("", 2, text, colors).height;
-    const long = pictureSvg("", 2, { ...text, lines: [...text.lines, "1 × Fuse"] }, colors).height;
+    const more = [{ heading: "What you need", lines: ["1 × AA cell", "1 × Fuse", "1 × Switch"] }];
+    const long = pictureSvg(
+      "",
+      2,
+      { ...text, sections: [...text.sections, ...more] },
+      colors,
+    ).height;
     expect(long).toBeGreaterThan(short);
     expect(pictureBox(0.01).h).toBeLessThanOrEqual(900);
     expect(pictureBox(2).h).toBe(pictureBox(2).w / 2);

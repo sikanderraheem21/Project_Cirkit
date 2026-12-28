@@ -29,7 +29,7 @@ import { useArena } from "@/lib/arena/store";
 import type { Machine } from "@/lib/arena/machines";
 import { benchMachine } from "@/lib/arena/wiring";
 import { benchOutputs } from "@/lib/bench/outputs";
-import { solveBench, WORKING_NOTES } from "@/lib/bench/solve";
+import { solveBench, WORKING_NOTES, type BenchNoteKey } from "@/lib/bench/solve";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
@@ -37,10 +37,12 @@ import type { Netlist } from "@/lib/netlist/schema";
 import type { AskReason } from "@/lib/mentor/limits";
 import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circuit";
+import { cheer } from "@/lib/workspace/cheer";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { BenchCoach } from "./bench-coach";
+import { Celebrate } from "./celebrate";
 import { CircuitCanvas } from "./circuit-canvas";
 import { CircuitDiagram } from "./circuit-diagram";
 import { CodePanel } from "./code-panel";
@@ -48,7 +50,7 @@ import { PartsPanel } from "./parts-panel";
 import { SavePicture } from "./save-picture";
 import { SelectionBar } from "./selection-bar";
 import { SerialMonitor } from "./serial-monitor";
-import { useBuzzerSound } from "./use-buzzer";
+import { playSound, unlockAudio, useBuzzerSound } from "./use-buzzer";
 import { useDiagnosticText } from "./use-diagnostic-text";
 import { useSimulation } from "./use-simulation";
 import { WorldInputs } from "./world-inputs";
@@ -274,10 +276,41 @@ export function Workspace({
     const id = setTimeout(() => {
       const w = useWorkspace.getState();
       // Whatever is over its limit now: the bench may have changed in the meantime.
-      for (const part of solveBench(w.netlist).blowing) w.setPartProp(part, "blown", 1);
+      const gone = solveBench(w.netlist).blowing;
+      for (const part of gone) w.setPartProp(part, "blown", 1);
+      if (gone.length > 0 && !muted) playSound("pop");
     }, 650);
     return () => clearTimeout(id);
-  }, [blowing]);
+  }, [blowing, muted]);
+  // The bench's sounds: a switch clicks, and the first time each kind of thing works (a bright
+  // bulb, a motor, a magnet) the lab cheers. Nothing sounds for the circuit the bench opens with.
+  const heard = useRef<{ closed: number; note: BenchNoteKey } | null>(null);
+  const cheered = useRef(new Set<BenchNoteKey>());
+  useEffect(() => {
+    if (!benchState || !ready) return;
+    const closed = Object.values(benchState.parts).filter(
+      (p) => p.kind === "switch" && p.closed,
+    ).length;
+    const before = heard.current;
+    heard.current = { closed, note: benchState.note };
+    if (!before) return;
+    if (closed !== before.closed && !muted) playSound("click");
+    const works = WORKING_NOTES.has(benchState.note);
+    if (works && !WORKING_NOTES.has(before.note) && !cheered.current.has(benchState.note)) {
+      cheered.current.add(benchState.note);
+      cheer();
+    }
+  }, [benchState, ready, muted]);
+  // A turning motor hums, higher the faster it turns.
+  const hum = benchState
+    ? Object.values(benchState.parts).reduce(
+        (hz, p) =>
+          p.kind === "motor" && Math.abs(p.speed) > 0.08
+            ? Math.max(hz, 60 + 80 * Math.abs(p.speed))
+            : hz,
+        0,
+      )
+    : 0;
   const benchLine = benchState ? tBench(`note.${benchState.note}`) : undefined;
   // Complete: on the first-circuit bench something works; in every other lab each part is wired
   // right and the safety check does not block it. Only then can a picture of it be saved.
@@ -296,7 +329,7 @@ export function Workspace({
     (hz, o) => (o.kind === "buzzer" ? Math.max(hz, o.hz) : hz),
     0,
   );
-  useBuzzerSound(loudest, muted);
+  useBuzzerSound(bench ? hum : loudest, muted);
 
   const { run: runPins, stop: stopPins } = useSimulation(code, bindings);
 
@@ -432,6 +465,8 @@ export function Workspace({
     // circuit fills it and everything else floats over its edges as glass. The --hud-* values
     // say how much of each edge the floating parts cover, so the circuit is framed in what is left.
     <div
+      // Browsers allow sound only after a tap: the bench's first tap anywhere wakes it.
+      onPointerDownCapture={bench ? unlockAudio : undefined}
       className={`flex min-h-dvh flex-col bg-ws-bg pb-20 text-ws-text lg:relative lg:block lg:h-dvh lg:overflow-hidden lg:pb-0 lg:[--hud-start:7.5rem] lg:[--hud-top:8.5rem] lg:[--sheet:22.5rem] xl:[--sheet:26.25rem] ${
         sheetOpen ? "lg:[--hud-end:calc(var(--sheet)+1.5rem)]" : "lg:[--hud-end:5.5rem]"
       } ${hasSensors || bench ? "lg:[--hud-bottom:9.75rem]" : "lg:[--hud-bottom:5rem]"}`}
@@ -467,11 +502,12 @@ export function Workspace({
             ))}
           </ol>
         </nav>
-        {/* Nothing to run on the first-circuit bench: the circuit is always live. */}
+        {/* Nothing to run on the first-circuit bench (the circuit is always live): only the
+            sound button shows there. */}
         <div
           data-tour="run"
-          className={`ms-auto items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:ps-3 lg:hud-glass ${
-            bench ? "hidden" : "flex"
+          className={`ms-auto flex items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:hud-glass ${
+            bench ? "" : "lg:ps-3"
           }`}
         >
           {(running || status === "paused") && frame && (
@@ -498,7 +534,7 @@ export function Workspace({
               <Volume2 className="size-5" aria-hidden="true" />
             )}
           </button>
-          {running ? (
+          {bench ? null : running ? (
             <button
               type="button"
               onClick={stop}
@@ -705,7 +741,12 @@ export function Workspace({
               {canvasView === "diagram" ? (
                 <CircuitDiagram parts={partMap} outputs={outputs} />
               ) : (
-                <CircuitCanvas parts={partMap} outputs={outputs} typeOf={typeOf} />
+                <CircuitCanvas
+                  parts={partMap}
+                  outputs={outputs}
+                  typeOf={typeOf}
+                  flow={benchState?.flow}
+                />
               )}
             </div>
           )}
@@ -827,6 +868,7 @@ export function Workspace({
           </div>
         </aside>
       </div>
+      <Celebrate muted={muted} />
       {/* The buddy shows a new student round, once. The AI's own lab starts with the AI instead. */}
       {ready && !isNew && <LabTour bench={bench} done={{ switchClosed }} replay={tourRuns} />}
       {/* The voice bar floats here, at the bottom of the bench, whichever view is open. */}

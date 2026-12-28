@@ -1,5 +1,6 @@
-// "Save a picture": the circuit diagram, the project's name and the parts it needs, as one image
-// a student can keep, print or show a teacher. Made in the browser; nothing is sent anywhere.
+// "Save a picture": the circuit diagram, the project's name, the parts it needs and how to wire
+// them, as one image a student can keep, print or show a teacher. It is drawn dark on white, so
+// printing it uses little ink. Made in the browser; nothing is sent anywhere.
 // `pictureSvg` is pure (unit-tested); `savePicture` needs a browser.
 //
 // What MDN says (read 2026-12-29):
@@ -29,10 +30,8 @@ export type PictureColors = {
 
 export type PictureText = {
   title: string;
-  /** "What you need". */
-  heading: string;
-  /** One line per kind of part: "2 × AA cell". */
-  lines: string[];
+  /** "What you need" (one line per kind of part), then "How to wire it" (one line per wire). */
+  sections: { heading: string; lines: string[] }[];
   footer: string;
   /** Urdu: the words start at the right edge. */
   rtl: boolean;
@@ -59,21 +58,27 @@ export function pictureSvg(
   colors: PictureColors,
 ): { svg: string; width: number; height: number } {
   const box = pictureBox(aspect);
-  const listY = box.y + box.h + 64;
-  const height = listY + (text.lines.length + 1) * LINE_H + 72;
   const x = text.rtl ? PICTURE_WIDTH - PAD : PAD;
   const words = (y: number, size: number, weight: number, fill: string, s: string) =>
     `<text x="${x}" y="${y}" font-family="system-ui, sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}"${
       text.rtl ? ' direction="rtl"' : ""
     }>${escapeXml(s)}</text>`;
+  // The lists run down the page, one under the other.
+  let y = box.y + box.h + 64;
+  const lists: string[] = [];
+  for (const section of text.sections) {
+    lists.push(words(y, 30, 700, colors.accent, section.heading));
+    for (const line of section.lines) lists.push(words((y += LINE_H), 28, 400, colors.ink, line));
+    y += LINE_H + 32;
+  }
+  const height = y + 40;
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${PICTURE_WIDTH}" height="${height}" viewBox="0 0 ${PICTURE_WIDTH} ${height}">`,
     `<rect width="${PICTURE_WIDTH}" height="${height}" fill="${colors.bg}"/>`,
     words(TITLE_Y, 52, 700, colors.ink, text.title),
     `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="24" fill="${colors.panel}"/>`,
     diagram,
-    words(listY, 30, 700, colors.accent, text.heading),
-    ...text.lines.map((line, i) => words(listY + (i + 1) * LINE_H, 28, 400, colors.ink, line)),
+    ...lists,
     words(height - 36, 22, 400, colors.muted, text.footer),
     "</svg>",
   ].join("");

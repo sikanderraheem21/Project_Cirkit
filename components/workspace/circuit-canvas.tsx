@@ -2,7 +2,13 @@
 
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import {
   BOARD_ID,
   BOARD_PART,
@@ -33,6 +39,24 @@ const ledLight = (colour: unknown) => LED_LIGHT[String(colour)] ?? "var(--color-
 const BULB_LIGHT = "#FFE08A";
 const isOn = (value: unknown) => Number(value) === 1;
 
+/**
+ * True on a touch screen, where a finger needs a bigger pin to hit than a mouse does.
+ * MDN (read 2026-12-29): `pointer: coarse` is "the primary input mechanism includes a pointing
+ * device of limited accuracy, such as a finger on a touchscreen".
+ */
+const COARSE = "(pointer: coarse)";
+const watchCoarse = (changed: () => void) => {
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+const useCoarse = () =>
+  useSyncExternalStore(
+    watchCoarse,
+    () => window.matchMedia(COARSE).matches,
+    () => false,
+  );
+
 type Drag = {
   id: string;
   start: Point;
@@ -47,12 +71,16 @@ export function CircuitCanvas({
   parts,
   outputs,
   typeOf,
+  flow,
 }: {
   parts: ReadonlyMap<string, WorkspacePart>;
   outputs: Record<string, OutputState>;
   typeOf: PinTypeOf;
+  /** The first-circuit bench: the current in each wire (lib/bench), drawn as dots that move. */
+  flow?: readonly number[];
 }) {
   const t = useTranslations("workspace.canvas");
+  const coarse = useCoarse();
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
@@ -146,6 +174,10 @@ export function CircuitCanvas({
     }
   };
 
+  // A finger's tap area. The bench's pins stand far apart, so there it can be generous; the
+  // Uno's pins are 9.6 apart, so there it stops before the next pin.
+  const reach = coarse ? (boardless ? 14 : 7) : 4.6;
+  const dot = coarse && boardless ? 1.4 : 0;
   const pendingPoint = pending ? pinPoint(netlist, pending) : null;
   const isPending = (end: Endpoint) => pending?.c === end.c && pending.pin === end.pin;
   const guided = glow.pins.size > 0;
@@ -181,7 +213,12 @@ export function CircuitCanvas({
           }}
         >
           <title>{`${id} · ${label}`}</title>
-          <circle cx={origin.x + x} cy={origin.y + y} r={shine ? 7.5 : 4.6} fill="transparent" />
+          <circle
+            cx={origin.x + x}
+            cy={origin.y + y}
+            r={shine ? Math.max(reach, 7.5) : reach}
+            fill="transparent"
+          />
           {/* The glow: a soft ring that breathes (and stays still for reduced motion). */}
           {shine && (
             <circle
@@ -196,7 +233,9 @@ export function CircuitCanvas({
           <circle
             cx={origin.x + x}
             cy={origin.y + y}
-            r={active || shine === "best" ? 4 : shine ? 3.2 : pending && !guided ? 2.8 : 2.2}
+            r={
+              dot + (active || shine === "best" ? 4 : shine ? 3.2 : pending && !guided ? 2.8 : 2.2)
+            }
             className={active || shine ? "fill-lime" : "fill-ws-text/70"}
             stroke={active || shine === "best" ? "var(--color-ws-bg)" : "none"}
             pointerEvents="none"
@@ -235,6 +274,7 @@ export function CircuitCanvas({
         dir="ltr"
       >
         <svg
+          data-circuit-canvas=""
           role="group"
           aria-label={t("label")}
           viewBox={`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`}
@@ -428,6 +468,25 @@ export function CircuitCanvas({
                   strokeLinecap="round"
                   pointerEvents="none"
                 />
+                {/* Current in this wire: dots run along it, the way it flows (out of the cell's
+                    plus), faster for more current. Still dots for reduced motion. */}
+                {flow?.[i] ? (
+                  <path
+                    d={d}
+                    data-flow={flow[i] > 0 ? "forward" : "back"}
+                    fill="none"
+                    stroke="var(--color-lime)"
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    strokeDasharray="0.1 9.9"
+                    pointerEvents="none"
+                    className="animate-[tread_0.5s_linear_infinite] motion-reduce:animate-none"
+                    style={{
+                      animationDuration: `${Math.min(1.6, Math.max(0.25, 0.12 / Math.abs(flow[i])))}s`,
+                      animationDirection: flow[i] > 0 ? "normal" : "reverse",
+                    }}
+                  />
+                ) : null}
               </g>
             );
           })}

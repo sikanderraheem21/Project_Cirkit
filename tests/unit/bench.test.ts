@@ -211,6 +211,58 @@ describe("the first-circuit bench: what a circuit does", () => {
   });
 });
 
+describe("the first-circuit bench: the current in each wire", () => {
+  const closed = setProp(BENCH_STARTER, "switch1", "closed", 1);
+
+  it("is nothing while the switch is open", () => {
+    expect(solveBench(BENCH_STARTER).flow).toEqual([0, 0, 0]);
+  });
+
+  it("runs round the loop one way, out of the cell's plus, the same in every wire", () => {
+    // The starter's wires are drawn in the loop's own order: plus → switch → bulb → minus.
+    const { flow, parts } = solveBench(closed);
+    expect(flow).toHaveLength(closed.wires.length);
+    for (const amps of flow) expect(amps).toBeGreaterThan(0.01);
+    expect(flow[1]).toBeCloseTo(flow[0]!, 6);
+    expect(flow[2]).toBeCloseTo(flow[0]!, 6);
+    const bulb = parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    expect(flow[0]).toBeCloseTo(bulb.amps, 6);
+  });
+
+  it("is below zero in a wire drawn against the flow", () => {
+    const [first, ...rest] = closed.wires;
+    const turned: Netlist = {
+      ...closed,
+      wires: [{ ...first!, from: first!.to, to: first!.from }, ...rest],
+    };
+    const flow = solveBench(turned).flow;
+    expect(flow[0]).toBeLessThan(-0.01);
+    expect(flow[1]).toBeGreaterThan(0.01);
+  });
+
+  it("splits between two bulbs side by side, and a wire that doubles another carries none", () => {
+    const two: Netlist = {
+      ...closed,
+      components: [
+        ...closed.components,
+        { id: "bulb2", part: "torch-bulb", x: 400, y: 220, props: {} },
+      ],
+      wires: [
+        ...closed.wires,
+        { from: { c: "bulb1", pin: "2" }, to: { c: "bulb2", pin: "2" }, color: "signal" },
+        { from: { c: "bulb2", pin: "1" }, to: { c: "bulb1", pin: "1" }, color: "signal" },
+      ],
+    };
+    const flow = solveBench(two).flow;
+    // The wire from the switch carries both bulbs' current; the link to the second bulb, one.
+    expect(flow[1]).toBeCloseTo(flow[3]! * 2, 6);
+    expect(flow[3]).toBeGreaterThan(0.01);
+    expect(flow[4]).toBeCloseTo(flow[3]!, 6);
+    const doubled: Netlist = { ...closed, wires: [...closed.wires, closed.wires[0]!] };
+    expect(solveBench(doubled).flow.filter((amps) => amps !== 0)).toHaveLength(3);
+  });
+});
+
 describe("the first-circuit bench: its parts", () => {
   it("every bench part is in the library with a layout and a diagram symbol", () => {
     for (const slug of BENCH_PARTS) {

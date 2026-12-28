@@ -18,7 +18,7 @@ async function open(page: Page, circuit?: Netlist) {
 }
 
 async function run(page: Page) {
-  await page.getByRole("button", { name: "Run simulation" }).click();
+  await page.getByRole("button", { name: "Run it" }).click();
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
 }
 
@@ -74,7 +74,7 @@ test.describe("workspace", () => {
     await expect(ledOn(page)).toHaveCount(0, { timeout: 5000 });
 
     await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.getByRole("button", { name: "Run simulation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Run it" })).toBeVisible();
   });
 
   test("D7 miswire: the LED stays dark even when the soil is dry", async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe("workspace", () => {
     await expect(safety).toContainText("Not safe to build yet");
     await expect(safety).toContainText("led1 (Red LED) has no resistor");
     // The simulator still runs: it cannot hurt anyone.
-    await expect(page.getByRole("button", { name: "Run simulation" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Run it" })).toBeEnabled();
 
     await safety.getByRole("button", { name: "Show on the board" }).click();
     await expect(page.getByRole("button", { name: "Remove part" })).toBeVisible();
@@ -186,7 +186,7 @@ test.describe("workspace", () => {
   test("fits the screen and works in Urdu", async ({ page }) => {
     await page.goto(`/ur/workspace/${SLUG}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("button", { name: "سمیولیشن چلائیں" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "اسے چلائیں" })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -195,7 +195,7 @@ test.describe("workspace", () => {
 
   test("wide screens: the side sheet can be put away and brought back", async ({ page }) => {
     await page.goto(`/en/workspace/${SLUG}`);
-    await expect(page.getByRole("button", { name: "Run simulation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Run it" })).toBeVisible();
     const away = page.getByRole("button", { name: "Put the panel away" });
     test.skip(!(await away.isVisible()), "phones show one view at a time instead");
     await expect(page.locator("[data-testid=code-editor] .cm-content")).toBeVisible();
@@ -209,7 +209,7 @@ test.describe("workspace", () => {
 
   test("the voice pill waits at the bottom of the lab and fits the screen", async ({ page }) => {
     await page.goto(`/en/workspace/${SLUG}`);
-    await expect(page.getByRole("button", { name: "Run simulation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Run it" })).toBeVisible();
     // Only a browser that can listen shows it.
     const canListen = await page.evaluate(
       () => "SpeechRecognition" in window || "webkitSpeechRecognition" in window,
@@ -240,7 +240,7 @@ async function openCode(page: Page, code?: string, locale: "en" | "ur" = "en") {
   );
   await page.reload();
   // Wait for the lab to draw before asking whether the Code tab is showing (isVisible does not wait).
-  await expect(page.getByRole("button", { name: /Run simulation|سمیولیشن چلائیں/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Run it|اسے چلائیں/ })).toBeVisible();
   // On a phone the code is behind a tab.
   const tab = page.getByRole("tab", { name: locale === "en" ? "Code" : "کوڈ" });
   if (await tab.isVisible()) await tab.click();
@@ -276,7 +276,7 @@ test.describe("code editor", () => {
     await page.locator(".cm-line").nth(7).click();
     await page.keyboard.press("End");
     await page.keyboard.press("Backspace");
-    await page.getByRole("button", { name: "Run simulation" }).click();
+    await page.getByRole("button", { name: "Run it" }).click();
 
     const banner = page.getByTestId("problem-banner");
     await expect(banner).toContainText("missing a ;", { timeout: 20_000 });

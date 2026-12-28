@@ -108,6 +108,11 @@ export type BenchState = {
   /** What gives way next, by component id: fuses first (that is their job), else bulbs. */
   blowing: string[];
   note: BenchNoteKey;
+  /**
+   * The current in each wire, in amps, in the order of `netlist.wires`: above zero it runs from
+   * the wire's `from` end to its `to` end (out of a cell's plus, the way school books draw it).
+   */
+  flow: number[];
 };
 
 const isOn = (c: NetlistComponent, prop: string) => Number(c.props[prop]) === 1;
@@ -206,7 +211,12 @@ function elementsOf(netlist: Netlist, allClosed: boolean): { elements: Element[]
 }
 
 /** Every part's state. With `allClosed`, as if every switch were closed. */
-function partStates(netlist: Netlist, allClosed = false): Record<string, PartState> {
+function partStates(
+  netlist: Netlist,
+  allClosed = false,
+  /** Filled in when given: the current each pin pushes out into its wires (`id.pin` → amps). */
+  pushed?: Map<string, number>,
+): Record<string, PartState> {
   const { elements, nodes } = elementsOf(netlist, allClosed);
   const g = Array.from({ length: nodes }, () => new Array<number>(nodes).fill(0));
   const i = new Array<number>(nodes).fill(0);
@@ -231,6 +241,13 @@ function partStates(netlist: Netlist, allClosed = false): Record<string, PartSta
     const across = e.a === e.b ? 0 : v[e.a]! - v[e.b]!;
     const through = across * e.g;
     const amps = Math.abs(through);
+    if (pushed) {
+      // A cell pushes current out of its plus pin; anything else takes it in at the higher pin.
+      const out = e.kind === "cell" ? (e.a === e.b ? 0 : (CELL_VOLTS - across) * e.g) : -through;
+      const [first, second] = PARTS[e.c.part]!.pins;
+      pushed.set(`${e.c.id}.${first}`, out);
+      pushed.set(`${e.c.id}.${second}`, -out);
+    }
     switch (e.kind) {
       case "cell": {
         const out = (CELL_VOLTS - across) * e.g;
@@ -321,16 +338,69 @@ function noteFor(netlist: Netlist, parts: Record<string, PartState>): BenchNoteK
   return cellsOpposed(netlist) ? "opposed" : "noLoop";
 }
 
+/** Less than this in a wire is not shown as flowing (the solver's tiny leak is far below it). */
+const FLOWS = 0.001;
+
+/**
+ * The current in every wire. Pins joined by wires are one node to the solver, so a wire's own
+ * current is worked out afterwards: along each group of joined pins, what one side pushes in
+ * must cross the wire to the other side. A wire that only doubles another (a ring of wires)
+ * is given none.
+ */
+function wireFlow(netlist: Netlist, pushed: ReadonlyMap<string, number>): number[] {
+  const flow = netlist.wires.map(() => 0);
+  const next = new Map<string, { to: string; wire: number }[]>();
+  netlist.wires.forEach((w, wire) => {
+    const a = `${w.from.c}.${w.from.pin}`;
+    const b = `${w.to.c}.${w.to.pin}`;
+    if (a === b) return;
+    next.set(a, [...(next.get(a) ?? []), { to: b, wire }]);
+    next.set(b, [...(next.get(b) ?? []), { to: a, wire }]);
+  });
+  const seen = new Set<string>();
+  for (const root of next.keys()) {
+    if (seen.has(root)) continue;
+    seen.add(root);
+    // Walk outwards from one pin; each pin remembers the wire it was reached by.
+    const order: { pin: string; parent: string; wire: number }[] = [];
+    const queue = [root];
+    for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+      for (const { to, wire } of next.get(at) ?? []) {
+        if (seen.has(to)) continue;
+        seen.add(to);
+        order.push({ pin: to, parent: at, wire });
+        queue.push(to);
+      }
+    }
+    // From the far ends inwards: what a pin and everything beyond it push out crosses its wire.
+    const sum = new Map<string, number>();
+    for (const { pin, parent, wire } of order.reverse()) {
+      const out = (sum.get(pin) ?? 0) + (pushed.get(pin) ?? 0);
+      sum.set(parent, (sum.get(parent) ?? 0) + out);
+      if (Math.abs(out) < FLOWS) continue;
+      const w = netlist.wires[wire]!;
+      flow[wire] = `${w.from.c}.${w.from.pin}` === pin ? out : -out;
+    }
+  }
+  return flow;
+}
+
 /** What the bench is doing right now. */
 export function solveBench(netlist: Netlist): BenchState {
-  const parts = partStates(netlist);
+  const pushed = new Map<string, number>();
+  const parts = partStates(netlist, false, pushed);
   const over = (kind: "fuse" | "bulb") =>
     Object.entries(parts)
       .filter(([, p]) => p.kind === kind && p.over)
       .map(([id]) => id);
   // A fuse is the thinnest wire in the loop: it goes first, and that may save the bulb.
   const fuses = over("fuse");
-  return { parts, blowing: fuses.length > 0 ? fuses : over("bulb"), note: noteFor(netlist, parts) };
+  return {
+    parts,
+    blowing: fuses.length > 0 ? fuses : over("bulb"),
+    note: noteFor(netlist, parts),
+    flow: wireFlow(netlist, pushed),
+  };
 }
 
 /** The bench after these parts have given way: each is marked blown, and stays so until replaced. */

@@ -50,7 +50,7 @@ test.describe("circuit diagram", () => {
 
   test("the LED lights in the diagram only while the soil is dry", async ({ page }) => {
     await open(page, "?view=diagram");
-    await page.getByRole("button", { name: "Run simulation" }).click();
+    await page.getByRole("button", { name: "Run it" }).click();
     await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
     await expect(page.locator("[data-diagram-led-on]")).toHaveCount(0);
 

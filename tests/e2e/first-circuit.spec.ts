@@ -38,7 +38,7 @@ test.describe("my first circuit", () => {
   test("has no Uno, no code and nothing to run", async ({ page }) => {
     await open(page);
     await expect(page.getByRole("heading", { level: 1, name: "My first circuit" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Run simulation" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Run it" })).toBeHidden();
     await expect(page.locator('[data-pin^="uno."]')).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Code" })).toHaveCount(0);
   });

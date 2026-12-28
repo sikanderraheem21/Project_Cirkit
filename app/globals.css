@@ -267,6 +267,18 @@
   }
 }
 
+/* The lab's cheer: one dot of the burst flies out to (--dx, --dy) and fades. */
+@keyframes burst {
+  from {
+    opacity: 1;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    translate: var(--dx, 0) var(--dy, 0);
+  }
+}
+
 /* The lab buddy's speech bubble pops out of its tail (the 3D view). */
 @keyframes bubble-pop {
   from {

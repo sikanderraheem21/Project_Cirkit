@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import { isRingBuild } from "@/lib/arena/builds";
 import { useVoice } from "@/lib/voice/store";
+import { cheer } from "@/lib/workspace/cheer";
 import { useWorkspace } from "@/lib/workspace/store";
 import { applyLabChange, MAX_FIX_ATTEMPTS, type LabState } from "./lab";
 import type {
@@ -201,6 +202,8 @@ export const useAgentRun = create<RunState>()((set, get) => {
     add({ kind: "test", results, passed, safety });
     const { attempt, looking, mode } = get();
     if (passed) {
+      // Every test passed: the lab cheers.
+      cheer();
       // With attempt > 0 the AI fixed it: the server asks the student to check the fix.
       if (attempt === 0) {
         note(looking ? "youFixed" : mode === "guide" ? "youBuilt" : "allPassed");
