@@ -44,6 +44,7 @@ export function AiPanel({
   parts,
   typeOf,
   about,
+  coach,
   onStartHere,
   onRun,
   onStop,
@@ -60,6 +61,8 @@ export function AiPanel({
   typeOf: PinTypeOf;
   /** What this ready-made project is and does, for "explain this" said aloud. */
   about?: string;
+  /** The first-circuit bench's line (what the circuit is doing and why), for the voice. */
+  coach?: string;
   /** Starts the simulation ("run", said aloud). */
   onRun: () => void;
   /** Clears the lab for a fresh build. Returns false if the student said no. */
@@ -149,6 +152,7 @@ export function AiPanel({
       parts={parts}
       typeOf={typeOf}
       about={about}
+      coach={coach}
       onRun={onRun}
       onStop={onStop}
       onIdea={startIdea}

@@ -112,6 +112,8 @@ export function wirePath(netlist: Netlist, from: Endpoint, to: Endpoint): string
 export function canvasBounds(
   netlist: Netlist,
   margin = 40,
+  /** False on the first-circuit bench, which has no Uno to make room for. */
+  withBoard = true,
 ): {
   x: number;
   y: number;
@@ -119,10 +121,10 @@ export function canvasBounds(
   h: number;
 } {
   const board = layoutFor(BOARD_PART)!;
-  let minX = BOARD_POS.x;
-  let minY = BOARD_POS.y;
-  let maxX = BOARD_POS.x + board.w;
-  let maxY = BOARD_POS.y + board.h;
+  let minX = withBoard ? BOARD_POS.x : Infinity;
+  let minY = withBoard ? BOARD_POS.y : Infinity;
+  let maxX = withBoard ? BOARD_POS.x + board.w : 0;
+  let maxY = withBoard ? BOARD_POS.y + board.h : 0;
   for (const c of netlist.components) {
     const l = layoutFor(c.part);
     if (!l) continue;

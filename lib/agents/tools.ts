@@ -1,4 +1,5 @@
 import "server-only";
+import { BENCH_ONLY_MODELS } from "@/lib/bench/parts";
 import { BOARD_POS, BOARD_PART, layoutFor } from "@/lib/canvas/layout";
 import { compileSketch } from "@/lib/compile/compile";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
@@ -49,23 +50,27 @@ export function searchStarterProjects(query: string, locale: "en" | "ur" = "en")
 /** search_parts: verified parts whose name, category or description matches. */
 export function searchParts(query: string, locale: "en" | "ur" = "en") {
   const words = normalise(query).split(/\s+/).filter(Boolean);
-  return PARTS.filter((p) => p.slug !== BOARD_PART)
-    .filter((p) => {
-      const text = normalise(
-        [p.slug, p.name.en, p.name.ur, p.category, p.description.en].join(" "),
-      );
-      return words.length === 0 || words.some((w) => text.includes(w));
-    })
-    .map((p) => ({
-      slug: p.slug,
-      name: p.name[locale],
-      category: p.category,
-      canPlace: layoutFor(p.slug) !== undefined,
-    }))
-    // Parts that can go on the bench first: the library also holds parts that are only there
-    // to learn from (a cell, a bulb), and they must not crowd a real part out of the eight.
-    .sort((a, b) => Number(b.canPlace) - Number(a.canPlace))
-    .slice(0, 8);
+  return (
+    PARTS.filter((p) => p.slug !== BOARD_PART)
+      .filter((p) => {
+        const text = normalise(
+          [p.slug, p.name.en, p.name.ur, p.category, p.description.en].join(" "),
+        );
+        return words.length === 0 || words.some((w) => text.includes(w));
+      })
+      .map((p) => ({
+        slug: p.slug,
+        name: p.name[locale],
+        category: p.category,
+        // Not the first-circuit bench's own parts (a loose cell, a bulb): they have a drawing, but
+        // no place beside the Uno.
+        canPlace: layoutFor(p.slug) !== undefined && !BENCH_ONLY_MODELS.has(p.simModel),
+      }))
+      // Parts that can go on the bench first: the library also holds parts that are only there
+      // to learn from (a cell, a bulb), and they must not crowd a real part out of the eight.
+      .sort((a, b) => Number(b.canPlace) - Number(a.canPlace))
+      .slice(0, 8)
+  );
 }
 
 /** get_part: pins and limits of one verified part. */

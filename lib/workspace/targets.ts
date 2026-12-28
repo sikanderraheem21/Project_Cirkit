@@ -116,6 +116,8 @@ export function wireTargets(
   netlist: Netlist,
   from: Endpoint,
   lookup: SafetyPartLookup,
+  /** The first-circuit bench: no Uno, so none of its pins is offered. */
+  boardless = false,
 ): WireTargets {
   const used = usedPins(netlist);
   const free = (end: Endpoint) => !used.has(pinKey(end));
@@ -135,21 +137,25 @@ export function wireTargets(
     const part = slug ? lookup(slug) : undefined;
     const pin = part?.pins.find((p) => p.id === from.pin);
     if (!part || !pin) return { ends: [], best: null };
-    const first = usualBoardPins(pin);
+    const first = boardless ? [] : usualBoardPins(pin);
     // A leg with no fixed job has no usual place: every fit glows the same.
     usual = first.length > 0;
-    for (const boardPin of [...first, ...BOARD_PINS.filter((p) => !first.includes(p))]) {
+    const boardPins = boardless ? [] : [...first, ...BOARD_PINS.filter((p) => !first.includes(p))];
+    for (const boardPin of boardPins) {
       const end = { c: BOARD_ID, pin: boardPin };
       if (fitsBoard(pin, part, boardPin) && (SHARED.has(boardPin) || free(end))) fits.push(end);
     }
+    const taken: Endpoint[] = [];
     for (const c of netlist.components) {
       if (c.id === from.c) continue;
       const other = lookup(c.part);
       for (const p of other?.pins ?? []) {
         const end = { c: c.id, pin: p.id };
-        if (other && free(end) && fitsPart(pin, part, p, other)) fits.push(end);
+        if (other && fitsPart(pin, part, p, other)) (free(end) ? fits : taken).push(end);
       }
     }
+    // With no Uno, parts side by side share a pin: when no pin is free, the wired ones are offered.
+    if (boardless && fits.length === 0) fits.push(...taken);
   }
 
   const open = fits.filter((end) => !hasWire(netlist, from, end));
@@ -201,10 +207,15 @@ const NO_GLOW: Glow = { mode: null, pins: new Map(), best: null, active: false }
 export function glowFor(
   netlist: Netlist,
   lookup: SafetyPartLookup,
-  state: { pending: Endpoint | null; connecting: boolean; selected: string | null },
+  state: {
+    pending: Endpoint | null;
+    connecting: boolean;
+    selected: string | null;
+    boardless?: boolean;
+  },
 ): Glow {
   if (state.pending) {
-    const { ends, best } = wireTargets(netlist, state.pending, lookup);
+    const { ends, best } = wireTargets(netlist, state.pending, lookup, state.boardless);
     const pins = good(ends);
     if (best) pins.set(pinKey(best), "best");
     return { mode: "to", pins, best, active: true };

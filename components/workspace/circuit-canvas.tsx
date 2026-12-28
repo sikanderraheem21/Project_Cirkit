@@ -14,11 +14,13 @@ import {
   wirePath,
   type Point,
 } from "@/lib/canvas/layout";
+import { SWITCH_CLOSED_IMAGE } from "@/lib/bench/parts";
 import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { Endpoint, NetlistComponent } from "@/lib/netlist/schema";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
+import { BenchOverlay } from "./bench-overlay";
 import { useGlow } from "./use-glow";
 
 const GRID = 5;
@@ -27,6 +29,9 @@ const ZOOMS = [1, 1.5, 2, 3];
 /** Each LED colour's light. A red LED (and any other) keeps the interface's own LED colour. */
 const LED_LIGHT: Record<string, string> = { green: "#7EE07A", yellow: "#FFD84A", blue: "#6AA8FF" };
 const ledLight = (colour: unknown) => LED_LIGHT[String(colour)] ?? "var(--color-led-on)";
+/** A torch bulb's warm light (the first-circuit bench). */
+const BULB_LIGHT = "#FFE08A";
+const isOn = (value: unknown) => Number(value) === 1;
 
 type Drag = {
   id: string;
@@ -51,7 +56,15 @@ export function CircuitCanvas({
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
-  const { select, tapPin, movePart, removePart } = useWorkspace.getState();
+  // The first-circuit bench has no Uno: nothing is drawn for it and no room is kept.
+  const boardless = useWorkspace((s) => s.boardless);
+  const { select, tapPin, movePart, removePart, setPartProp } = useWorkspace.getState();
+  /** A tap on a switch works it, as a finger would: closed becomes open and open closed. */
+  const work = (c: NetlistComponent) => {
+    if (parts.get(c.part)?.simModel === "switch") {
+      setPartProp(c.id, "closed", isOn(c.props.closed) ? 0 : 1);
+    }
+  };
   // Where the wire being drawn can go, or where a new one can start: those pins glow.
   const glow = useGlow(parts);
 
@@ -59,7 +72,7 @@ export function CircuitCanvas({
   const [pointer, setPointer] = useState<Point | null>(null);
   const [zoom, setZoom] = useState(1);
 
-  const liveBounds = useMemo(() => canvasBounds(netlist), [netlist]);
+  const liveBounds = useMemo(() => canvasBounds(netlist, 40, !boardless), [netlist, boardless]);
   const bounds = drag?.bounds ?? liveBounds;
 
   /** Screen position → canvas units (the SVG scales with zoom and screen width). */
@@ -101,7 +114,11 @@ export function CircuitCanvas({
 
   const onPointerUp = (e: PointerEvent) => {
     if (!drag || drag.pointerId !== e.pointerId) return;
-    if (!drag.moved) select({ kind: "component", id: drag.id });
+    if (!drag.moved) {
+      select({ kind: "component", id: drag.id });
+      const tapped = netlist.components.find((c) => c.id === drag.id);
+      if (tapped) work(tapped);
+    }
     setDrag(null);
   };
 
@@ -122,6 +139,7 @@ export function CircuitCanvas({
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       select({ kind: "component", id: c.id });
+      work(c);
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       removePart(c.id);
@@ -235,13 +253,15 @@ export function CircuitCanvas({
           <rect x={bounds.x} y={bounds.y} width={bounds.w} height={bounds.h} fill="url(#holes)" />
 
           {/* The board */}
-          <image
-            href="/parts/arduino-uno.svg"
-            x={BOARD_POS.x}
-            y={BOARD_POS.y}
-            width={board.w}
-            height={board.h}
-          />
+          {!boardless && (
+            <image
+              href="/parts/arduino-uno.svg"
+              x={BOARD_POS.x}
+              y={BOARD_POS.y}
+              width={board.w}
+              height={board.h}
+            />
+          )}
 
           {/* Parts */}
           {netlist.components.map((c) => {
@@ -251,10 +271,15 @@ export function CircuitCanvas({
             const o = originOf(c);
             const selected = selection?.kind === "component" && selection.id === c.id;
             const out = outputs[c.id];
+            const light = info.simModel === "bulb" ? BULB_LIGHT : ledLight(c.props.color);
+            // A closed switch has its own drawing: the lever down across the gap.
+            const image =
+              info.simModel === "switch" && isOn(c.props.closed) ? SWITCH_CLOSED_IMAGE : info.image;
             return (
               <g
                 key={c.id}
                 data-component={c.id}
+                data-closed={info.simModel === "switch" ? isOn(c.props.closed) : undefined}
                 role="button"
                 tabIndex={0}
                 aria-label={t("partLabel", { id: c.id, name: info.name })}
@@ -275,21 +300,29 @@ export function CircuitCanvas({
                   strokeWidth={1.5}
                   strokeDasharray={selected ? "4 3" : undefined}
                 />
-                <image href={info.image} x={o.x} y={o.y} width={layout.w} height={layout.h} />
+                <image href={image} x={o.x} y={o.y} width={layout.w} height={layout.h} />
+                <BenchOverlay
+                  id={c.id}
+                  simModel={info.simModel}
+                  layout={layout}
+                  o={o}
+                  out={out}
+                  blown={isOn(c.props.blown)}
+                />
                 {out?.kind === "led" && out.brightness > 0 && layout.glow && (
                   <g pointerEvents="none" data-led-on={c.id}>
                     <circle
                       cx={o.x + layout.glow[0]}
                       cy={o.y + layout.glow[1]}
                       r={layout.glow[2] * 1.9}
-                      fill={ledLight(c.props.color)}
+                      fill={light}
                       opacity={0.22 * out.brightness}
                     />
                     <circle
                       cx={o.x + layout.glow[0]}
                       cy={o.y + layout.glow[1]}
                       r={layout.glow[2] * 0.8}
-                      fill={ledLight(c.props.color)}
+                      fill={light}
                       opacity={0.85 * out.brightness}
                     />
                   </g>
@@ -400,7 +433,7 @@ export function CircuitCanvas({
           })}
 
           {/* Pins on top, so they can always be tapped */}
-          {renderPins(BOARD_ID, BOARD_PART, BOARD_POS)}
+          {!boardless && renderPins(BOARD_ID, BOARD_PART, BOARD_POS)}
           {netlist.components.map((c) => (
             <g key={c.id}>{renderPins(c.id, c.part, originOf(c))}</g>
           ))}

@@ -37,7 +37,7 @@
     "max": 2.5
   },
   "wokwiElement": null,
-  "simModel": "none",
+  "simModel": "bulb",
   "defaultProps": {},
   "beginnerMistakes": [
     {

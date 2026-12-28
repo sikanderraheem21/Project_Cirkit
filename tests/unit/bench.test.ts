@@ -1,0 +1,410 @@
+import { describe, expect, it } from "vitest";
+import { benchOutputs } from "@/lib/bench/outputs";
+import { BENCH_ONLY_MODELS, BENCH_PARTS, benchSpot } from "@/lib/bench/parts";
+import { blow, settle, solveBench, type PartState } from "@/lib/bench/solve";
+import { BENCH_STARTER } from "@/lib/bench/starter";
+import { LAYOUTS } from "@/lib/canvas/layout";
+import { setProp } from "@/lib/netlist/edit";
+import type { Netlist } from "@/lib/netlist/schema";
+import { getPart } from "@/lib/parts";
+import { buildBenchDiagram } from "@/lib/schematic/bench";
+import { SYMBOL_W, twoPinSymbol } from "@/lib/schematic/symbols";
+import { parseCommand, type VoicePart } from "@/lib/voice/commands";
+import { glowFor, wireTargets } from "@/lib/workspace/targets";
+
+type Wire = [string, string];
+
+/** A bench from part ids ("cell1" is a cell, "bulb2" a bulb …) and wires as "id.pin" pairs. */
+function bench(ids: string[], wires: Wire[], props: Record<string, Record<string, number>> = {}) {
+  const slug: Record<string, string> = {
+    cell: "cell-aa",
+    bulb: "torch-bulb",
+    switch: "switch",
+    fuse: "fuse",
+    motor: "gear-motor-tt",
+    magnet: "electromagnet",
+  };
+  const end = (key: string) => {
+    const dot = key.indexOf(".");
+    return { c: key.slice(0, dot), pin: key.slice(dot + 1) };
+  };
+  const netlist: Netlist = {
+    board: "arduino-uno",
+    components: ids.map((id) => ({
+      id,
+      part: slug[id.replace(/\d+$/, "")]!,
+      props: props[id] ?? {},
+    })),
+    wires: wires.map(([a, b]) => ({ from: end(a), to: end(b), color: "signal" as const })),
+  };
+  return netlist;
+}
+
+/** Cells in a row feeding one loop through the parts given, each joined to the next. */
+function loop(cells: number, parts: string[], props: Record<string, Record<string, number>> = {}) {
+  const cellIds = Array.from({ length: cells }, (_, i) => `cell${i + 1}`);
+  const wires: Wire[] = [];
+  for (let i = 1; i < cells; i++) wires.push([`cell${i}.+`, `cell${i + 1}.-`]);
+  const first = (id: string) => (id.startsWith("motor") ? `${id}.+` : `${id}.1`);
+  const second = (id: string) => (id.startsWith("motor") ? `${id}.-` : `${id}.2`);
+  let from = `cell${cells}.+`;
+  for (const id of parts) {
+    wires.push([from, first(id)]);
+    from = second(id);
+  }
+  wires.push([from, "cell1.-"]);
+  return bench([...cellIds, ...parts], wires, props);
+}
+
+const bulb = (s: Record<string, PartState>, id: string) => s[id] as PartState & { kind: "bulb" };
+
+describe("the first-circuit bench: what a circuit does", () => {
+  it("lights a bulb only in a complete loop", () => {
+    const open = bench(["cell1", "bulb1"], [["cell1.+", "bulb1.1"]]);
+    expect(bulb(solveBench(open).parts, "bulb1").brightness).toBeLessThan(0.001);
+    expect(solveBench(open).note).toBe("noLoop");
+
+    const closed = solveBench(loop(1, ["bulb1"]));
+    expect(bulb(closed.parts, "bulb1").brightness).toBeGreaterThan(0.2);
+    expect(closed.note).toBe("bulbDim");
+  });
+
+  it("makes the bulb brighter with a second cell, and burns it out with a third", () => {
+    const one = bulb(solveBench(loop(1, ["bulb1"])).parts, "bulb1");
+    const two = solveBench(loop(2, ["bulb1"]));
+    expect(bulb(two.parts, "bulb1").brightness).toBeGreaterThan(one.brightness * 2);
+    expect(bulb(two.parts, "bulb1").over).toBe(false);
+    expect(two.note).toBe("bulbBright");
+    expect(two.blowing).toEqual([]);
+
+    const three = solveBench(loop(3, ["bulb1"]));
+    expect(three.blowing).toEqual(["bulb1"]);
+    const after = solveBench(settle(loop(3, ["bulb1"])));
+    expect(bulb(after.parts, "bulb1").blown).toBe(true);
+    expect(bulb(after.parts, "bulb1").brightness).toBeLessThan(0.001);
+    expect(after.note).toBe("bulbBlown");
+    expect(after.blowing).toEqual([]);
+  });
+
+  it("a blown bulb stays blown until a new one is put in", () => {
+    const burnt = settle(loop(3, ["bulb1"]));
+    // Taking a cell away does not mend it.
+    const fewer = { ...burnt, components: burnt.components.filter((c) => c.id !== "cell3") };
+    expect(solveBench(fewer).note).toBe("bulbBlown");
+    const mended = setProp(loop(2, ["bulb1"], { bulb1: { blown: 1 } }), "bulb1", "blown", 0);
+    expect(solveBench(mended).note).toBe("bulbBright");
+  });
+
+  it("an open switch breaks the loop, and says so", () => {
+    const off = solveBench(loop(2, ["switch1", "bulb1"]));
+    expect(bulb(off.parts, "bulb1").brightness).toBeLessThan(0.001);
+    expect(off.note).toBe("switchOpen");
+    const on = solveBench(loop(2, ["switch1", "bulb1"], { switch1: { closed: 1 } }));
+    expect(on.note).toBe("bulbBright");
+  });
+
+  it("two bulbs in a row are dimmer than two side by side", () => {
+    const row = solveBench(loop(2, ["bulb1", "bulb2"]));
+    expect(row.note).toBe("bulbsShare");
+    const side = solveBench(
+      bench(
+        ["cell1", "cell2", "bulb1", "bulb2"],
+        [
+          ["cell1.+", "cell2.-"],
+          ["cell2.+", "bulb1.1"],
+          ["cell2.+", "bulb2.1"],
+          ["bulb1.2", "cell1.-"],
+          ["bulb2.2", "cell1.-"],
+        ],
+      ),
+    );
+    expect(bulb(side.parts, "bulb1").brightness).toBeGreaterThan(
+      bulb(row.parts, "bulb1").brightness * 2,
+    );
+    expect(side.blowing).toEqual([]);
+  });
+
+  it("a wire straight across a cell is a short circuit: the cell gets hot", () => {
+    const short = solveBench(bench(["cell1"], [["cell1.+", "cell1.-"]]));
+    expect(short.parts.cell1).toMatchObject({ kind: "cell", hot: true });
+    expect(short.note).toBe("short");
+    // A bulb in the loop is no short.
+    expect(solveBench(loop(2, ["bulb1"])).parts.cell1).toMatchObject({ hot: false });
+  });
+
+  it("a fuse in a shorted loop blows, and that saves the cell", () => {
+    const shorted = loop(1, ["fuse1"]);
+    expect(solveBench(shorted).blowing).toEqual(["fuse1"]);
+    const after = solveBench(settle(shorted));
+    expect(after.parts.fuse1).toMatchObject({ kind: "fuse", blown: true });
+    expect(after.parts.cell1).toMatchObject({ hot: false });
+    expect(after.note).toBe("fuseBlown");
+  });
+
+  it("a fuse lets a working bulb's current through", () => {
+    const ok = solveBench(loop(2, ["fuse1", "bulb1"]));
+    expect(ok.blowing).toEqual([]);
+    expect(ok.note).toBe("bulbBright");
+  });
+
+  it("the fuse goes before the bulb when both are over their limit, and saves it", () => {
+    const n = loop(4, ["fuse1", "bulb1"]);
+    const before = solveBench(n);
+    expect(before.parts.fuse1).toMatchObject({ over: true });
+    expect(before.parts.bulb1).toMatchObject({ over: true });
+    expect(before.blowing).toEqual(["fuse1"]);
+    const after = solveBench(settle(n));
+    expect(after.parts.fuse1).toMatchObject({ blown: true });
+    expect(after.parts.bulb1).toMatchObject({ blown: false });
+  });
+
+  it("cells that face each other push against each other", () => {
+    const n = bench(
+      ["cell1", "cell2", "bulb1"],
+      [
+        ["cell1.+", "cell2.+"],
+        ["cell2.-", "bulb1.1"],
+        ["bulb1.2", "cell1.-"],
+      ],
+    );
+    const s = solveBench(n);
+    expect(bulb(s.parts, "bulb1").brightness).toBeLessThan(0.001);
+    expect(s.note).toBe("opposed");
+  });
+
+  it("a motor turns, and turns the other way when its wires are swapped", () => {
+    const forward = solveBench(loop(2, ["motor1"]));
+    expect(forward.parts.motor1).toMatchObject({ kind: "motor" });
+    const speed = (forward.parts.motor1 as PartState & { kind: "motor" }).speed;
+    expect(speed).toBeGreaterThan(0.3);
+    expect(forward.note).toBe("motorOn");
+    const back = solveBench(
+      bench(
+        ["cell1", "motor1"],
+        [
+          ["cell1.+", "motor1.-"],
+          ["motor1.+", "cell1.-"],
+        ],
+      ),
+    );
+    expect((back.parts.motor1 as PartState & { kind: "motor" }).speed).toBeLessThan(-0.1);
+  });
+
+  it("an electromagnet pulls only while current runs", () => {
+    expect(solveBench(loop(1, ["switch1", "magnet1"])).note).toBe("switchOpen");
+    const on = solveBench(loop(1, ["switch1", "magnet1"], { switch1: { closed: 1 } }));
+    expect(on.note).toBe("magnetOn");
+    expect(benchOutputs(on).magnet1).toMatchObject({ kind: "magnet" });
+  });
+
+  it("says what is missing", () => {
+    expect(solveBench(bench([], [])).note).toBe("empty");
+    expect(solveBench(bench(["bulb1"], [])).note).toBe("noCell");
+  });
+
+  it("blow marks only the parts named", () => {
+    const n = loop(1, ["fuse1", "bulb1"]);
+    const after = blow(n, ["fuse1"]);
+    expect(after.components.find((c) => c.id === "fuse1")!.props.blown).toBe(1);
+    expect(after.components.find((c) => c.id === "bulb1")!.props.blown).toBeUndefined();
+    expect(blow(n, [])).toBe(n);
+  });
+});
+
+describe("the first-circuit bench: its parts", () => {
+  it("every bench part is in the library with a layout and a diagram symbol", () => {
+    for (const slug of BENCH_PARTS) {
+      const part = getPart(slug);
+      expect(part, slug).toBeDefined();
+      expect(LAYOUTS[slug], slug).toBeDefined();
+      expect(part!.pins.length, slug).toBe(2);
+      expect(twoPinSymbol(slug), slug).not.toBeNull();
+    }
+  });
+
+  it("the starter circuit is a loop that lights when its switch is closed", () => {
+    for (const c of BENCH_STARTER.components) {
+      expect(BENCH_PARTS as readonly string[]).toContain(c.part);
+    }
+    expect(solveBench(BENCH_STARTER).note).toBe("switchOpen");
+    const closed = setProp(BENCH_STARTER, "switch1", "closed", 1);
+    expect(solveBench(closed).note).toBe("bulbDim");
+    expect(benchOutputs(solveBench(closed)).bulb1).toMatchObject({ kind: "led" });
+  });
+
+  it("keeps bench-only parts apart, and new parts clear of each other", () => {
+    expect(BENCH_ONLY_MODELS.has(getPart("cell-aa")!.simModel)).toBe(true);
+    expect(BENCH_ONLY_MODELS.has(getPart("led-red")!.simModel)).toBe(false);
+    const spots = Array.from({ length: 6 }, (_, i) => benchSpot(i));
+    expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(6);
+  });
+});
+
+describe("the first-circuit bench: voice", () => {
+  const benchParts: readonly string[] = BENCH_PARTS;
+  const parts = (locale: "en" | "ur"): VoicePart[] =>
+    benchParts.map((slug) => {
+      const p = getPart(slug)!;
+      return { slug, name: p.name[locale] ?? p.name.en, pins: p.pins };
+    });
+  const hear = (text: string, netlist: Netlist = BENCH_STARTER, locale: "en" | "ur" = "en") =>
+    parseCommand(text, { parts: parts(locale), netlist, noBoard: true });
+
+  it.each([
+    ["add a cell", "cell-aa"],
+    ["add a battery", "cell-aa"],
+    ["add a bulb", "torch-bulb"],
+    ["put a light", "torch-bulb"],
+    ["add a switch", "switch"],
+    ["add a fuse", "fuse"],
+    ["add a motor", "gear-motor-tt"],
+    ["add a magnet", "electromagnet"],
+  ])("%s", (said, slug) => {
+    expect(hear(said)).toEqual({ kind: "addPart", slug });
+  });
+
+  it("adds parts in Urdu", () => {
+    expect(hear("سیل لگاؤ", BENCH_STARTER, "ur")).toEqual({ kind: "addPart", slug: "cell-aa" });
+    expect(hear("فیوز لگائیں", BENCH_STARTER, "ur")).toEqual({ kind: "addPart", slug: "fuse" });
+  });
+
+  it.each([
+    ["close the switch", true],
+    ["turn on the switch", true],
+    ["switch it on", true],
+    ["turn the light on", true],
+    ["open the switch", false],
+    ["turn off the switch", false],
+    ["switch off", false],
+    ["سوئچ بند کرو", true],
+    ["سوئچ کھولو", false],
+  ])("%s", (said, closed) => {
+    expect(hear(said)).toEqual({ kind: "setSwitch", id: "switch1", closed });
+  });
+
+  it("says so when there is no switch to work", () => {
+    const none = bench(["cell1", "bulb1"], []);
+    expect(hear("close the switch", none)).toEqual({ kind: "unclear", why: "notOnBench" });
+  });
+
+  it("leaves the Uno lab's sentences alone", () => {
+    // Without `noBoard`, "close the switch" is not a command (a push button is not closed by voice).
+    const uno = parseCommand("close the switch", { parts: parts("en"), netlist: BENCH_STARTER });
+    expect(uno.kind).not.toBe("setSwitch");
+    expect(
+      parseCommand("why is it dark", { parts: parts("en"), netlist: BENCH_STARTER }).kind,
+    ).toBe("question");
+  });
+
+  it("answers what a part is, and why the circuit does what it does", () => {
+    expect(hear("what is a fuse")).toEqual({ kind: "whatIs", slug: "fuse" });
+    expect(hear("what does a cell do")).toEqual({ kind: "whatIs", slug: "cell-aa" });
+    expect(hear("tell me about the bulb")).toEqual({ kind: "whatIs", slug: "torch-bulb" });
+    expect(hear("فیوز کیا ہے", BENCH_STARTER, "ur")).toEqual({ kind: "whatIs", slug: "fuse" });
+    expect(hear("why is it dark")).toEqual({ kind: "why" });
+    expect(hear("what happened")).toEqual({ kind: "why" });
+    // About the whole thing, not one part.
+    expect(hear("what is this").kind).toBe("explain");
+  });
+
+  it("joins two parts, and takes plus and minus as a cell's ends, never an Uno pin", () => {
+    const loose = bench(["cell1", "bulb1"], []);
+    expect(hear("connect the cell to the bulb", loose)).toEqual({
+      kind: "connect",
+      a: { c: "cell1", pin: "+" },
+      b: { c: "bulb1", pin: "1" },
+    });
+    expect(hear("connect the minus of the cell to the bulb", loose)).toEqual({
+      kind: "connect",
+      a: { c: "cell1", pin: "-" },
+      b: { c: "bulb1", pin: "1" },
+    });
+    // One part named and no place: a wire is held at it, and the pins that fit glow.
+    expect(hear("connect the bulb", loose)).toEqual({
+      kind: "startWire",
+      from: { c: "bulb1", pin: "1" },
+    });
+  });
+});
+
+describe("the first-circuit bench: where a wire can go", () => {
+  const lookup = (slug: string) => getPart(slug);
+  const names = (ends: { c: string; pin: string }[]) => ends.map((e) => `${e.c}.${e.pin}`);
+
+  it("offers the free pins of the other parts, and no Uno pin", () => {
+    const loose = bench(["cell1", "bulb1", "switch1"], [["cell1.+", "switch1.1"]]);
+    const { ends, best } = wireTargets(loose, { c: "bulb1", pin: "1" }, lookup, true);
+    expect(names(ends)).toEqual(["cell1.-", "switch1.2"]);
+    expect(best).toBeNull();
+    expect(names(ends).some((n) => n.startsWith("uno."))).toBe(false);
+  });
+
+  it("offers wired pins when none is free, so a second bulb can go side by side", () => {
+    const full = { ...BENCH_STARTER };
+    full.components = [...full.components, { id: "bulb2", part: "torch-bulb", props: {} }];
+    const { ends } = wireTargets(full, { c: "bulb2", pin: "1" }, lookup, true);
+    expect(names(ends)).toContain("bulb1.1");
+    expect(names(ends)).toContain("cell1.+");
+  });
+
+  it("glows with it", () => {
+    const loose = bench(["cell1", "bulb1"], []);
+    const glow = glowFor(loose, lookup, {
+      pending: { c: "cell1", pin: "+" },
+      connecting: false,
+      selected: null,
+      boardless: true,
+    });
+    expect([...glow.pins.keys()].sort()).toEqual(["bulb1.1", "bulb1.2"]);
+  });
+});
+
+describe("the first-circuit bench: its diagram", () => {
+  const d = buildBenchDiagram(BENCH_STARTER);
+
+  it("draws a symbol for every part and no Uno", () => {
+    expect(d.symbols.map((s) => `${s.id}:${s.kind}`).sort()).toEqual([
+      "bulb1:lamp",
+      "cell1:cell",
+      "switch1:switch",
+    ]);
+    expect(d.board.w).toBe(0);
+    expect(d.blocks).toEqual([]);
+    expect(d.wires).toHaveLength(3);
+  });
+
+  it("puts a cell's plus where the drawing has it: on the right", () => {
+    expect(d.symbols.find((s) => s.id === "cell1")!.flip).toBe(true);
+  });
+
+  it("runs every wire in level and upright pieces that end on its two pins", () => {
+    const cell = d.symbols.find((s) => s.id === "cell1")!;
+    const sw = d.symbols.find((s) => s.id === "switch1")!;
+    // cell1.+ (the right end of the mirrored cell) to switch1.1 (the switch's left end).
+    expect(d.wires[0]![0]).toEqual({ x: cell.x + SYMBOL_W, y: cell.y });
+    expect(d.wires[0]!.at(-1)).toEqual({ x: sw.x, y: sw.y });
+    for (const line of d.wires) {
+      for (let i = 1; i < line.length; i++) {
+        expect(line[i]!.x === line[i - 1]!.x || line[i]!.y === line[i - 1]!.y).toBe(true);
+      }
+    }
+  });
+
+  it("keeps a wire out of the other symbols", () => {
+    const boxes = d.symbols.map((s) => ({ x1: s.x + 2, x2: s.x + SYMBOL_W - 2, y: s.y }));
+    for (const line of d.wires) {
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1]!, line[i]!];
+        if (a.y !== b.y) continue;
+        const [x1, x2] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
+        expect(boxes.some((box) => box.y === a.y && x1 < box.x2 && x2 > box.x1)).toBe(false);
+      }
+    }
+  });
+
+  it("an empty bench still has room to draw in", () => {
+    const empty = buildBenchDiagram({ board: "arduino-uno", components: [], wires: [] });
+    expect(empty.bounds.w).toBeGreaterThan(0);
+    expect(empty.symbols).toEqual([]);
+  });
+});

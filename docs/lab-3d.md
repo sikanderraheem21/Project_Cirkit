@@ -30,6 +30,12 @@ opens it straight in 3D.
   breathes while a wire is being drawn and holds still for reduced motion. The rules are one
   pure module, `lib/workspace/targets.ts` (unit-tested); it knows pin types and the safety
   rules, not which pins the code uses.
+- **The first-circuit bench** (`/workspace/first-circuit`, FR-3.9) has no Uno on the desk. Its
+  parts are plain-shape models (`lib/canvas3d/models/bench.ts`): the bulb's glass lights with the
+  current and lights the desk round it, a tap on the switch moves its lever, a blown fuse or
+  bulb goes dark, a shorted cell glows red, and paper clips jump to the electromagnet's point.
+  The gear motor is still its flat drawing and does not turn in 3D. No dots run along the wires
+  there yet. Not seen on a screen yet: the models were written from the drawings' measurements.
 - Tap a part or a wire to select it, so "Connect pins", "Remove part" and "Wire colour" work.
 - Keyboard: Enter picks the next part, the arrow keys move it (Shift for bigger steps), Delete
   removes the selected part or wire, Escape lets go. With nothing selected the arrow keys turn the

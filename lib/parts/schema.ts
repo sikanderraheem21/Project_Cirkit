@@ -133,6 +133,12 @@ export const PartSchema = z.object({
     "battery",
     "motion-sensor",
     "joystick",
+    // The first circuit's parts (lib/bench): no Uno, the bench works the current out itself.
+    "cell",
+    "bulb",
+    "switch",
+    "fuse",
+    "electromagnet",
   ]),
   /** Default prop values in a netlist, e.g. { "ohms": 220 }. */
   defaultProps: z.record(z.string(), z.union([z.number(), z.string()])).default({}),

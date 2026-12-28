@@ -22,6 +22,13 @@ the voice goes.
   first free Uno pin of its kind (D2 upward, the ~ pins for a servo, A0 upward, A4 and A5 for SDA
   and SCL). It does not add a resistor for an LED (the safety check says so) and it leaves a
   resistor's own legs to the student. "To" heard as "two", "too" or "2" is understood.
+- **On the first-circuit bench** (`/workspace/first-circuit`, no Uno; asked for by a human,
+  2026-12-29) the helper also closes and opens the switch ("close the switch", "turn it off",
+  "سوئچ بند کرو"), says why the circuit does what it does ("why is it dark?", "what happened?")
+  and says that line by itself whenever it changes. "Plus" and "minus" there are a cell's ends,
+  never an Uno pin, and "connect the bulb" holds a wire at the bulb for the student to finish.
+  In every lab, "what is a fuse?" or "what does the buzzer do?" is answered with the part's one
+  line from the library.
 - **"Connect a wire" makes no wire: it shows where one can go** (asked for by a human,
   2026-12-28). With no place named ("connect a wire", "connect to wire", "connect to something",
   "connect the wires", "add a wire") the free pins of every part glow, and the student taps one

@@ -68,6 +68,9 @@ export type OutputState =
   | { kind: "buzzer"; hz: number }
   /** A fan: how fast it turns, 0 to 1, and which way (−1 to 0 is the other way). */
   | { kind: "fan"; speed: number }
+  /** The first-circuit bench (lib/bench): an electromagnet's pull, 0 to 1, and a shorted cell. */
+  | { kind: "magnet"; pull: number }
+  | { kind: "hot" }
   | { kind: "idle" };
 
 /**

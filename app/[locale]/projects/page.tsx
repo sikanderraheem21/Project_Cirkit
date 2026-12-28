@@ -1,10 +1,12 @@
-import { Drone, Sprout, Swords } from "lucide-react";
+import { Drone, Lightbulb, Sprout, Swords } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ButtonArrow, buttonClasses } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getReadyBuild } from "@/lib/arena/ready";
+import { BENCH_SLUG } from "@/lib/bench/parts";
+import { BENCH_STARTER } from "@/lib/bench/starter";
 import { pick } from "@/lib/i18n/localized";
 import { PARTS } from "@/lib/parts";
 import { getStarterProject } from "@/lib/projects";
@@ -16,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** In this order: the easiest first. Each opens in the lab with every part and wire in place. */
 const READY = [
+  // My first circuit: a cell, a switch and a bulb, with no Uno and no code (lib/bench).
+  { key: "first", slug: BENCH_SLUG, Icon: Lightbulb },
   { key: "plant", slug: "thirsty-plant-alarm", Icon: Sprout },
   { key: "sumo", slug: "sumo-robot", Icon: Swords },
   { key: "drone", slug: "drone", Icon: Drone },
@@ -24,21 +28,25 @@ const READY = [
 /** How many part pictures a card shows. */
 const SHOWN = 5;
 
-/** Ready-made projects: pick one of three, and the lab opens with it built and ready to run. */
+/** Ready-made projects: pick one, and the lab opens with it built and ready to try. */
 export default async function ProjectsPage() {
-  const [t, locale] = await Promise.all([getTranslations("projects"), getLocale()]);
+  const [t, tBench, locale] = await Promise.all([
+    getTranslations("projects"),
+    getTranslations("bench"),
+    getLocale(),
+  ]);
   const cards = READY.flatMap(({ key, slug, Icon }) => {
     const project = getStarterProject(slug);
     const build = getReadyBuild(slug);
-    const title = project?.title ?? build?.title;
-    const netlist = project?.referenceCircuit ?? build?.netlist;
+    const first = slug === BENCH_SLUG;
+    const named = project?.title ?? build?.title;
+    const title = first ? tBench("title") : named && pick(named, locale);
+    const netlist = first ? BENCH_STARTER : (project?.referenceCircuit ?? build?.netlist);
     if (!title || !netlist) return [];
     // One picture for each kind of part on the bench.
     const kinds = [...new Set(netlist.components.map((c) => c.part))];
     const images = kinds.flatMap((part) => PARTS.find((p) => p.slug === part)?.image ?? []);
-    return [
-      { key, slug, Icon, title: pick(title, locale), images, count: netlist.components.length },
-    ];
+    return [{ key, slug, Icon, title, images, count: netlist.components.length }];
   });
 
   return (
@@ -48,7 +56,7 @@ export default async function ProjectsPage() {
         <p className="eyebrow">{t("eyebrow")}</p>
         <h1 className="mt-2 text-[36px] sm:text-[48px]">{t("title")}</h1>
         <p className="mt-3 max-w-2xl text-muted">{t("intro")}</p>
-        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+        <ol className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {cards.map(({ key, slug, Icon, title, images, count }, i) => (
             <li key={slug} className="flex">
               <Link

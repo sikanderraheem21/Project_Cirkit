@@ -4,6 +4,7 @@ import { Maximize2, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { NetlistComponent } from "@/lib/netlist/schema";
+import { buildBenchDiagram } from "@/lib/schematic/bench";
 import { buildDiagram, type Diagram, type Dir, type Pt } from "@/lib/schematic/layout";
 import { SYMBOL_W, type BlockIcon, type SymbolKind } from "@/lib/schematic/symbols";
 import type { OutputState } from "@/lib/workspace/circuit";
@@ -40,12 +41,17 @@ export function CircuitDiagram({
   const tc = useTranslations("workspace.canvas");
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
+  // The first-circuit bench has no Uno: its diagram is laid out as the bench is (lib/bench).
+  const boardless = useWorkspace((s) => s.boardless);
   const { select } = useWorkspace.getState();
   const [zoom, setZoom] = useState(1);
 
   const diagram: Diagram = useMemo(
-    () => buildDiagram(netlist, (slug) => parts.get(slug)?.pins),
-    [netlist, parts],
+    () =>
+      boardless
+        ? buildBenchDiagram(netlist)
+        : buildDiagram(netlist, (slug) => parts.get(slug)?.pins),
+    [netlist, parts, boardless],
   );
   const byId = useMemo(
     () => new Map<string, NetlistComponent>(netlist.components.map((c) => [c.id, c])),
@@ -141,7 +147,9 @@ export function CircuitDiagram({
             <NameTag key={i} at={tag.at} dir={tag.dir} text={tag.text} />
           ))}
 
-          <Board diagram={diagram} name={parts.get("arduino-uno")?.name ?? "Arduino Uno"} />
+          {diagram.board.w > 0 && (
+            <Board diagram={diagram} name={parts.get("arduino-uno")?.name ?? "Arduino Uno"} />
+          )}
 
           {diagram.blocks.map((b) => {
             const selected = selectedId === b.id;
@@ -256,6 +264,8 @@ export function CircuitDiagram({
                     lit={lit}
                     green={s.part === "led-green"}
                     sounding={sounding}
+                    closed={Number(byId.get(s.id)?.props.closed) === 1}
+                    blown={Number(byId.get(s.id)?.props.blown) === 1}
                   />
                 </g>
                 {/* Letters stay readable when the symbol is mirrored. */}
@@ -326,11 +336,17 @@ function TwoPinShape({
   lit,
   green,
   sounding,
+  closed,
+  blown,
 }: {
   kind: SymbolKind;
   lit: number;
   green: boolean;
   sounding: boolean;
+  /** A switch: closed or open. */
+  closed: boolean;
+  /** A bulb or a fuse that has given way. */
+  blown: boolean;
 }): ReactNode {
   const arrow = (x1: number, y1: number, x2: number, y2: number) => {
     // A short line with a small head at (x2, y2).
@@ -424,6 +440,64 @@ function TwoPinShape({
           <path d="M0 0H14M26 0H40M14 -10V10M22 -10V10" />
           <path d="M18 -5V5M26 -5V5" strokeWidth={3} />
           <path d="M6 -10H10M8 -12V-8" strokeWidth={1} />
+        </>
+      );
+    // One cell: the long thin line is plus, the short thick one is minus.
+    case "cell":
+      return (
+        <>
+          <path d="M0 0H17M23 0H40M17 -10V10" />
+          <path d="M23 -5V5" strokeWidth={3} />
+          <path d="M7 -10H11M9 -12V-8" strokeWidth={1} />
+        </>
+      );
+    case "lamp":
+      return (
+        <>
+          {lit > 0 && (
+            <circle
+              data-diagram-led-on=""
+              cx={20}
+              cy={0}
+              r={14}
+              fill="#FFD84A"
+              opacity={0.2 + 0.5 * lit}
+              stroke="none"
+            />
+          )}
+          <path d="M0 0H11M29 0H40" />
+          {/* A burnt-out bulb is drawn broken. */}
+          <circle cx={20} cy={0} r={9} strokeDasharray={blown ? "2.5 2.5" : undefined} />
+          <path d="M13.6 -6.4L26.4 6.4M13.6 6.4L26.4 -6.4" opacity={blown ? 0.4 : 1} />
+        </>
+      );
+    case "switch":
+      return (
+        <>
+          <path d="M0 0H10M30 0H40" />
+          <circle cx={10} cy={0} r={1.6} />
+          <circle cx={30} cy={0} r={1.6} />
+          {/* The lever: down across the gap when closed, lifted when open. */}
+          <path
+            d={closed ? "M10 0H30" : "M10 0L28 -9"}
+            data-diagram-switch={closed ? "closed" : "open"}
+          />
+        </>
+      );
+    case "fuse":
+      return (
+        <>
+          <rect x={8} y={-5} width={24} height={10} />
+          {/* The thin wire through the middle; a blown fuse has a gap in it. */}
+          <path d={blown ? "M0 0H16M24 0H40" : "M0 0H40"} />
+        </>
+      );
+    // A coil round an iron core (the line above it).
+    case "coil":
+      return (
+        <>
+          <path d="M0 0H8M32 0H40M8 -7H32" />
+          <path d="M8 0a3 3 0 0 1 6 0a3 3 0 0 1 6 0a3 3 0 0 1 6 0a3 3 0 0 1 6 0" />
         </>
       );
   }

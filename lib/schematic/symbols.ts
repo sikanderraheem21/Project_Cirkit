@@ -3,7 +3,20 @@
 // modules. Pure and Zod-free, so the lab can import it.
 
 /** IEC symbols for two-pin parts. */
-export type SymbolKind = "resistor" | "led" | "ldr" | "button" | "buzzer" | "motor" | "battery";
+export type SymbolKind =
+  | "resistor"
+  | "led"
+  | "ldr"
+  | "button"
+  | "buzzer"
+  | "motor"
+  | "battery"
+  // The first circuit's parts (lib/bench).
+  | "cell"
+  | "lamp"
+  | "switch"
+  | "fuse"
+  | "coil";
 
 /** A small picture inside a box, for boxes that have a well-known symbol of their own. */
 export type BlockIcon = "pot" | "relay" | "servo";
@@ -27,6 +40,11 @@ const TWO_PIN: Record<string, TwoPin> = {
   "drone-motor": { kind: "motor", pins: ["+", "-"] },
   "battery-pack-4aa": { kind: "battery", pins: ["+", "-"] },
   "lipo-1s": { kind: "battery", pins: ["+", "-"] },
+  "cell-aa": { kind: "cell", pins: ["+", "-"] },
+  "torch-bulb": { kind: "lamp", pins: ["1", "2"] },
+  switch: { kind: "switch", pins: ["1", "2"] },
+  fuse: { kind: "fuse", pins: ["1", "2"] },
+  electromagnet: { kind: "coil", pins: ["1", "2"] },
 };
 
 const BLOCK_ICON: Record<string, BlockIcon> = {

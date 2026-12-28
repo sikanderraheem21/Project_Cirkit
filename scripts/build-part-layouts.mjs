@@ -97,6 +97,12 @@ const HAND = {
   "gear-motor-tt": { w: 150, h: 70, pins: { "+": [118, 69], "-": [130, 69] } },
   "line-sensor-tcrt5000": { w: 120, h: 40, pins: { VCC: [1, 12], GND: [1, 20], AO: [1, 28] } },
   "battery-pack-4aa": { w: 160, h: 110, pins: { "+": [159, 45], "-": [159, 65] } },
+  // The first circuit's parts (lib/bench): pins read off each drawing's viewBox by hand.
+  "cell-aa": { w: 160, h: 70, pins: { "+": [157, 35], "-": [3, 35] } },
+  "torch-bulb": { w: 140, h: 120, pins: { 1: [28, 102], 2: [112, 102] } },
+  switch: { w: 160, h: 90, pins: { 1: [18, 70], 2: [142, 70] } },
+  fuse: { w: 130, h: 50, pins: { 1: [3, 25], 2: [127, 25] } },
+  electromagnet: { w: 170, h: 100, pins: { 1: [3, 12], 2: [57, 82] } },
   // The drone's parts (docs/arena.md).
   "mpu-6050": { w: 80, h: 92, pins: { VCC: [1, 10], GND: [1, 20], SCL: [1, 30], SDA: [1, 40] } },
   "drone-motor": { w: 70, h: 78, pins: { "+": [29, 77], "-": [41, 77] } },
@@ -137,6 +143,8 @@ const GLOW = {
   "led-green": [20, 13, 13],
   "led-yellow": [20, 13, 13],
   "led-blue": [20, 13, 13],
+  // The torch bulb's glass.
+  "torch-bulb": [70, 34, 30],
 };
 /** Where a fan's propeller turns: the shaft and the blades' reach (centre and radius). */
 const SPIN = { "fan-module-l9110": [75, 66, 61] };

@@ -34,7 +34,7 @@
   ],
   "ratedVoltage": null,
   "wokwiElement": null,
-  "simModel": "none",
+  "simModel": "electromagnet",
   "defaultProps": {},
   "beginnerMistakes": [
     {

@@ -1,0 +1,100 @@
+{
+  "slug": "fuse",
+  "name": {
+    "en": "Fuse (0.5 A)",
+    "ur": "فیوز (0.5 A)"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Breaks the circuit when too much current flows, to keep everything else safe.",
+    "ur": "جب بہت زیادہ کرنٹ بہے تو سرکٹ توڑ دیتا ہے، تاکہ باقی سب کچھ محفوظ رہے۔"
+  },
+  "description": {
+    "en": "A fuse is a short, thin wire inside a small glass tube. Current flows through it like through any wire. If too much current flows, the thin wire gets hot and melts. That leaves a gap, so the current stops before a cell, a wire or a motor can get hot. We say the fuse has blown. A blown fuse cannot be mended: you find out what went wrong, fix it, and then put in a new fuse. This one blows above 0.5 A. A fuse goes in the loop, in a row with the things it protects."
+  },
+  "image": "/parts/fuse.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "One metal end. Either wire can go here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "The other metal end. The second wire goes here."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "fuse",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Putting in a new fuse without finding the cause. It will blow again. Look for a short circuit first."
+    },
+    {
+      "en": "Using a thick wire in place of a fuse. Then nothing melts, and the cell or the wires get hot."
+    },
+    {
+      "en": "Wiring the fuse beside the loop and not in it. A fuse only protects what the current passes through after it."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old plugs, chargers and radios"
+  },
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "intro": {
+      "en": "Move the slider to push more current through the fuse.",
+      "ur": "سلائیڈر ہلا کر فیوز میں سے زیادہ کرنٹ گزاریں۔"
+    },
+    "control": {
+      "en": "Current in the loop",
+      "ur": "چکر میں کرنٹ"
+    },
+    "readingLabel": "amps",
+    "min": 0,
+    "max": 1,
+    "step": 0.1,
+    "initial": 0.3,
+    "unit": "A",
+    "minLabel": {
+      "en": "No current",
+      "ur": "کوئی کرنٹ نہیں"
+    },
+    "maxLabel": {
+      "en": "A lot",
+      "ur": "بہت زیادہ"
+    },
+    "ranges": [
+      {
+        "max": 0.5,
+        "label": {
+          "en": "Fine: the fuse lets the current through",
+          "ur": "ٹھیک: فیوز کرنٹ کو گزرنے دیتا ہے"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 1,
+        "label": {
+          "en": "Too much: the thin wire melts and the fuse blows",
+          "ur": "بہت زیادہ: پتلی تار پگھل جاتی ہے اور فیوز اڑ جاتا ہے"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

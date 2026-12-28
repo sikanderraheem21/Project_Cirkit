@@ -379,7 +379,11 @@
         "data": "Data (blue)",
         "analog": "Analog (purple)",
         "ground": "Ground (grey)"
-      }
+      },
+      "closeSwitch": "Close the switch",
+      "openSwitch": "Open the switch",
+      "newBulb": "Put in a new bulb",
+      "newFuse": "Put in a new fuse"
     },
     "connect": {
       "title": "Connect two pins",
@@ -987,6 +991,10 @@
       "drone": {
         "body": "Four motors and a sensor that feels which way is up. Take off and keep it steady.",
         "run": "Run takes off, on the screen only"
+      },
+      "first": {
+        "body": "A cell, a switch and a bulb. No board and no code: close the switch and the bulb lights.",
+        "run": "Tap the switch, then add a cell or a fuse"
       }
     }
   },
@@ -1272,7 +1280,10 @@
       "denied": "I cannot use the microphone. Allow it in your browser, then tap again.",
       "silence": "I did not hear anything. Tap and try again.",
       "unavailable": "Listening is not working right now. You can type instead."
-    }
+    },
+    "switchClosed": "Switch closed.",
+    "switchOpened": "Switch open.",
+    "helpBench": "Say: add a cell. Connect the cell to the bulb. Close the switch. What is a fuse? Why is it dark? I will tell you what the circuit is doing, and why."
   },
   "ideaPlan": {
     "metaTitle": "Your plan",
@@ -1314,5 +1325,24 @@
     "errorBody": "This is our mistake, not yours. Try again. If it happens again, go back to the start.",
     "retry": "Try again",
     "home": "Go to the start page"
+  },
+  "bench": {
+    "title": "My first circuit",
+    "hint": "Tap a pin, then another pin, to join them with a wire. Tap the switch to close it or open it.",
+    "note": {
+      "empty": "The bench is empty. Add a cell, a bulb and a switch, then join them in a loop.",
+      "noCell": "Nothing pushes the current yet. Add a cell: it is what makes electricity move.",
+      "noLoop": "Nothing is on yet. Current needs a full loop: out of the cell’s plus end, through the bulb, and back to the minus end.",
+      "switchOpen": "The switch is open, so there is a gap in the loop and no current can pass. Tap the switch to close it.",
+      "opposed": "Two cells face each other, so they push against each other and nothing moves. Turn one round: plus goes to minus.",
+      "bulbDim": "The bulb glows, but only a little: it is not getting a strong enough push. Add another cell in a row to make it brighter.",
+      "bulbsShare": "The bulbs are in a row, so they share the push from the cell and each one is dim. Add a cell, or wire the bulbs side by side.",
+      "bulbBright": "The bulb is bright. Current runs round the whole loop: out of the cell, through the bulb, and back.",
+      "motorOn": "The motor turns. Swap its two wires and it turns the other way. More cells make it faster.",
+      "magnetOn": "The nail is a magnet now, because current runs through its coil. Open the loop and it lets go.",
+      "short": "Short circuit! A wire joins the cell’s plus end straight to its minus end, with nothing to slow the current. The cell gets hot and runs flat. Take that wire away.",
+      "fuseBlown": "The fuse blew. Too much current ran through it, so its thin wire melted and opened the loop. That kept the cell safe. Find what went wrong, then put in a new fuse.",
+      "bulbBlown": "The bulb burned out. It got more volts than it can take: it is made for 2.5 V, so two cells are enough. Take a cell away, then put in a new bulb."
+    }
   }
 }

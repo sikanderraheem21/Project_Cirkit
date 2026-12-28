@@ -8,6 +8,7 @@ import {
   moveComponent,
   removeComponent,
   removeWire,
+  setProp,
   setWireColor,
   type PinTypeOf,
 } from "@/lib/netlist/edit";
@@ -30,6 +31,8 @@ const SERIAL_MAX_CHARS = 6000;
 type WorkspaceState = {
   /** Which project the state belongs to (null until the page has loaded it). */
   loadedFor: string | null;
+  /** The first-circuit bench: there is no Uno, so nothing draws one or offers its pins. */
+  boardless: boolean;
   netlist: Netlist;
   /** The sketch being edited. */
   code: string;
@@ -45,7 +48,13 @@ type WorkspaceState = {
   serial: string;
   problem: SimProblem | null;
 
-  init(slug: string, netlist: Netlist, code: string, sensorValues: Record<string, number>): void;
+  init(
+    slug: string,
+    netlist: Netlist,
+    code: string,
+    sensorValues: Record<string, number>,
+    boardless?: boolean,
+  ): void;
   setCode(code: string): void;
   replaceNetlist(netlist: Netlist): void;
   select(selection: Selection): void;
@@ -61,6 +70,8 @@ type WorkspaceState = {
     props?: Record<string, number | string>,
   ): string;
   movePart(id: string, to: { x: number; y: number }): void;
+  /** One setting of a part: a switch closed or open, a blown bulb replaced. */
+  setPartProp(id: string, key: string, value: number | string): void;
   removePart(id: string): void;
   removeWire(index: number): void;
   setWireColor(index: number, color: WireColor): void;
@@ -76,6 +87,7 @@ const sameEnd = (a: Endpoint, b: Endpoint) => a.c === b.c && a.pin === b.pin;
 
 export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   loadedFor: null,
+  boardless: false,
   netlist: { board: "arduino-uno", components: [], wires: [] },
   code: "",
   selection: null,
@@ -87,9 +99,10 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   serial: "",
   problem: null,
 
-  init: (slug, netlist, code, sensorValues) =>
+  init: (slug, netlist, code, sensorValues, boardless = false) =>
     set({
       loadedFor: slug,
+      boardless,
       netlist,
       code,
       sensorValues,
@@ -102,8 +115,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       problem: null,
     }),
   setCode: (code) => set({ code }),
-  replaceNetlist: (netlist) =>
-    set({ netlist, selection: null, pending: null, connecting: false }),
+  replaceNetlist: (netlist) => set({ netlist, selection: null, pending: null, connecting: false }),
   select: (selection) => set({ selection, pending: null, connecting: false }),
 
   tapPin: (end, typeOf) => {
@@ -133,6 +145,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     return id;
   },
   movePart: (id, to) => set((s) => ({ netlist: moveComponent(s.netlist, id, to) })),
+  setPartProp: (id, key, value) => set((s) => ({ netlist: setProp(s.netlist, id, key, value) })),
   removePart: (id) =>
     set((s) => {
       const sensorValues = { ...s.sensorValues };

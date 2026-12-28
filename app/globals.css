@@ -206,6 +206,13 @@
   }
 }
 
+/* The first-circuit bench. A turning wheel's tread runs past: one step of its dashes. */
+@keyframes tread {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
 /* The lab's 2D circuit. The ring round a pin that can take a wire, breathing in and out. */
 @keyframes pin-glow {
   0%,

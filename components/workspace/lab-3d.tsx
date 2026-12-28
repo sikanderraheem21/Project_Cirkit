@@ -152,6 +152,14 @@ export function Lab3D({
           useVoice.setState((s) => ({ taps: s.taps + 1 }));
         },
         onPick: (picked) => store().select(picked),
+        // The first-circuit bench: no Uno on the desk, and a tap on a switch works it.
+        boardless: store().boardless,
+        onTap: (id) => {
+          const c = store().netlist.components.find((k) => k.id === id);
+          if (c && latest.current.parts.get(c.part)?.simModel === "switch") {
+            store().setPartProp(id, "closed", Number(c.props.closed) === 1 ? 0 : 1);
+          }
+        },
         onPin: (end) => store().tapPin(end, latest.current.typeOf),
         onMove: (id, to) => store().movePart(id, to),
         pinLabel: (end) => {

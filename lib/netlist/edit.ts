@@ -20,6 +20,11 @@ const ID_PREFIX: Record<string, string> = {
   "servo-sg90": "servo",
   "lcd-16x2-i2c": "lcd",
   "relay-module": "relay",
+  "cell-aa": "cell",
+  "torch-bulb": "bulb",
+  switch: "switch",
+  "gear-motor-tt": "motor",
+  electromagnet: "magnet",
 };
 
 export function nextComponentId(netlist: Netlist, part: string): string {
@@ -57,6 +62,21 @@ export function removeComponent(netlist: Netlist, id: string): Netlist {
     ...netlist,
     components: netlist.components.filter((c) => c.id !== id),
     wires: netlist.wires.filter((w) => w.from.c !== id && w.to.c !== id),
+  };
+}
+
+/** Sets one setting of a part (a switch's `closed`, a blown bulb's `blown`). */
+export function setProp(
+  netlist: Netlist,
+  id: string,
+  key: string,
+  value: number | string,
+): Netlist {
+  return {
+    ...netlist,
+    components: netlist.components.map((c) =>
+      c.id === id ? { ...c, props: { ...c.props, [key]: value } } : c,
+    ),
   };
 }
 

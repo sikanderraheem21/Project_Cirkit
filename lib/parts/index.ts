@@ -4,6 +4,7 @@ import breadboard from "@/data/parts/breadboard.json";
 import cellAa from "@/data/parts/cell-aa.json";
 import dht11 from "@/data/parts/dht11.json";
 import electromagnet from "@/data/parts/electromagnet.json";
+import fuse from "@/data/parts/fuse.json";
 import fanModule from "@/data/parts/fan-module-l9110.json";
 import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
@@ -41,10 +42,12 @@ const RAW: unknown[] = [
   breadboard,
   jumperWires,
   // The first circuit in class 5 and 6 science: a cell, a bulb, a switch (and the wires above),
-  // then an electromagnet. To learn from in the library; they do not go on the bench.
+  // a fuse, then an electromagnet. They go on the first-circuit bench (lib/bench), not beside
+  // the Uno.
   cellAa,
   torchBulb,
   simpleSwitch,
+  fuse,
   electromagnet,
   ledRed,
   ledYellow,

@@ -27,6 +27,8 @@ import { judgeRing } from "@/lib/arena/builds";
 import { useArena } from "@/lib/arena/store";
 import type { Machine } from "@/lib/arena/machines";
 import { benchMachine } from "@/lib/arena/wiring";
+import { benchOutputs } from "@/lib/bench/outputs";
+import { solveBench } from "@/lib/bench/solve";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
@@ -37,6 +39,7 @@ import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circ
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
+import { BenchCoach } from "./bench-coach";
 import { CircuitCanvas } from "./circuit-canvas";
 import { CircuitDiagram } from "./circuit-diagram";
 import { CodePanel } from "./code-panel";
@@ -160,6 +163,9 @@ export function Workspace({
 }) {
   const t = useTranslations("workspace");
   const tVoice = useTranslations("voice");
+  const tBench = useTranslations("bench");
+  // The first-circuit bench: no Uno, no code, nothing to run. The circuit works by itself.
+  const bench = project.bench === true;
   /** What a ready-made project is and does: the buddy says it on arrival, and when asked. */
   const introKey = INTROS[project.slug];
   const intro = introKey && tVoice(`intro.${introKey}`);
@@ -178,10 +184,10 @@ export function Workspace({
   const [closed3d, setClosed3d] = useState(false);
   const isNew = project.slug === NEW_SLUG;
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
-  const [side, setSide] = useState<Side>(isNew ? "help" : "code");
+  const [side, setSide] = useState<Side>(isNew || bench ? "help" : "code");
   const [muted, setMuted] = useState(false);
   // Wide screens: the code and the AI helper share one floating sheet, which can be put away.
-  const [sheetOpen, setSheetOpen] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(!bench);
   // 2D is the default. 3D and the diagram show the same circuit from the same store; 3D can also
   // change it, the diagram only shows it.
   const linked = useSyncExternalStore(never, linkedView, () => "2d" as const);
@@ -207,8 +213,8 @@ export function Workspace({
     const startCode =
       savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code;
     loaded.current = { netlist: start, code: startCode };
-    useWorkspace.getState().init(project.slug, start, startCode, sensors);
-  }, [project, partMap]);
+    useWorkspace.getState().init(project.slug, start, startCode, sensors, bench);
+  }, [project, partMap, bench]);
 
   useEffect(() => {
     // Save only real changes, never the circuit we just loaded.
@@ -245,10 +251,29 @@ export function Workspace({
     () => checkSafety(netlist, (slug) => partMap.get(slug)),
     [netlist, partMap],
   );
+  // On the first-circuit bench the circuit is worked out as it stands (lib/bench): which bulbs
+  // light, what is over its limit, and the one line that says why.
+  const benchState = useMemo(() => (bench ? solveBench(netlist) : null), [bench, netlist]);
   const outputs = useMemo(
-    () => outputStates(bindings, status === "running" ? frame : null),
-    [bindings, frame, status],
+    () =>
+      benchState
+        ? benchOutputs(benchState)
+        : outputStates(bindings, status === "running" ? frame : null),
+    [benchState, bindings, frame, status],
   );
+  // A part over its limit gives way a moment later, so the student sees the flash first. It is
+  // then marked blown, and stays so until a new one is put in.
+  const blowing = benchState?.blowing.join(",") ?? "";
+  useEffect(() => {
+    if (!blowing) return;
+    const id = setTimeout(() => {
+      const w = useWorkspace.getState();
+      // Whatever is over its limit now: the bench may have changed in the meantime.
+      for (const part of solveBench(w.netlist).blowing) w.setPartProp(part, "blown", 1);
+    }, 650);
+    return () => clearTimeout(id);
+  }, [blowing]);
+  const benchLine = benchState ? tBench(`note.${benchState.note}`) : undefined;
   const loudest = Object.values(outputs).reduce(
     (hz, o) => (o.kind === "buzzer" ? Math.max(hz, o.hz) : hz),
     0,
@@ -391,7 +416,7 @@ export function Workspace({
     <div
       className={`flex min-h-dvh flex-col bg-ws-bg pb-20 text-ws-text lg:relative lg:block lg:h-dvh lg:overflow-hidden lg:pb-0 lg:[--hud-start:7.5rem] lg:[--hud-top:8.5rem] lg:[--sheet:22.5rem] xl:[--sheet:26.25rem] ${
         sheetOpen ? "lg:[--hud-end:calc(var(--sheet)+1.5rem)]" : "lg:[--hud-end:5.5rem]"
-      } ${hasSensors ? "lg:[--hud-bottom:9.75rem]" : "lg:[--hud-bottom:5rem]"}`}
+      } ${hasSensors || bench ? "lg:[--hud-bottom:9.75rem]" : "lg:[--hud-bottom:5rem]"}`}
     >
       {/* Top bar */}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ws-line bg-ws-panel px-3 py-2 sm:px-4 lg:pointer-events-none lg:absolute lg:inset-x-3 lg:top-3 lg:z-30 lg:flex-nowrap lg:justify-between lg:gap-3 lg:border-0 lg:bg-transparent lg:p-0">
@@ -424,7 +449,12 @@ export function Workspace({
             ))}
           </ol>
         </nav>
-        <div className="ms-auto flex items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:ps-3 lg:hud-glass">
+        {/* Nothing to run on the first-circuit bench: the circuit is always live. */}
+        <div
+          className={`ms-auto items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:ps-3 lg:hud-glass ${
+            bench ? "hidden" : "flex"
+          }`}
+        >
           {(running || status === "paused") && frame && (
             <span
               className="hidden font-mono text-xs text-ws-muted sm:inline"
@@ -501,7 +531,7 @@ export function Workspace({
         aria-label={t("views.label")}
         className="flex gap-1 border-b border-ws-line bg-ws-panel p-1 lg:hidden"
       >
-        {VIEWS.map((v) => (
+        {VIEWS.filter((v) => !bench || v !== "code").map((v) => (
           <button
             key={v}
             type="button"
@@ -567,7 +597,9 @@ export function Workspace({
                     ? t("canvas.hint3d")
                     : canvasView === "diagram"
                       ? t("canvas.hintDiagram")
-                      : undefined
+                      : bench
+                        ? tBench("hint")
+                        : undefined
                 }
               />
             </div>
@@ -636,7 +668,11 @@ export function Workspace({
           {/* Not during a round or a flight: the ring is there instead. */}
           {!ring && (
             <div className="lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:bottom-[4.75rem] lg:z-20 lg:flex lg:justify-center">
-              <WorldInputs parts={partMap} bindings={bindings} />
+              {benchState ? (
+                <BenchCoach note={benchState.note} />
+              ) : (
+                <WorldInputs parts={partMap} bindings={bindings} />
+              )}
             </div>
           )}
         </main>
@@ -653,35 +689,37 @@ export function Workspace({
             aria-label={t("side.label")}
             className={`hidden gap-1 lg:flex ${sheetOpen ? "" : "lg:flex-col"}`}
           >
-            {(["code", "help"] as const).map((v) => {
-              const Icon = v === "code" ? Code2 : Sparkles;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  id={`ws-side-${v}`}
-                  aria-selected={sheetOpen && side === v}
-                  aria-controls={`ws-view-${v}`}
-                  aria-label={t(`views.${v}`)}
-                  title={sheetOpen ? undefined : t(`views.${v}`)}
-                  onClick={() => {
-                    setSide(v);
-                    setSheetOpen(true);
-                  }}
-                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-medium ${
-                    sheetOpen ? "flex-1" : "w-11"
-                  } ${
-                    sheetOpen && side === v
-                      ? "bg-ws-text text-ws-bg"
-                      : "text-ws-muted hover:text-ws-text"
-                  }`}
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {sheetOpen && t(`views.${v}`)}
-                </button>
-              );
-            })}
+            {(["code", "help"] as const)
+              .filter((v) => !bench || v !== "code")
+              .map((v) => {
+                const Icon = v === "code" ? Code2 : Sparkles;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    id={`ws-side-${v}`}
+                    aria-selected={sheetOpen && side === v}
+                    aria-controls={`ws-view-${v}`}
+                    aria-label={t(`views.${v}`)}
+                    title={sheetOpen ? undefined : t(`views.${v}`)}
+                    onClick={() => {
+                      setSide(v);
+                      setSheetOpen(true);
+                    }}
+                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-medium ${
+                      sheetOpen ? "flex-1" : "w-11"
+                    } ${
+                      sheetOpen && side === v
+                        ? "bg-ws-text text-ws-bg"
+                        : "text-ws-muted hover:text-ws-text"
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    {sheetOpen && t(`views.${v}`)}
+                  </button>
+                );
+              })}
             <button
               type="button"
               onClick={() => setSheetOpen((o) => !o)}
@@ -731,7 +769,8 @@ export function Workspace({
               canBuildHere={isNew}
               parts={partMap}
               typeOf={typeOf}
-              about={intro}
+              about={intro ?? benchLine}
+              coach={benchLine}
               onStartHere={startFresh}
               onRun={run}
               onStop={stop}

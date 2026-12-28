@@ -1,6 +1,6 @@
 "use client";
 
-import { Cable, Trash2, X } from "lucide-react";
+import { Cable, RefreshCw, ToggleLeft, ToggleRight, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 import { BOARD_ID } from "@/lib/canvas/layout";
@@ -34,7 +34,7 @@ export function SelectionBar({
   const pending = useWorkspace((s) => s.pending);
   const connecting = useWorkspace((s) => s.connecting);
   const glow = useGlow(parts);
-  const { cancelWire, removePart, removeWire, setWireColor } = useWorkspace.getState();
+  const { cancelWire, removePart, removeWire, setWireColor, setPartProp } = useWorkspace.getState();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
   if (connectFrom !== null) {
@@ -85,12 +85,43 @@ export function SelectionBar({
   if (selection?.kind === "component") {
     const c = netlist.components.find((k) => k.id === selection.id);
     if (!c) return null;
+    // The first-circuit bench: a switch is worked from here too, and a blown part replaced.
+    const model = parts.get(c.part)?.simModel;
+    const closed = Number(c.props.closed) === 1;
+    const blown = Number(c.props.blown) === 1;
     return (
       <div className="flex flex-wrap items-center gap-2">
         <span className="me-1 text-sm text-ws-text">
           {parts.get(c.part)?.name}{" "}
           <span className="font-mono text-xs text-ws-muted">({c.id})</span>
         </span>
+        {model === "switch" && (
+          <button
+            type="button"
+            onClick={() => setPartProp(c.id, "closed", closed ? 0 : 1)}
+            aria-pressed={closed}
+            data-testid="switch-toggle"
+            className={barButton}
+          >
+            {closed ? (
+              <ToggleRight className="size-4 text-lime" aria-hidden="true" />
+            ) : (
+              <ToggleLeft className="size-4" aria-hidden="true" />
+            )}
+            {t(closed ? "selection.openSwitch" : "selection.closeSwitch")}
+          </button>
+        )}
+        {blown && (model === "bulb" || model === "fuse") && (
+          <button
+            type="button"
+            onClick={() => setPartProp(c.id, "blown", 0)}
+            data-testid="replace-part"
+            className={barButton}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            {t(model === "bulb" ? "selection.newBulb" : "selection.newFuse")}
+          </button>
+        )}
         <button type="button" onClick={() => setConnectFrom(c.id)} className={barButton}>
           <Cable className="size-4" aria-hidden="true" />
           {t("selection.connect")}
@@ -186,13 +217,16 @@ function ConnectForm({
   const options = (
     <>
       <option value="">{t("choose")}</option>
-      <optgroup label="Arduino Uno (uno)">
-        {boardPins.map((pin) => (
-          <option key={pin} value={`${BOARD_ID}|${pin}`}>
-            {`uno · ${pin}`}
-          </option>
-        ))}
-      </optgroup>
+      {/* No Uno on the first-circuit bench: then it has no pins to offer. */}
+      {boardPins.length > 0 && (
+        <optgroup label="Arduino Uno (uno)">
+          {boardPins.map((pin) => (
+            <option key={pin} value={`${BOARD_ID}|${pin}`}>
+              {`uno · ${pin}`}
+            </option>
+          ))}
+        </optgroup>
+      )}
       {netlist.components.map((c) => {
         const info = parts.get(c.part);
         return (

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useAgentRun } from "@/lib/agents/run-store";
+import { benchSpot } from "@/lib/bench/parts";
 import { hasWire, type PinTypeOf } from "@/lib/netlist/edit";
 import { BOARD_ID } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist } from "@/lib/netlist/schema";
@@ -81,6 +82,7 @@ export function VoiceControl({
   parts,
   typeOf,
   about,
+  coach,
   onRun,
   onStop,
   onIdea,
@@ -92,6 +94,11 @@ export function VoiceControl({
   typeOf: PinTypeOf;
   /** What this ready-made project is and does, said when the student asks "explain this". */
   about?: string;
+  /**
+   * The first-circuit bench only (lib/bench): the line that says what the circuit is doing and
+   * why. The helper says it whenever it changes, and when asked "why?".
+   */
+  coach?: string;
   onRun: () => void;
   onStop: () => void;
   /** A sentence that is not a command. Answers false when no new idea can start now. */
@@ -196,6 +203,7 @@ export function VoiceControl({
         parts: [...parts.values()].filter((p) => p.simModel !== "board" && p.simModel !== "none"),
         netlist: lab.netlist,
         pending: lab.pending,
+        noBoard: lab.boardless,
       });
       const nameOf = (end: Endpoint) => {
         if (end.c === BOARD_ID)
@@ -222,8 +230,13 @@ export function VoiceControl({
           if (building) return answer(t("busy"));
           const part = parts.get(command.slug);
           if (!part) return answer(t("unclear.noPart"));
+          const count = lab.netlist.components.length;
           change(() =>
-            lab.addPart(part.slug, voiceSpot(lab.netlist.components.length), part.defaultProps),
+            lab.addPart(
+              part.slug,
+              lab.boardless ? benchSpot(count) : voiceSpot(count),
+              part.defaultProps,
+            ),
           );
           return answer(t("added", { part: part.name }));
         }
@@ -258,7 +271,7 @@ export function VoiceControl({
             return answer(t("wireStart"));
           }
           lab.startWire(from);
-          const { best } = wireTargets(lab.netlist, from, (slug) => parts.get(slug));
+          const { best } = wireTargets(lab.netlist, from, (slug) => parts.get(slug), lab.boardless);
           const pin = pinName(from);
           return answer(
             best ? t("wireHeld", { pin, to: pinName(best) }) : t("wireHeldAny", { pin }),
@@ -270,7 +283,21 @@ export function VoiceControl({
           change(() => lab.removePart(command.id));
           return answer(t("removed", { part }));
         }
+        case "setSwitch": {
+          if (building) return answer(t("busy"));
+          change(() => lab.setPartProp(command.id, "closed", command.closed ? 1 : 0));
+          return answer(t(command.closed ? "switchClosed" : "switchOpened"));
+        }
+        case "whatIs": {
+          // The part's own line from the library: no AI, and the same words as the library page.
+          const part = parts.get(command.slug);
+          return answer(part ? `${part.name}. ${part.job}` : t("cannotAnswer"));
+        }
+        case "why":
+          return answer(coach ?? t("cannotAnswer"));
         case "run":
+          // Nothing to run on the first-circuit bench: say what the circuit is doing instead.
+          if (coach !== undefined) return answer(coach);
           onRun();
           return answer(t("running"));
         case "stop":
@@ -306,7 +333,7 @@ export function VoiceControl({
           return answer(t("explainBench", { parts: names.slice(0, 6).join(", ") }));
         }
         case "help":
-          return answer(t("help"));
+          return answer(t(coach !== undefined ? "helpBench" : "help"));
         case "hello":
           return answer(t("hello"));
         case "question":
@@ -315,7 +342,7 @@ export function VoiceControl({
           return answer(t(`unclear.${command.why}`));
       }
     },
-    [parts, typeOf, about, onRun, onStop, onIdea, onShowCircuit, answer, t],
+    [parts, typeOf, about, coach, onRun, onStop, onIdea, onShowCircuit, answer, t],
   );
 
   /** Stops the microphone without closing the bar. */
@@ -419,6 +446,14 @@ export function VoiceControl({
   useEffect(() => {
     latest.current = { toggle, begin, later, handle, answer };
   });
+  // The first-circuit bench: the helper says the circuit's line whenever it changes (not as the
+  // lab opens), in its bubble in 3D and aloud when its voice is on.
+  const coachSaid = useRef(coach);
+  useEffect(() => {
+    if (coach === undefined || coach === coachSaid.current) return;
+    coachSaid.current = coach;
+    latest.current.answer(coach);
+  }, [coach]);
   useEffect(
     () =>
       useVoice.subscribe((s, was) => {

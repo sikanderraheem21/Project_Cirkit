@@ -100,6 +100,10 @@ export type LabOptions = {
   onBuddy(): void;
   /** A tap on a part, a wire or the empty desk. */
   onPick(selection: Selection): void;
+  /** A tap (not a drag) on a part: a switch on the first-circuit bench is worked by it. */
+  onTap?(id: string): void;
+  /** The first-circuit bench (lib/bench): there is no Uno on the desk. */
+  boardless?: boolean;
   /** A tap on a pin: the first starts a wire, the second finishes it. */
   onPin(end: Endpoint): void;
   /** A part dragged to a new place, in canvas units. */
@@ -422,7 +426,10 @@ export class LabScene {
   /** Show this circuit. Part drawings load first, so the scene appears complete. */
   async setCircuit(netlist: Netlist, parts: ReadonlyMap<string, LabPartInfo>) {
     const token = ++this.buildToken;
-    const slugs = new Set([BOARD_PART, ...netlist.components.map((c) => c.part)]);
+    const slugs = new Set([
+      ...(this.opts.boardless ? [] : [BOARD_PART]),
+      ...netlist.components.map((c) => c.part),
+    ]);
     await Promise.all(
       [...slugs].map((slug) => {
         const layout = layoutFor(slug);
@@ -444,7 +451,9 @@ export class LabScene {
         .map(([id, s]) =>
           s.kind === "led"
             ? `${id}:${s.brightness.toFixed(2)}`
-            : `${id}:${s.kind === "buzzer" ? s.hz : s.kind === "fan" ? s.speed.toFixed(2) : 0}`,
+            : s.kind === "magnet"
+              ? `${id}:m${s.pull.toFixed(2)}`
+              : `${id}:${s.kind === "buzzer" ? s.hz : s.kind === "fan" ? s.speed.toFixed(2) : s.kind}`,
         )
         .join("|");
     if (key(outputs) === key(this.outputs)) return;
@@ -729,7 +738,7 @@ export class LabScene {
    */
   private sync(netlist: Netlist) {
     const first = !this.built;
-    if (first) {
+    if (first && !this.opts.boardless) {
       // The Uno never moves, so it is built once.
       this.board = buildModel(this.kit, {
         slug: BOARD_PART,
@@ -854,10 +863,12 @@ export class LabScene {
   /** The area the camera frames, and the desk and the light that follow it. */
   private layGround(netlist: Netlist) {
     const uno = layoutFor(BOARD_PART)!;
-    let minX = BOARD_POS.x;
-    let minZ = BOARD_POS.y;
-    let maxX = BOARD_POS.x + uno.w;
-    let maxZ = BOARD_POS.y + uno.h;
+    // With no Uno the area is the parts' own; an empty desk gets room for a first circuit.
+    const none = this.opts.boardless === true;
+    let minX = none ? Infinity : BOARD_POS.x;
+    let minZ = none ? Infinity : BOARD_POS.y;
+    let maxX = none ? -Infinity : BOARD_POS.x + uno.w;
+    let maxZ = none ? -Infinity : BOARD_POS.y + uno.h;
     let tall = this.board?.height ?? 0;
     for (const c of netlist.components) {
       const l = layoutFor(c.part);
@@ -869,6 +880,7 @@ export class LabScene {
       maxZ = Math.max(maxZ, o.y + l.h);
       tall = Math.max(tall, this.nodes.get(c.id)?.model.height ?? 0);
     }
+    if (!Number.isFinite(minX)) [minX, minZ, maxX, maxZ] = [0, 0, 480, 320];
     this.centre.set((minX + maxX) / 2, 12, (minZ + maxZ) / 2);
     this.corners = [minX, maxX].flatMap((x) =>
       [minZ, maxZ].flatMap((z) => [new Vector3(x, 0, z), new Vector3(x, tall + 6, z)]),
@@ -913,8 +925,10 @@ export class LabScene {
       this.dots = new InstancedMesh(
         this.kit.share("dot", () => new SphereGeometry(1, 14, 8)),
         this.kit.share("dot-paint", () => new MeshBasicMaterial({ toneMapped: false })),
-        this.spots.length,
+        // Never an empty buffer: a bench with no Uno and no parts yet has no pins at all.
+        Math.max(1, this.spots.length),
       );
+      this.dots.count = this.spots.length;
       // The dots move with the parts, so three.js must not cull them by their first positions.
       this.dots.frustumCulled = false;
       this.scene.add(this.dots);
@@ -1677,8 +1691,10 @@ export class LabScene {
     }
     if (pick.kind === "pin") this.opts.onPin(pick.spot.end);
     else if (pick.kind === "wire") this.opts.onPick({ kind: "wire", index: pick.index });
-    else if (pick.kind === "part") this.opts.onPick({ kind: "component", id: pick.id });
-    else this.opts.onPick(null);
+    else if (pick.kind === "part") {
+      this.opts.onPick({ kind: "component", id: pick.id });
+      this.opts.onTap?.(pick.id);
+    } else this.opts.onPick(null);
   };
 
   private onPointerCancel = () => this.endPress();

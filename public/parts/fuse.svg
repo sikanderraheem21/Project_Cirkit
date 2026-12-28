@@ -1,0 +1,16 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: a small glass fuse (0.5 A) with a lead at each end -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 50">
+  <!-- the two leads -->
+  <rect x="2" y="23" width="16" height="4" rx="2" fill="#b9bcbf"/>
+  <rect x="112" y="23" width="16" height="4" rx="2" fill="#b9bcbf"/>
+  <!-- glass tube, with the thin wire that melts -->
+  <rect x="30" y="13" width="70" height="24" rx="4" fill="#e8f3f5" stroke="#9fb4b8" stroke-width="1.5"/>
+  <path d="M33 25c8-5 12 5 20 0s12 5 20 0 12 5 24 0" stroke="#8a8f93" stroke-width="1.5" fill="none"/>
+  <path d="M38 17h46" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  <!-- metal caps -->
+  <rect x="14" y="10" width="20" height="30" rx="3" fill="#cfd2d4"/>
+  <rect x="14" y="10" width="20" height="8" rx="3" fill="#e4e6e7"/>
+  <rect x="96" y="10" width="20" height="30" rx="3" fill="#cfd2d4"/>
+  <rect x="96" y="10" width="20" height="8" rx="3" fill="#e4e6e7"/>
+  <text x="65" y="47" fill="#5b6064" font-family="Arial, sans-serif" font-size="8" font-weight="700" text-anchor="middle">0.5 A</text>
+</svg>

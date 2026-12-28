@@ -8,6 +8,8 @@ export type WorkspacePin = { id: string; type: PinTypeLite; label: string };
 export type WorkspacePart = {
   slug: string;
   name: string;
+  /** One line: what the part is for. The buddy says it when asked "what is a fuse?". */
+  job: string;
   category: string;
   simModel: string;
   image: string;
@@ -36,4 +38,6 @@ export type WorkspaceProject = {
   code: string;
   /** The circuit the student starts from (the reference circuit for now). */
   netlist: Netlist;
+  /** The first-circuit bench (lib/bench): no Uno, no code, and the circuit works by itself. */
+  bench?: boolean;
 };

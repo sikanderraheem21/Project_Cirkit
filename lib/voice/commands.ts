@@ -23,6 +23,11 @@ export type VoiceContext = {
   netlist: Netlist;
   /** The pin a wire is being held at, if one is: a place said by itself then finishes it. */
   pending?: Endpoint | null;
+  /**
+   * The first-circuit bench (lib/bench): there is no Uno, so "plus" and "minus" are a cell's
+   * ends and never an Uno pin, and a switch can be closed and opened by voice.
+   */
+  noBoard?: boolean;
 };
 
 /** Why a sentence that looked like a command could not be done. */
@@ -39,6 +44,12 @@ export type VoiceCommand =
    */
   | { kind: "startWire"; from: Endpoint | null }
   | { kind: "removePart"; id: string }
+  /** "Close the switch", "switch it off" (the first-circuit bench). */
+  | { kind: "setSwitch"; id: string; closed: boolean }
+  /** "What is a fuse?", "what does a cell do": the part's one line from the library. */
+  | { kind: "whatIs"; slug: string }
+  /** "Why is it dark?", "what happened?" (the first-circuit bench says why). */
+  | { kind: "why" }
   | { kind: "run" }
   | { kind: "stop" }
   | { kind: "undo" }
@@ -74,6 +85,13 @@ const ALIASES: Record<string, string> = {
   "led-blue": "led lead light lamp bulb blue",
   "fan-module-l9110": "fan blower propeller wind",
   lm35: "temperature heat sensor lm35",
+  // The first-circuit bench's parts (lib/bench). They are never offered beside the Uno's parts.
+  "cell-aa": "cell battery",
+  "torch-bulb": "bulb lamp light torch",
+  switch: "switch key",
+  fuse: "fuse",
+  "gear-motor-tt": "motor wheel",
+  electromagnet: "electromagnet magnet coil nail",
 };
 
 /** Words that say nothing about which part or pin is meant. */
@@ -202,6 +220,9 @@ function partPin(
     ),
   );
   if (named) return named;
+  // A cell's or a motor's two ends are called "+" and "-".
+  if (POSITIVE.test(said) && part.pins.some((p) => p.id === "+")) return "+";
+  if (NEGATIVE.test(said) && part.pins.some((p) => p.id === "-")) return "-";
   if (SIGNAL.test(said)) return pick((p) => SIGNALS.has(p.type));
   if (NEGATIVE.test(said)) return pick((p) => p.type === "ground");
   if (POWER.test(said)) return pick((p) => p.type === "power");
@@ -234,7 +255,7 @@ function findEnd(said: string, ctx: VoiceContext, orNewest = true): End {
     const id = ctx.netlist.components.filter((c) => c.part === part.slug).at(-1)?.id;
     if (id) return { kind: "part", id, part };
   }
-  const pin = boardPin(said);
+  const pin = ctx.noBoard ? null : boardPin(said);
   if (pin) return { kind: "board", pin };
   const newest = ctx.netlist.components.filter((c) => c.id !== BOARD_ID).at(-1);
   const meant =
@@ -396,6 +417,26 @@ const HELD = /^(?:it|that|this|that one|this one|the wire|اسے|اس|یہ)$/;
 const TO_PLACE =
   /^(?:(?:connect|wire|attach|join|link|plug|hook)\s+(?:(?:it|that|this)\s+)?)?(?:(?:to|into|on|at)\s+)?/;
 const REMOVE = /^(?:remove|delete|take away|take off|take out|get rid of)\s+(.+)$/;
+// The first-circuit bench. Closed is on: the loop is complete.
+const SWITCHED = "(?:the\\s+)?(?:switch|key|it|bulb|light|lamp|motor)";
+const SWITCH_ON = new RegExp(
+  `^(?:close|shut|press|flip)\\s+(?:the\\s+)?(?:switch|key)$` +
+    `|^(?:turn|switch)\\s+on\\s+${SWITCHED}$|^(?:turn|switch)\\s+${SWITCHED}\\s+on$|^(?:turn|switch)\\s+on$`,
+);
+const SWITCH_OFF = new RegExp(
+  `^open\\s+(?:the\\s+)?(?:switch|key)$` +
+    `|^(?:turn|switch)\\s+off\\s+${SWITCHED}$|^(?:turn|switch)\\s+${SWITCHED}\\s+off$|^(?:turn|switch)\\s+off$`,
+);
+// "سوئچ بند کرو" closes it (on), "سوئچ کھولو" opens it (off); "آن" and "آف" are said too.
+const SWITCH_ON_UR = /^سوئچ\s+(?:بند|آن)\s+(?:کرو|کریں|کر دو)$/;
+const SWITCH_OFF_UR = /^سوئچ\s+(?:(?:کھولو|کھولیں|کھول دو)|آف\s+(?:کرو|کریں|کر دو))$/;
+// "What is a fuse", "what does the cell do", "tell me about the bulb".
+const WHAT_IS =
+  /^(?:what is|what s|what are|what does|what do|tell me about|explain|describe)\s+(.+?)(?:\s+(?:do|does|for|mean))?$/;
+const WHAT_IS_UR = /^(.+?)\s+کیا\s+(?:ہے|ہوتا ہے|ہوتی ہے|کرتا ہے|کرتی ہے)$/;
+const WHY =
+  /^why\b|^what (?:happened|went wrong|is wrong|s wrong|is happening|s happening|is going on)\b/;
+const WHY_UR = /کیوں|کیا ہوا/;
 const REMOVE_UR = /^(.+?)\s+(?:ہٹاؤ|ہٹائیں|ہٹا دو|نکالو|نکالیں)$/;
 
 // Questions. The helper has no AI behind its ears, so it answers only what it knows: this project
@@ -473,6 +514,8 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
     const end = findEnd(justWires && join?.[2] ? join[2] : one[1], ctx);
     // "Connect it somewhere": one end named and the other left open, so the student points.
     if (end.kind === "part" && SOMEWHERE.test(one[1])) return hold(end, one[1], ctx);
+    // With no Uno a part has no usual place: hold a wire at it, and the pins that fit glow.
+    if (end.kind === "part" && ctx.noBoard) return hold(end, one[1], ctx);
     if (end.kind === "part") return wireUp(end, ctx);
     if (end.kind === "none" && end.why === "notOnBench") return { kind: "unclear", why: end.why };
     // Anything else ("connect the dots") is talk in the room: the microphone stays open.
@@ -485,6 +528,15 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
     return { kind: "unclear", why: end.kind === "none" ? end.why : "noPart" };
   }
 
+  if (ctx.noBoard) {
+    const on = SWITCH_ON.test(said) || SWITCH_ON_UR.test(said);
+    if (on || SWITCH_OFF.test(said) || SWITCH_OFF_UR.test(said)) {
+      const end = findEnd("switch", ctx, false);
+      if (end.kind === "part") return { kind: "setSwitch", id: end.id, closed: on };
+      return { kind: "unclear", why: "notOnBench" };
+    }
+  }
+
   const add = said.match(ADD) ?? said.match(ADD_UR);
   if (add?.[1] && words(add[1]).length <= MAX_PART_WORDS) {
     const part = bestPart(add[1], ctx.parts);
@@ -494,6 +546,15 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
   if (!asksToBuild(heard)) {
     if (HELLO.test(said) || HELLO_UR.test(said)) return { kind: "hello" };
     if (HELP.test(said) || HELP_UR.test(said)) return { kind: "help" };
+    // A question about one part is answered from the library, before "explain this project".
+    const what = said.match(WHAT_IS) ?? said.match(WHAT_IS_UR);
+    // "What is this", "explain the alarm" are about the whole project, not about one part.
+    const project = new RegExp(`^${THING}$`).test(what?.[1] ?? "");
+    if (what?.[1] && !project && words(what[1]).length <= MAX_PART_WORDS) {
+      const part = bestPart(what[1], ctx.parts);
+      if (part) return { kind: "whatIs", slug: part.slug };
+    }
+    if (ctx.noBoard && (WHY.test(said) || WHY_UR.test(said))) return { kind: "why" };
     if (EXPLAIN.test(said) || EXPLAIN_UR.test(said)) return { kind: "explain" };
     if (called || QUESTION.test(said)) return { kind: "question" };
   }

@@ -212,7 +212,11 @@ describe("voice commands: showing where a wire can go", () => {
       kind: "addPart",
       slug: "piezo-buzzer",
     });
-    expect(parseCommand("what does the buzzer do", held("A")).kind).toBe("idea");
+    // A question about a part is answered from the library; the wire stays held.
+    expect(parseCommand("what does the buzzer do", held("A"))).toEqual({
+      kind: "whatIs",
+      slug: "piezo-buzzer",
+    });
     expect(parseCommand("the buzzer is loud today", held("A")).kind).toBe("idea");
     // With no wire held, a place by itself is nothing to do.
     expect(hear("pin 8", b).kind).toBe("idea");

@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, OctagonAlert, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { benchSpot } from "@/lib/bench/parts";
 import type { SafetyResult } from "@/lib/safety/checker";
 import type { CheckItem } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
@@ -35,6 +36,9 @@ export function PartsPanel({
   const t = useTranslations("workspace");
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
+  // The first-circuit bench: no Uno, and the line under the bench says what is wrong, so the
+  // Uno's wiring checks are left out.
+  const boardless = useWorkspace((s) => s.boardless);
   const { select, addPart } = useWorkspace.getState();
   const [adding, setAdding] = useState(false);
   // The checks stay put away until asked for, except when something is not safe to build:
@@ -61,7 +65,9 @@ export function PartsPanel({
           {t("parts.title")}
         </h2>
         <ul className="mt-2 flex flex-col gap-1 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          <li className="px-2 py-1.5 text-sm text-ws-muted lg:hidden">{t("parts.board")}</li>
+          {!boardless && (
+            <li className="px-2 py-1.5 text-sm text-ws-muted lg:hidden">{t("parts.board")}</li>
+          )}
           {netlist.components.map((c) => {
             const info = parts.get(c.part);
             const selected = selection?.kind === "component" && selection.id === c.id;
@@ -126,7 +132,9 @@ export function PartsPanel({
           aria-expanded={showChecks}
           aria-controls="ws-health"
           data-testid="health-badge"
-          className={`mt-1.5 hidden min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] leading-tight font-semibold lg:flex ${
+          className={`mt-1.5 hidden min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] leading-tight font-semibold ${
+            boardless ? "" : "lg:flex"
+          } ${
             showChecks ? "bg-ws-line" : "hover:bg-ws-panel-2"
           } ${toFix === 0 ? "text-lime" : blocked ? "text-led-on" : "text-wire-power"}`}
         >
@@ -153,7 +161,12 @@ export function PartsPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    addPart(p.slug, dropPoint(netlist.components.length), p.defaultProps);
+                    const count = netlist.components.length;
+                    addPart(
+                      p.slug,
+                      boardless ? benchSpot(count) : dropPoint(count),
+                      p.defaultProps,
+                    );
                     setAdding(false);
                   }}
                   className="flex min-h-11 w-full flex-col items-center gap-1 rounded-input border border-ws-line bg-ws-panel-2 p-2 text-center text-xs text-ws-text hover:border-ws-muted"
@@ -168,14 +181,16 @@ export function PartsPanel({
         </div>
       )}
 
-      <Health
-        open={showChecks}
-        checks={checks}
-        safety={safety}
-        nameOf={nameOf}
-        onShowPart={onShowPart}
-        onAskMentor={onAskMentor}
-      />
+      {!boardless && (
+        <Health
+          open={showChecks}
+          checks={checks}
+          safety={safety}
+          nameOf={nameOf}
+          onShowPart={onShowPart}
+          onAskMentor={onAskMentor}
+        />
+      )}
     </div>
   );
 }
