@@ -31,13 +31,7 @@ import { judgeRing } from "@/lib/arena/builds";
 import { useArena } from "@/lib/arena/store";
 import type { Machine } from "@/lib/arena/machines";
 import { benchMachine } from "@/lib/arena/wiring";
-import {
-  BENCH_BUILD,
-  BUILD_STEP_MS,
-  BUILD_TALK_MS,
-  BUILT_KEY,
-  type BuildKey,
-} from "@/lib/bench/build";
+import { BENCH_BUILD, BUILD_STEP_MS, BUILD_TALK_MS, type BuildKey } from "@/lib/bench/build";
 import { benchOutputs } from "@/lib/bench/outputs";
 import { solveBench, WORKING_NOTES, type BenchNoteKey } from "@/lib/bench/solve";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
@@ -169,14 +163,6 @@ const INTROS: Record<string, "plant" | "sumo" | "drone" | undefined> = {
   "sumo-robot": "sumo",
   drone: "drone",
 };
-/** The buddy has already built the first circuit on this device (lib/bench/build.ts). */
-function builtBefore(): boolean {
-  try {
-    return localStorage.getItem(BUILT_KEY) === "done";
-  } catch {
-    return false;
-  }
-}
 /** Same limit as the compiler: anything bigger saved on the device is ignored. */
 const MAX_SAVED_CODE = 64 * 1024;
 
@@ -235,12 +221,12 @@ export function Workspace({
     const saved = !saves
       ? null
       : parseStoredNetlist(localStorage.getItem(storageKey(project.slug)), new Set(partMap.keys()));
-    // The first time on this device, the first-circuit bench starts empty and the buddy builds
-    // it (below). After that, and for a saved circuit, it opens as it was left.
+    // Every time it is opened, the first-circuit bench starts empty and the buddy builds it
+    // (below): asked for by a human, 2026-12-29. Only a project saved with an account opens as
+    // it was left.
     // shortcut: not for automated browsers (navigator.webdriver), like the welcome tour, so the
     // bench's e2e tests still open on the finished circuit. Upgrade with the tour's.
-    const builds =
-      bench && !project.saved && saved === null && !navigator.webdriver && !builtBefore();
+    const builds = bench && !project.saved && !navigator.webdriver;
     const start = builds ? BENCH_BUILD[0]!.netlist : (saved ?? project.netlist);
     const sensors: Record<string, number> = {};
     for (const c of start.components) {
@@ -264,11 +250,6 @@ export function Workspace({
   useEffect(() => {
     if (buildRun === 0) return;
     let stopped = false;
-    try {
-      localStorage.setItem(BUILT_KEY, "done");
-    } catch {
-      // Storage is blocked: the buddy builds again next time, which is fine.
-    }
     void (async () => {
       // On a wide screen the build is watched in 3D, where the buddy carries the parts in.
       if (window.matchMedia("(min-width: 1024px)").matches) {

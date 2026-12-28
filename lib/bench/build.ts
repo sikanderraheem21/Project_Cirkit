@@ -30,9 +30,6 @@ export const BENCH_BUILD: readonly { key: BuildKey; netlist: Netlist }[] = [
   { key: "yourTurn", netlist: BENCH_STARTER },
 ];
 
-/** Where the device remembers that the buddy has built the bench once. */
-export const BUILT_KEY = "cirkit:built:first-circuit";
-
 /** Time to watch a step and read its line, before the next one. */
 export const BUILD_STEP_MS = 3200;
 /** A line being read aloud holds the next step back for this long at most. */
