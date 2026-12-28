@@ -95,6 +95,9 @@ its parts. Its diagram layout is `lib/schematic/bench.ts`, its 3D models `lib/ca
 and in `components/workspace/` the line under the bench is `bench-coach.tsx` and the 2D state
 drawings are `bench-overlay.tsx`.
 
+The lab's welcome tour is `components/workspace/lab-tour.tsx` (its steps: `lib/workspace/tour.ts`), and
+"Save a picture" is `components/workspace/save-picture.tsx` (the picture itself: `lib/workspace/picture.ts`).
+
 `lib/landing` holds what Home's animation is computed from: easing helpers (`motion.ts`) and the jumper
 wire's geometry (`wire.ts`). No React and no DOM, like `lib/sim`.
 

@@ -245,6 +245,28 @@
   box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.75);
 }
 
+/* The lab's welcome tour. The lit hole: everything round it is dimmed, and its ring breathes. */
+@utility tour-hole {
+  box-shadow: 0 0 0 200vmax color-mix(in oklab, var(--color-ink) 72%, transparent);
+  outline: 4px solid var(--color-lime);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tour-glow 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes tour-glow {
+  50% {
+    outline-offset: 5px;
+  }
+}
+
+/* The tour's tapping hand, and the buddy's bob while it talks. */
+@keyframes tour-tap {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
 /* The lab buddy's speech bubble pops out of its tail (the 3D view). */
 @keyframes bubble-pop {
   from {

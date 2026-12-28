@@ -1344,5 +1344,44 @@
       "fuseBlown": "The fuse blew. Too much current ran through it, so its thin wire melted and opened the loop. That kept the cell safe. Find what went wrong, then put in a new fuse.",
       "bulbBlown": "The bulb burned out. It got more volts than it can take: it is made for 2.5 V, so two cells are enough. Take a cell away, then put in a new bulb."
     }
+  },
+  "tour": {
+    "label": "Welcome tour",
+    "step": "{n} of {total}",
+    "next": "Next",
+    "skip": "Skip",
+    "done": "Let’s build!",
+    "readOn": "Read it aloud",
+    "readOff": "Stop reading aloud",
+    "replay": "Show me around",
+    "bench": {
+      "hello": "Hi! I am your buddy. This is your own bench. Let’s light a bulb together!",
+      "bench": "This is your circuit: a cell, a switch and a bulb. The wires join them in a loop.",
+      "switch": "The bulb is off, because the switch is open. Tap the switch to close the gap!",
+      "coach": "Look here. This line always tells you what is happening, and why. Read it when something surprises you.",
+      "parts": "Here are your parts. You can add more: try a second cell, or a fuse, and see what changes.",
+      "views": "See your circuit three ways: flat, in 3D, or as a diagram like the ones in your science book.",
+      "voice": "Tap the microphone and talk to me. Say: close the switch.",
+      "save": "When your circuit works, this button wakes up. It saves a picture you can show your teacher or your family.",
+      "finish": "You are ready! Try things. Nothing here can hurt you, and every mistake teaches you something."
+    },
+    "lab": {
+      "hello": "Hi! I am your buddy. This is the lab. Let me show you around. It takes one minute.",
+      "bench": "This is your circuit. The big board is the Arduino Uno: a tiny computer that does what your code says.",
+      "parts": "Here are the parts in your circuit. Tap one to find it. You can add more too.",
+      "run": "Press this to switch your circuit on. It runs on the screen, so it is safe to try anything.",
+      "side": "Here is the code that tells the board what to do, and the AI helper. Ask it anything, or build with it.",
+      "views": "See your circuit three ways: flat, in 3D, or as a diagram like the ones in your science book.",
+      "voice": "Tap the microphone and talk to me. Say: add an LED.",
+      "save": "When every part is wired right, this button wakes up. It saves a picture of your circuit.",
+      "finish": "You are ready! Build, test and fix. I am here if you get stuck."
+    }
+  },
+  "picture": {
+    "save": "Save a picture",
+    "saved": "Saved!",
+    "notYet": "Make your circuit work first. Then you can save a picture of it.",
+    "need": "What you need",
+    "footer": "Made in the Cirkit lab"
   }
 }

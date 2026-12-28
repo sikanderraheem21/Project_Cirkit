@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  CircleHelp,
   Code2,
   Drone,
   Loader2,
@@ -28,7 +29,7 @@ import { useArena } from "@/lib/arena/store";
 import type { Machine } from "@/lib/arena/machines";
 import { benchMachine } from "@/lib/arena/wiring";
 import { benchOutputs } from "@/lib/bench/outputs";
-import { solveBench } from "@/lib/bench/solve";
+import { solveBench, WORKING_NOTES } from "@/lib/bench/solve";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
 import { parseStoredNetlist, type PinTypeOf } from "@/lib/netlist/edit";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
@@ -44,6 +45,7 @@ import { CircuitCanvas } from "./circuit-canvas";
 import { CircuitDiagram } from "./circuit-diagram";
 import { CodePanel } from "./code-panel";
 import { PartsPanel } from "./parts-panel";
+import { SavePicture } from "./save-picture";
 import { SelectionBar } from "./selection-bar";
 import { SerialMonitor } from "./serial-monitor";
 import { useBuzzerSound } from "./use-buzzer";
@@ -59,6 +61,8 @@ const AskMentor = dynamic(() => import("@/components/mentor/ask-mentor").then((m
 const AiPanel = dynamic(() => import("@/components/agents/ai-panel").then((m) => m.AiPanel), {
   ssr: false,
 });
+// The welcome tour is seen once, so it stays out of first-load JavaScript too.
+const LabTour = dynamic(() => import("./lab-tour").then((m) => m.LabTour), { ssr: false });
 // The sumo ring, for a robot built on the bench (docs/arena.md). Loaded when a round is played.
 const loadRing = () => import("@/components/arena/lab-ring");
 const LabRing = dynamic(() => loadRing().then((m) => m.LabRing), {
@@ -164,6 +168,7 @@ export function Workspace({
   const t = useTranslations("workspace");
   const tVoice = useTranslations("voice");
   const tBench = useTranslations("bench");
+  const tTour = useTranslations("tour");
   // The first-circuit bench: no Uno, no code, nothing to run. The circuit works by itself.
   const bench = project.bench === true;
   /** What a ready-made project is and does: the buddy says it on arrival, and when asked. */
@@ -274,6 +279,19 @@ export function Workspace({
     return () => clearTimeout(id);
   }, [blowing]);
   const benchLine = benchState ? tBench(`note.${benchState.note}`) : undefined;
+  // Complete: on the first-circuit bench something works; in every other lab each part is wired
+  // right and the safety check does not block it. Only then can a picture of it be saved.
+  const complete = benchState
+    ? WORKING_NOTES.has(benchState.note)
+    : netlist.components.length > 0 &&
+      checks.every((c) => c.kind === "allGood") &&
+      safety.status !== "block";
+  /** Counts taps on "Show me around": each one starts the welcome tour again. */
+  const [tourRuns, setTourRuns] = useState(0);
+  const switchClosed = useMemo(
+    () => netlist.components.some((c) => c.part === "switch" && Boolean(c.props.closed)),
+    [netlist],
+  );
   const loudest = Object.values(outputs).reduce(
     (hz, o) => (o.kind === "buzzer" ? Math.max(hz, o.hz) : hz),
     0,
@@ -451,6 +469,7 @@ export function Workspace({
         </nav>
         {/* Nothing to run on the first-circuit bench: the circuit is always live. */}
         <div
+          data-tour="run"
           className={`ms-auto items-center gap-2 lg:pointer-events-auto lg:ms-0 lg:rounded-full lg:p-1 lg:ps-3 lg:hud-glass ${
             bench ? "hidden" : "flex"
           }`}
@@ -539,6 +558,7 @@ export function Workspace({
             id={`ws-tab-${v}`}
             aria-selected={view === v}
             aria-controls={`ws-view-${v}`}
+            data-tour={v === "parts" ? "parts" : v === "help" ? "side" : undefined}
             onClick={() => chooseView(v)}
             className={`min-h-11 flex-1 rounded-full text-sm font-medium ${
               view === v ? "bg-ws-text text-ws-bg" : "text-ws-muted"
@@ -606,6 +626,7 @@ export function Workspace({
             <div className="flex flex-wrap items-center gap-2 lg:pointer-events-auto lg:shrink-0 lg:flex-nowrap lg:rounded-full lg:p-1 lg:hud-glass">
               <div
                 role="group"
+                data-tour="views"
                 aria-label={t("canvas.viewLabel")}
                 className="inline-flex rounded-input border border-ws-line lg:rounded-full lg:border-0"
               >
@@ -635,11 +656,31 @@ export function Workspace({
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("canvas.resetCircuit")}
               </button>
+              <SavePicture
+                parts={partMap}
+                outputs={outputs}
+                title={project.title}
+                slug={project.slug}
+                complete={complete}
+              />
+              {!isNew && (
+                <button
+                  type="button"
+                  data-testid="tour-replay"
+                  onClick={() => setTourRuns((n) => n + 1)}
+                  aria-label={tTour("replay")}
+                  title={tTour("replay")}
+                  className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text lg:rounded-full"
+                >
+                  <CircleHelp className="size-5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
           {ready && (show3d || (ahead && !closed3d)) && (
             // Wide screens: the 3D bench is the whole screen.
             <div
+              data-tour="bench"
               className={
                 show3d && !ring ? "flex min-h-0 flex-1 flex-col lg:absolute lg:inset-0" : "hidden"
               }
@@ -657,7 +698,10 @@ export function Workspace({
           )}
           {ready && !show3d && !ring && (
             // Wide screens: the flat drawing (or the diagram) sits in the part the floating panels leave free.
-            <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[var(--hud-top)] lg:bottom-[var(--hud-bottom)]">
+            <div
+              data-tour="bench"
+              className="flex min-h-0 flex-1 flex-col lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:top-[var(--hud-top)] lg:bottom-[var(--hud-bottom)]"
+            >
               {canvasView === "diagram" ? (
                 <CircuitDiagram parts={partMap} outputs={outputs} />
               ) : (
@@ -679,6 +723,7 @@ export function Workspace({
 
         {/* Wide screens: the code and the AI helper, on one sheet that can be put away */}
         <aside
+          data-tour="side"
           aria-label={t("side.label")}
           className={`${view === "code" || view === "help" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-4 lg:absolute lg:end-3 lg:top-[4.75rem] lg:z-20 lg:flex lg:overflow-hidden lg:rounded-3xl lg:hud-glass ${
             sheetOpen ? "lg:bottom-3 lg:w-[var(--sheet)]" : "lg:p-1.5"
@@ -782,6 +827,8 @@ export function Workspace({
           </div>
         </aside>
       </div>
+      {/* The buddy shows a new student round, once. The AI's own lab starts with the AI instead. */}
+      {ready && !isNew && <LabTour bench={bench} done={{ switchClosed }} replay={tourRuns} />}
       {/* The voice bar floats here, at the bottom of the bench, whichever view is open. */}
       <div
         ref={setVoiceSlot}

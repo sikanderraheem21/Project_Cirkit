@@ -94,6 +94,15 @@ export type BenchNoteKey =
   | "opposed"
   | "noLoop";
 
+/** The notes that mean something is working: the circuit is complete. */
+export const WORKING_NOTES: ReadonlySet<BenchNoteKey> = new Set([
+  "bulbBright",
+  "bulbDim",
+  "bulbsShare",
+  "motorOn",
+  "magnetOn",
+]);
+
 export type BenchState = {
   parts: Record<string, PartState>;
   /** What gives way next, by component id: fuses first (that is their job), else bulbs. */

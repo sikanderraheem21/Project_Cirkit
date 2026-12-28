@@ -2,18 +2,10 @@
 
 import { Lightbulb, TriangleAlert, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { BenchNoteKey } from "@/lib/bench/solve";
+import { WORKING_NOTES, type BenchNoteKey } from "@/lib/bench/solve";
 
 /** Something gave way or is about to: said as a warning. */
 const TROUBLE: ReadonlySet<BenchNoteKey> = new Set(["short", "fuseBlown", "bulbBlown"]);
-/** Something is working. */
-const WORKING: ReadonlySet<BenchNoteKey> = new Set([
-  "bulbBright",
-  "bulbDim",
-  "bulbsShare",
-  "motorOn",
-  "magnetOn",
-]);
 
 /**
  * The first-circuit bench's one line: what the circuit is doing right now and why, in plain
@@ -23,7 +15,7 @@ const WORKING: ReadonlySet<BenchNoteKey> = new Set([
 export function BenchCoach({ note }: { note: BenchNoteKey }) {
   const t = useTranslations("bench");
   const trouble = TROUBLE.has(note);
-  const Icon = trouble ? TriangleAlert : WORKING.has(note) ? Zap : Lightbulb;
+  const Icon = trouble ? TriangleAlert : WORKING_NOTES.has(note) ? Zap : Lightbulb;
   return (
     <p
       role="status"
@@ -35,7 +27,7 @@ export function BenchCoach({ note }: { note: BenchNoteKey }) {
     >
       <Icon
         className={`mt-0.5 size-5 shrink-0 ${
-          trouble ? "text-led-on" : WORKING.has(note) ? "text-lime" : "text-ws-muted"
+          trouble ? "text-led-on" : WORKING_NOTES.has(note) ? "text-lime" : "text-ws-muted"
         }`}
         aria-hidden="true"
       />

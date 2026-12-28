@@ -58,6 +58,7 @@ export function PartsPanel({
   return (
     <div className="flex flex-col gap-5 lg:contents">
       <section
+        data-tour="parts"
         aria-labelledby="ws-parts-title"
         className="lg:absolute lg:start-3 lg:top-[4.75rem] lg:z-20 lg:flex lg:max-h-[calc(100dvh-5.5rem)] lg:w-24 lg:flex-col lg:rounded-3xl lg:p-1.5 lg:hud-glass"
       >
