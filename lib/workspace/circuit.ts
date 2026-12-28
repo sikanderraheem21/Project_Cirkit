@@ -15,7 +15,7 @@ export type CheckItem =
   | { kind: "allGood" };
 
 /** Parts that only pass connections along: nothing to check on their own. */
-const PASSIVE_MODELS = new Set(["board", "none", "resistor"]);
+const PASSIVE_MODELS = new Set(["board", "none", "resistor", "voltmeter", "ammeter"]);
 export const SENSOR_MODELS = new Set(["analog-sensor", "potentiometer"]);
 
 /**

@@ -473,3 +473,161 @@ describe("a resistor's value", () => {
     expect(tryIt?.kind === "ohms" && tryIt.values).toEqual([...RESISTOR_VALUES]);
   });
 });
+
+describe("the Uno lab's voltmeter and ammeter", () => {
+  type End = [string, string];
+  const circuit = (parts: Record<string, string>, wires: [End, End][]): Netlist => ({
+    board: "arduino-uno",
+    components: Object.entries(parts).map(([id, part]) => ({
+      id,
+      part,
+      props: getPart(part)?.defaultProps ?? {},
+    })),
+    wires: wires.map(([a, b]) => ({
+      from: { c: a[0], pin: a[1] },
+      to: { c: b[0], pin: b[1] },
+      color: "signal" as const,
+    })),
+  });
+  const high = frame({ D8: { level: "HIGH", duty: 1 } });
+  const read = async (netlist: Netlist, f: Frame | null, values: Record<string, number> = {}) => {
+    const { unoReadings } = await import("@/lib/workspace/meters");
+    return unoReadings(netlist, lookup, f, values);
+  };
+  /** D8 → ammeter → 220 Ω → red LED → GND, with a voltmeter across the LED. */
+  const led = circuit({ a1: "ammeter", r1: "resistor", led1: "led-red", v1: "voltmeter" }, [
+    [
+      ["uno", "D8"],
+      ["a1", "+"],
+    ],
+    [
+      ["a1", "-"],
+      ["r1", "1"],
+    ],
+    [
+      ["r1", "2"],
+      ["led1", "A"],
+    ],
+    [
+      ["led1", "C"],
+      ["uno", "GND"],
+    ],
+    [
+      ["v1", "+"],
+      ["led1", "A"],
+    ],
+    [
+      ["v1", "-"],
+      ["led1", "C"],
+    ],
+  ]);
+
+  it("reads an LED's few milliamps and its volts while the pin is HIGH", async () => {
+    const out = await read(led, high);
+    // (5 − 1.8) V over the pin's 25 Ω, the 220 Ω resistor and the LED's 10 Ω: about 12.5 mA.
+    expect(out.a1!.value).toBeGreaterThan(0.011);
+    expect(out.a1!.value).toBeLessThan(0.014);
+    expect(out.v1!.value).toBeGreaterThan(1.8);
+    expect(out.v1!.value).toBeLessThan(2);
+    const { readingText } = await import("@/lib/bench/outputs");
+    expect(readingText(out.a1!)).toMatch(/^12\.\d mA$/);
+  });
+
+  it("reads nothing while the pin is LOW, and nothing before the program runs", async () => {
+    const low = await read(led, frame({ D8: { level: "LOW", duty: 0 } }));
+    expect(low.a1!.value).toBeCloseTo(0, 6);
+    const stopped = await read(led, null);
+    expect(stopped.a1).toEqual({ kind: "reading", unit: "A", value: 0 });
+    expect(stopped.v1).toEqual({ kind: "reading", unit: "V", value: 0 });
+  });
+
+  it("an LED the wrong way round passes nothing", async () => {
+    const back = circuit({ a1: "ammeter", r1: "resistor", led1: "led-red" }, [
+      [
+        ["uno", "D8"],
+        ["a1", "+"],
+      ],
+      [
+        ["a1", "-"],
+        ["r1", "1"],
+      ],
+      [
+        ["r1", "2"],
+        ["led1", "C"],
+      ],
+      [
+        ["led1", "A"],
+        ["uno", "GND"],
+      ],
+    ]);
+    expect((await read(back, high)).a1!.value).toBeCloseTo(0, 4);
+  });
+
+  it("a voltmeter reads 5 V on the 5V pin, and a PWM pin's average", async () => {
+    const rails = circuit({ v1: "voltmeter", v2: "voltmeter" }, [
+      [
+        ["v1", "+"],
+        ["uno", "5V"],
+      ],
+      [
+        ["v1", "-"],
+        ["uno", "GND"],
+      ],
+      [
+        ["v2", "+"],
+        ["uno", "D9"],
+      ],
+      [
+        ["v2", "-"],
+        ["uno", "GND"],
+      ],
+    ]);
+    const out = await read(rails, frame({ D9: { level: "HIGH", duty: 0.5 } }));
+    expect(out.v1!.value).toBeCloseTo(5, 3);
+    expect(out.v2!.value).toBeCloseTo(2.5, 3);
+  });
+
+  it("a voltmeter on a potentiometer's signal pin follows the slider", async () => {
+    const pot = circuit({ pot1: "potentiometer", v1: "voltmeter" }, [
+      [
+        ["pot1", "VCC"],
+        ["uno", "5V"],
+      ],
+      [
+        ["pot1", "GND"],
+        ["uno", "GND"],
+      ],
+      [
+        ["v1", "+"],
+        ["pot1", "SIG"],
+      ],
+      [
+        ["v1", "-"],
+        ["uno", "GND"],
+      ],
+    ]);
+    expect((await read(pot, frame({}), { pot1: 1023 })).v1!.value).toBeCloseTo(5, 1);
+    expect((await read(pot, frame({}), { pot1: 512 })).v1!.value).toBeCloseTo(2.5, 1);
+    expect((await read(pot, frame({}), { pot1: 0 })).v1!.value).toBeCloseTo(0, 1);
+  });
+
+  it("an LED wired through an ammeter still lights, and the meters raise no wiring warnings", () => {
+    const bindings = computeBindings(led, lookup);
+    expect(outputStates(bindings, high).led1).toEqual({ kind: "led", brightness: 1 });
+    expect(circuitChecks(led, bindings)).toEqual([{ kind: "allGood" }]);
+  });
+
+  it("an ammeter straight from 5V to GND is a short circuit", () => {
+    const short = circuit({ a1: "ammeter" }, [
+      [
+        ["a1", "+"],
+        ["uno", "5V"],
+      ],
+      [
+        ["a1", "-"],
+        ["uno", "GND"],
+      ],
+    ]);
+    expect(circuitChecks(short, computeBindings(short, lookup))).toContainEqual({ kind: "short" });
+  });
+});

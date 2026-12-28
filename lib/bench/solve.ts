@@ -155,7 +155,7 @@ type Element = {
 };
 
 /** Solves G·v = i by elimination with pivoting. `g` and `i` are changed in place. */
-function solveLinear(g: number[][], i: number[]): number[] {
+export function solveLinear(g: number[][], i: number[]): number[] {
   const n = i.length;
   for (let col = 0; col < n; col++) {
     let pivot = col;

@@ -42,6 +42,7 @@ import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circuit";
 import { cheer } from "@/lib/workspace/cheer";
 import { codeKey, storageKey } from "@/lib/workspace/device";
+import { unoReadings } from "@/lib/workspace/meters";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useVoice } from "@/lib/voice/store";
 import { quietly, useWorkspace, type SimProblem } from "@/lib/workspace/store";
@@ -187,6 +188,7 @@ export function Workspace({
   const code = useWorkspace((s) => s.code);
   const status = useWorkspace((s) => s.status);
   const frame = useWorkspace((s) => s.frame);
+  const sensorValues = useWorkspace((s) => s.sensorValues);
   const problem = useWorkspace((s) => s.problem);
   const ready = useWorkspace((s) => s.loadedFor === project.slug);
   // Built ahead once, for the first time 3D is opened. Going back to 2D takes the view away, as
@@ -318,8 +320,12 @@ export function Workspace({
     () =>
       benchState
         ? benchOutputs(benchState)
-        : outputStates(bindings, status === "running" ? frame : null),
-    [benchState, bindings, frame, status],
+        : {
+            ...outputStates(bindings, status === "running" ? frame : null),
+            // A voltmeter or an ammeter beside the Uno: what it reads through the real wiring.
+            ...unoReadings(netlist, lookup, status === "running" ? frame : null, sensorValues),
+          },
+    [benchState, bindings, frame, status, netlist, lookup, sensorValues],
   );
   // A part over its limit gives way a moment later, so the student sees the flash first. It is
   // then marked blown, and stays so until a new one is put in.

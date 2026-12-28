@@ -20,7 +20,9 @@ export const BENCH_PARTS = [
 ] as const;
 
 /**
- * Sim models that only this bench understands. Parts with one stay off the Uno's bench: the pin
+ * Sim models that only this bench understands. The voltmeter and the ammeter are not here: they
+ * work beside the Uno too (lib/workspace/meters.ts).
+ * Parts with one stay off the Uno's bench: the pin
  * simulator has no model for them, and the AI helper must not wire a loose cell to an Uno.
  */
 export const BENCH_ONLY_MODELS: ReadonlySet<string> = new Set([
@@ -29,8 +31,6 @@ export const BENCH_ONLY_MODELS: ReadonlySet<string> = new Set([
   "switch",
   "fuse",
   "electromagnet",
-  "voltmeter",
-  "ammeter",
   "object",
 ]);
 

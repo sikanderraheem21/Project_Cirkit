@@ -58,6 +58,9 @@ export class Circuit {
   constructor(readonly netlist: Netlist) {
     for (const w of netlist.wires) this.sets.union(pinKey(w.from), pinKey(w.to));
     for (const c of netlist.components) {
+      // An ammeter is nearly a plain wire: its two ends are one net, so an LED wired through it
+      // still reaches ground, and one put straight from 5V to GND is the short circuit it is.
+      if (c.part === "ammeter") this.sets.union(`${c.id}.+`, `${c.id}.-`);
       if (c.part === "resistor") {
         const ohms = typeof c.props.ohms === "number" ? c.props.ohms : 220;
         this.resistors.push({ id: c.id, a: `${c.id}.1`, b: `${c.id}.2`, ohms });
@@ -71,6 +74,9 @@ export class Circuit {
     for (const r of this.resistors) {
       all.add(r.a);
       all.add(r.b);
+    }
+    for (const c of netlist.components) {
+      if (c.part === "ammeter") all.add(`${c.id}.+`).add(`${c.id}.-`);
     }
     for (const k of all) {
       const root = this.sets.find(k);

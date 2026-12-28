@@ -40,8 +40,14 @@ export const METER_FULL = { V: 5, A: 1 } as const;
 export const needleShare = (o: Reading): number =>
   Math.max(-0.06, Math.min(1.06, o.value / METER_FULL[o.unit]));
 
-/** "1.42 V", "0.18 A": the number in a meter's window. */
+/**
+ * "1.42 V", "0.18 A": the number in a meter's window. A small current is given in milliamps
+ * ("12.5 mA", a thousandth of an amp each), as a real meter's low range does: an LED's few
+ * hundredths of an amp would otherwise read "0.01 A".
+ */
 export function readingText(o: Reading): string {
+  const small = o.unit === "A" && Math.abs(o.value) < 0.1 && Math.abs(o.value) >= 0.0005;
+  if (small) return `${(o.value * 1000).toFixed(1)} mA`;
   const value = Math.abs(o.value) < 0.005 ? 0 : o.value;
   return `${value.toFixed(2)} ${o.unit}`;
 }

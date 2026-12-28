@@ -103,6 +103,7 @@ The lab's welcome tour is `components/workspace/lab-tour.tsx` (its steps: `lib/w
 (`projects.ts`), limits and the browser's calls. The routes are `app/api/projects/`, a saved project
 opens at `workspace/saved/[id]`, and the lab's button is `components/workspace/save-project.tsx`.
 `lib/workspace/load-parts.ts` gives both lab pages their localised parts.
+`lib/workspace/meters.ts` works out what a voltmeter and an ammeter read beside the Uno.
 
 `lib/landing` holds what Home's animation is computed from: easing helpers (`motion.ts`) and the jumper
 wire's geometry (`wire.ts`). No React and no DOM, like `lib/sim`.
