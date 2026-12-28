@@ -113,7 +113,15 @@ export type BenchState = {
    * the wire's `from` end to its `to` end (out of a cell's plus, the way school books draw it).
    */
   flow: number[];
+  /** What a meter reads on each part, by component id (the bench's voltmeter and ammeter). */
+  meter: Record<string, PartReading>;
 };
+
+/**
+ * A part as two meters see it: the volts across its two pins (first pin minus second, so a cell
+ * reads its push at its ends, a little under 1.5 V while it works) and the amps through it.
+ */
+export type PartReading = { volts: number; amps: number };
 
 const isOn = (c: NetlistComponent, prop: string) => Number(c.props[prop]) === 1;
 
@@ -216,6 +224,8 @@ function partStates(
   allClosed = false,
   /** Filled in when given: the current each pin pushes out into its wires (`id.pin` → amps). */
   pushed?: Map<string, number>,
+  /** Filled in when given: what a voltmeter and an ammeter read on each part. */
+  meter?: Record<string, PartReading>,
 ): Record<string, PartState> {
   const { elements, nodes } = elementsOf(netlist, allClosed);
   const g = Array.from({ length: nodes }, () => new Array<number>(nodes).fill(0));
@@ -241,6 +251,11 @@ function partStates(
     const across = e.a === e.b ? 0 : v[e.a]! - v[e.b]!;
     const through = across * e.g;
     const amps = Math.abs(through);
+    if (meter) {
+      // A cell's own current is what its push drives through its inside resistance.
+      const own = e.kind === "cell" && e.a !== e.b ? Math.abs((CELL_VOLTS - across) * e.g) : amps;
+      meter[e.c.id] = { volts: across, amps: own };
+    }
     if (pushed) {
       // A cell pushes current out of its plus pin; anything else takes it in at the higher pin.
       const out = e.kind === "cell" ? (e.a === e.b ? 0 : (CELL_VOLTS - across) * e.g) : -through;
@@ -388,7 +403,8 @@ function wireFlow(netlist: Netlist, pushed: ReadonlyMap<string, number>): number
 /** What the bench is doing right now. */
 export function solveBench(netlist: Netlist): BenchState {
   const pushed = new Map<string, number>();
-  const parts = partStates(netlist, false, pushed);
+  const meter: Record<string, PartReading> = {};
+  const parts = partStates(netlist, false, pushed, meter);
   const over = (kind: "fuse" | "bulb") =>
     Object.entries(parts)
       .filter(([, p]) => p.kind === kind && p.over)
@@ -400,6 +416,7 @@ export function solveBench(netlist: Netlist): BenchState {
     blowing: fuses.length > 0 ? fuses : over("bulb"),
     note: noteFor(netlist, parts),
     flow: wireFlow(netlist, pushed),
+    meter,
   };
 }
 

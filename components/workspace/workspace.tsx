@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Code2,
   Drone,
+  Gauge,
   Loader2,
   PanelRightClose,
   PanelRightOpen,
@@ -52,6 +53,7 @@ import { useVoice } from "@/lib/voice/store";
 import { quietly, useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { BenchCoach } from "./bench-coach";
+import { BenchMeter } from "./bench-meter";
 import { Celebrate } from "./celebrate";
 import { CircuitCanvas } from "./circuit-canvas";
 import { CircuitDiagram } from "./circuit-diagram";
@@ -216,6 +218,7 @@ export function Workspace({
   const [view, setView] = useState<View>(isNew ? "help" : "circuit");
   const [side, setSide] = useState<Side>(isNew || bench ? "help" : "code");
   const [muted, setMuted] = useState(false);
+  const [meters, setMeters] = useState(false);
   // Wide screens: the code and the AI helper share one floating sheet, which can be put away.
   const [sheetOpen, setSheetOpen] = useState(!bench);
   // 2D is the default. 3D and the diagram show the same circuit from the same store; 3D can also
@@ -814,6 +817,22 @@ export function Workspace({
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("canvas.resetCircuit")}
               </button>
+              {bench && (
+                // The voltmeter and ammeter: they read the wire or part that is tapped next.
+                <button
+                  type="button"
+                  data-testid="meters"
+                  aria-pressed={meters}
+                  onClick={() => setMeters((on) => !on)}
+                  title={tBench("meter.toggle")}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-input px-2 text-sm lg:rounded-full lg:pe-3 ${
+                    meters ? "bg-lime font-semibold text-ink" : "text-ws-muted hover:text-ws-text"
+                  }`}
+                >
+                  <Gauge className="size-5" aria-hidden="true" />
+                  <span className="sr-only lg:not-sr-only">{tBench("meter.toggle")}</span>
+                </button>
+              )}
               {ready && (
                 <SaveProject
                   saved={saved?.id}
@@ -883,7 +902,10 @@ export function Workspace({
           {!ring && (
             <div className="lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:bottom-[4.75rem] lg:z-20 lg:flex lg:justify-center">
               {benchState ? (
-                <BenchCoach note={benchState.note} line={buildLine ? benchLine : undefined} />
+                <div className="flex flex-col gap-2 lg:items-center">
+                  {meters && <BenchMeter state={benchState} parts={partMap} />}
+                  <BenchCoach note={benchState.note} line={buildLine ? benchLine : undefined} />
+                </div>
               ) : (
                 <WorldInputs parts={partMap} bindings={bindings} />
               )}

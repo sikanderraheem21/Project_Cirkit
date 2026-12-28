@@ -214,6 +214,30 @@ describe("the first-circuit bench: what a circuit does", () => {
   });
 });
 
+describe("the first-circuit bench: what the meters read", () => {
+  const closed = setProp(BENCH_STARTER, "switch1", "closed", 1);
+
+  it("an open switch holds the cell's whole push, and no current passes", () => {
+    const { meter } = solveBench(BENCH_STARTER);
+    expect(Math.abs(meter.switch1!.volts)).toBeCloseTo(1.5, 2);
+    expect(meter.switch1!.amps).toBeLessThan(0.001);
+    expect(Math.abs(meter.bulb1!.volts)).toBeLessThan(0.01);
+  });
+
+  it("with the switch closed the bulb takes the push, and one current runs through every part", () => {
+    const { meter, flow, parts } = solveBench(closed);
+    const bulb = parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    expect(Math.abs(meter.bulb1!.volts)).toBeCloseTo(bulb.volts, 6);
+    expect(Math.abs(meter.switch1!.volts)).toBeLessThan(0.01);
+    // A working cell reads a little under its 1.5 V: some push is used up inside it.
+    expect(meter.cell1!.volts).toBeGreaterThan(1.3);
+    expect(meter.cell1!.volts).toBeLessThan(1.5);
+    for (const id of ["cell1", "switch1", "bulb1"]) {
+      expect(meter[id]!.amps).toBeCloseTo(Math.abs(flow[0]!), 6);
+    }
+  });
+});
+
 describe("the first-circuit bench: the current in each wire", () => {
   const closed = setProp(BENCH_STARTER, "switch1", "closed", 1);
 
