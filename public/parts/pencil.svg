@@ -1,0 +1,11 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: a pencil sharpened at both ends, a lead on each point -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 50">
+  <rect x="2" y="23" width="14" height="4" rx="2" fill="#b9bcbf"/>
+  <rect x="154" y="23" width="14" height="4" rx="2" fill="#b9bcbf"/>
+  <path d="M34 15H136V35H34Z" fill="#f2b632"/>
+  <path d="M34 21.5H136M34 28.5H136" stroke="#d99a1c" stroke-width="1.5"/>
+  <path d="M34 15L14 25L34 35Z" fill="#e8cfa6"/>
+  <path d="M21 21.5L14 25L21 28.5Z" fill="#3a3a3a"/>
+  <path d="M136 15L156 25L136 35Z" fill="#e8cfa6"/>
+  <path d="M149 21.5L156 25L149 28.5Z" fill="#3a3a3a"/>
+</svg>

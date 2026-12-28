@@ -1357,7 +1357,8 @@
       "short": "Short circuit! A wire joins the cell’s plus end straight to its minus end, with nothing to slow the current. The cell gets hot and runs flat. Take that wire away.",
       "fuseBlown": "The fuse blew. Too much current ran through it, so its thin wire melted and opened the loop. That kept the cell safe. Find what went wrong, then put in a new fuse.",
       "bulbBlown": "The bulb burned out. It got more volts than it can take: it is made for 2.5 V, so two cells are enough. Take a cell away, then put in a new bulb.",
-      "meterInLoop": "The voltmeter is in the loop, and it lets almost no current through, so nothing comes on. Take it out of the loop and join it across a part instead."
+      "meterInLoop": "The voltmeter is in the loop, and it lets almost no current through, so nothing comes on. Take it out of the loop and join it across a part instead.",
+      "insulator": "The bulb stays off, and that is the answer: this thing is an insulator. It does not let current through, so the loop has a gap. Try a metal thing in its place."
     },
     "build": {
       "hello": "Hi! I am your buddy. Let’s build your first circuit together. Watch me, then it is your turn.",

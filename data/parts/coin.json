@@ -1,0 +1,54 @@
+{
+  "slug": "coin",
+  "name": {
+    "en": "Coin",
+    "ur": "سکہ"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "A metal thing to test: put it in the loop and see if the bulb lights. Metal lets current through.",
+    "ur": "جانچنے کے لیے دھات کی چیز: اسے چکر میں لگائیں اور دیکھیں کہ بلب جلتا ہے یا نہیں۔ دھات کرنٹ کو گزرنے دیتی ہے۔"
+  },
+  "description": {
+    "en": "Some things let electricity pass through them and some do not. A thing that lets it pass is called a conductor. A coin is made of metal, and metals are good conductors. Put the coin in the gap in your loop and the bulb lights, just as if the gap were closed with a wire. That is why wires are made of metal."
+  },
+  "image": "/parts/coin.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "One side. Either wire can go here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "The other side. The second wire goes here."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "object",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Thinking only wires can carry current. Any metal thing can: a coin, a key, a spoon."
+    },
+    {
+      "en": "Holding a coin across a cell with nothing else in the loop. That is a short circuit."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Your pencil box or pocket"
+  },
+  "flagged": false,
+  "tryIt": null
+}

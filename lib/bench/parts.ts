@@ -14,6 +14,9 @@ export const BENCH_PARTS = [
   "electromagnet",
   "voltmeter",
   "ammeter",
+  "coin",
+  "pencil",
+  "eraser",
 ] as const;
 
 /**
@@ -28,6 +31,7 @@ export const BENCH_ONLY_MODELS: ReadonlySet<string> = new Set([
   "electromagnet",
   "voltmeter",
   "ammeter",
+  "object",
 ]);
 
 /** The switch as drawn when it is closed (its own drawing shows it open). */

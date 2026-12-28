@@ -7,6 +7,9 @@ import electromagnet from "@/data/parts/electromagnet.json";
 import fuse from "@/data/parts/fuse.json";
 import voltmeter from "@/data/parts/voltmeter.json";
 import ammeter from "@/data/parts/ammeter.json";
+import coin from "@/data/parts/coin.json";
+import pencil from "@/data/parts/pencil.json";
+import eraser from "@/data/parts/eraser.json";
 import fanModule from "@/data/parts/fan-module-l9110.json";
 import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
@@ -54,6 +57,10 @@ const RAW: unknown[] = [
   // The bench's two meters: wired in like any part, each shows what it reads.
   voltmeter,
   ammeter,
+  // Everyday things to test in the loop: which let current through, and which do not.
+  coin,
+  pencil,
+  eraser,
   ledRed,
   ledYellow,
   ledGreen,

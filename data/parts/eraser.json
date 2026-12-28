@@ -1,0 +1,54 @@
+{
+  "slug": "eraser",
+  "name": {
+    "en": "Eraser",
+    "ur": "ربڑ"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "A rubber thing to test: put it in the loop and the bulb stays off. Rubber does not let current through.",
+    "ur": "جانچنے کے لیے ربڑ کی چیز: اسے چکر میں لگائیں تو بلب بند رہتا ہے۔ ربڑ کرنٹ کو نہیں گزرنے دیتا۔"
+  },
+  "description": {
+    "en": "A thing that does not let electricity pass is called an insulator. Rubber, plastic, wood and glass are insulators. Put an eraser in the gap in your loop and nothing happens: the bulb stays off, because the current cannot get across. Insulators keep us safe. The plastic round a wire is an insulator, so you can hold the wire while current flows inside it."
+  },
+  "image": "/parts/eraser.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "One side. Either wire can go here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "The other side. The second wire goes here."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "object",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Thinking the circuit is broken. It is working as it should: rubber stops the current."
+    },
+    {
+      "en": "Pressing harder to make it work. No amount of pressing makes rubber a conductor."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Your pencil box or pocket"
+  },
+  "flagged": false,
+  "tryIt": null
+}

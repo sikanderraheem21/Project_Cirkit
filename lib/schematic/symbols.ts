@@ -18,7 +18,9 @@ export type SymbolKind =
   | "fuse"
   | "coil"
   | "voltmeter"
-  | "ammeter";
+  | "ammeter"
+  // An everyday thing being tested (a coin, a pencil, an eraser): there is no IEC symbol.
+  | "object";
 
 /** A small picture inside a box, for boxes that have a well-known symbol of their own. */
 export type BlockIcon = "pot" | "relay" | "servo";
@@ -49,6 +51,9 @@ const TWO_PIN: Record<string, TwoPin> = {
   electromagnet: { kind: "coil", pins: ["1", "2"] },
   voltmeter: { kind: "voltmeter", pins: ["+", "-"] },
   ammeter: { kind: "ammeter", pins: ["+", "-"] },
+  coin: { kind: "object", pins: ["1", "2"] },
+  pencil: { kind: "object", pins: ["1", "2"] },
+  eraser: { kind: "object", pins: ["1", "2"] },
 };
 
 const BLOCK_ICON: Record<string, BlockIcon> = {

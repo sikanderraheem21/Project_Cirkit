@@ -19,10 +19,10 @@
 import type { Netlist, NetlistComponent } from "@/lib/netlist/schema";
 
 export type BenchKind =
-  "cell" | "bulb" | "switch" | "fuse" | "motor" | "magnet" | "voltmeter" | "ammeter";
+  "cell" | "bulb" | "switch" | "fuse" | "motor" | "magnet" | "voltmeter" | "ammeter" | "thing";
 
 /** Which bench part each slug is, and its two pins (for a cell and a motor: plus first). */
-const PARTS: Record<string, { kind: BenchKind; pins: [string, string] }> = {
+const PARTS: Record<string, { kind: BenchKind; pins: [string, string]; ohms?: number | null }> = {
   "cell-aa": { kind: "cell", pins: ["+", "-"] },
   "torch-bulb": { kind: "bulb", pins: ["1", "2"] },
   switch: { kind: "switch", pins: ["1", "2"] },
@@ -31,6 +31,11 @@ const PARTS: Record<string, { kind: BenchKind; pins: [string, string] }> = {
   electromagnet: { kind: "magnet", pins: ["1", "2"] },
   voltmeter: { kind: "voltmeter", pins: ["+", "-"] },
   ammeter: { kind: "ammeter", pins: ["+", "-"] },
+  // Everyday things to test. Not sourced: a coin is nearly a wire; a pencil's graphite holds the
+  // current back enough that one cell lights a bulb only dimly; rubber lets nothing through.
+  coin: { kind: "thing", pins: ["1", "2"], ohms: 0.02 },
+  pencil: { kind: "thing", pins: ["1", "2"], ohms: 10 },
+  eraser: { kind: "thing", pins: ["1", "2"], ohms: null },
 };
 
 export const benchKind = (part: string): BenchKind | null => PARTS[part]?.kind ?? null;
@@ -90,6 +95,8 @@ export type PartState =
   | { kind: "voltmeter"; volts: number }
   /** In at the red end and out at the black: below zero the other way. */
   | { kind: "ammeter"; amps: number }
+  /** An everyday thing in the loop: whether it lets current through at all. */
+  | { kind: "thing"; amps: number; insulator: boolean }
   /** Pull from 0 to 1. */
   | { kind: "magnet"; amps: number; pull: number };
 
@@ -108,7 +115,8 @@ export type BenchNoteKey =
   | "switchOpen"
   | "opposed"
   | "noLoop"
-  | "meterInLoop";
+  | "meterInLoop"
+  | "insulator";
 
 /** The notes that mean something is working: the circuit is complete. */
 export const WORKING_NOTES: ReadonlySet<BenchNoteKey> = new Set([
@@ -132,6 +140,9 @@ export type BenchState = {
 };
 
 const isOn = (c: NetlistComponent, prop: string) => Number(c.props[prop]) === 1;
+
+/** Which parts to treat as plain wires, to ask "would it work without these in the way?". */
+type Bridged = "none" | "voltmeters" | "insulators";
 
 type Element = {
   c: NetlistComponent;
@@ -175,7 +186,7 @@ function solveLinear(g: number[][], i: number[]): number[] {
 function elementsOf(
   netlist: Netlist,
   allClosed: boolean,
-  bridged: boolean,
+  bridged: Bridged,
 ): { elements: Element[]; nodes: number } {
   const parent = new Map<string, string>();
   const find = (k: string): string => {
@@ -202,27 +213,33 @@ function elementsOf(
     if (!part) continue;
     const blown = isOn(c, "blown");
     const g =
-      part.kind === "voltmeter"
-        ? 1 / (bridged ? SWITCH_OHMS : VOLTMETER_OHMS)
-        : part.kind === "ammeter"
-          ? 1 / AMMETER_OHMS
-          : part.kind === "cell"
-            ? 1 / CELL_OHMS
-            : part.kind === "bulb"
-              ? blown
-                ? 0
-                : 1 / BULB_OHMS
-              : part.kind === "switch"
-                ? allClosed || isOn(c, "closed")
-                  ? 1 / SWITCH_OHMS
-                  : 0
-                : part.kind === "fuse"
-                  ? blown
-                    ? 0
-                    : 1 / FUSE_OHMS
-                  : part.kind === "motor"
-                    ? 1 / MOTOR_OHMS
-                    : 1 / MAGNET_OHMS;
+      part.kind === "thing"
+        ? part.ohms
+          ? 1 / part.ohms
+          : bridged === "insulators"
+            ? 1 / SWITCH_OHMS
+            : 0
+        : part.kind === "voltmeter"
+          ? 1 / (bridged === "voltmeters" ? SWITCH_OHMS : VOLTMETER_OHMS)
+          : part.kind === "ammeter"
+            ? 1 / AMMETER_OHMS
+            : part.kind === "cell"
+              ? 1 / CELL_OHMS
+              : part.kind === "bulb"
+                ? blown
+                  ? 0
+                  : 1 / BULB_OHMS
+                : part.kind === "switch"
+                  ? allClosed || isOn(c, "closed")
+                    ? 1 / SWITCH_OHMS
+                    : 0
+                  : part.kind === "fuse"
+                    ? blown
+                      ? 0
+                      : 1 / FUSE_OHMS
+                    : part.kind === "motor"
+                      ? 1 / MOTOR_OHMS
+                      : 1 / MAGNET_OHMS;
     elements.push({
       c,
       kind: part.kind,
@@ -240,8 +257,8 @@ function partStates(
   allClosed = false,
   /** Filled in when given: the current each pin pushes out into its wires (`id.pin` → amps). */
   pushed?: Map<string, number>,
-  /** As if every voltmeter were a plain wire: would the circuit work without it in the way? */
-  bridged = false,
+  /** As if these were plain wires: would the circuit work without them in the way? */
+  bridged: Bridged = "none",
 ): Record<string, PartState> {
   const { elements, nodes } = elementsOf(netlist, allClosed, bridged);
   const g = Array.from({ length: nodes }, () => new Array<number>(nodes).fill(0));
@@ -307,6 +324,9 @@ function partStates(
           speed: Math.max(-1, Math.min(1, across / MOTOR_FULL_VOLTS)),
         };
         break;
+      case "thing":
+        parts[e.c.id] = { kind: "thing", amps, insulator: !PARTS[e.c.part]?.ohms };
+        break;
       case "voltmeter":
         parts[e.c.id] = { kind: "voltmeter", volts: across };
         break;
@@ -369,8 +389,13 @@ function noteFor(netlist: Netlist, parts: Record<string, PartState>): BenchNoteK
   }
   // A voltmeter in the loop: it lets almost nothing through, so nothing comes on.
   if (all.some((p) => p.kind === "voltmeter")) {
-    const without = working(partStates(netlist, false, undefined, true));
+    const without = working(partStates(netlist, false, undefined, "voltmeters"));
     if (without.bulbs.length > 0 || without.motor || without.magnet) return "meterInLoop";
+  }
+  // An insulator in the loop: the current cannot get across it. That is the lesson, not a fault.
+  if (all.some((p) => p.kind === "thing" && p.insulator)) {
+    const without = working(partStates(netlist, false, undefined, "insulators"));
+    if (without.bulbs.length > 0 || without.motor || without.magnet) return "insulator";
   }
   return cellsOpposed(netlist) ? "opposed" : "noLoop";
 }

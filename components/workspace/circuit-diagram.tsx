@@ -508,6 +508,14 @@ function TwoPinShape({
           </text>
         </>
       );
+    // A thing being tested: a dashed box, because it has no symbol of its own.
+    case "object":
+      return (
+        <>
+          <path d="M0 0H9M31 0H40" />
+          <rect x={9} y={-6} width={22} height={12} rx={3} strokeDasharray="3 2" />
+        </>
+      );
     // A coil round an iron core (the line above it).
     case "coil":
       return (

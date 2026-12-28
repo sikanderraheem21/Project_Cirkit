@@ -29,6 +29,9 @@ function bench(ids: string[], wires: Wire[], props: Record<string, Record<string
     magnet: "electromagnet",
     voltmeter: "voltmeter",
     ammeter: "ammeter",
+    coin: "coin",
+    pencil: "pencil",
+    eraser: "eraser",
   };
   const end = (key: string) => {
     const dot = key.indexOf(".");
@@ -316,6 +319,39 @@ describe("the first-circuit bench: the voltmeter and the ammeter", () => {
     expect(needleShare({ kind: "reading", unit: "V", value: -3 })).toBeCloseTo(-0.06, 6);
     expect(readingText({ kind: "reading", unit: "A", value: 0.1789 })).toBe("0.18 A");
     expect(readingText({ kind: "reading", unit: "V", value: -0.0001 })).toBe("0.00 V");
+  });
+});
+
+describe("the first-circuit bench: conductors and insulators", () => {
+  const through = (thing: string) =>
+    solveBench(
+      bench(
+        ["cell1", "bulb1", thing],
+        [
+          ["cell1.+", `${thing}.1`],
+          [`${thing}.2`, "bulb1.1"],
+          ["bulb1.2", "cell1.-"],
+        ],
+      ),
+    );
+  const light = (thing: string) => {
+    const out = benchOutputs(through(thing)).bulb1!;
+    return out.kind === "led" ? out.brightness : 0;
+  };
+
+  it("a coin lets the current through: the bulb lights as with a plain wire", () => {
+    expect(light("coin1")).toBeGreaterThan(0.05);
+    expect(WORKING).toContain(through("coin1").note);
+  });
+
+  it("a pencil's graphite lets a little through: the bulb is dimmer than with the coin", () => {
+    expect(light("pencil1")).toBeGreaterThan(0.02);
+    expect(light("pencil1")).toBeLessThan(light("coin1"));
+  });
+
+  it("an eraser lets nothing through, and the line says it is an insulator", () => {
+    expect(light("eraser1")).toBe(0);
+    expect(through("eraser1").note).toBe("insulator");
   });
 });
 

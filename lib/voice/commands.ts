@@ -94,6 +94,9 @@ const ALIASES: Record<string, string> = {
   electromagnet: "electromagnet magnet coil nail",
   voltmeter: "voltmeter volts voltage",
   ammeter: "ammeter amps ampere",
+  coin: "coin",
+  pencil: "pencil",
+  eraser: "eraser rubber",
 };
 
 /** Words that say nothing about which part or pin is meant. */

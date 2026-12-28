@@ -1,0 +1,54 @@
+{
+  "slug": "pencil",
+  "name": {
+    "en": "Pencil",
+    "ur": "پنسل"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "A thing to test: the grey middle of a pencil lets a little current through, so a bulb glows dimly.",
+    "ur": "جانچنے کی چیز: پنسل کا سرمئی سکہ تھوڑا سا کرنٹ گزرنے دیتا ہے، اس لیے بلب ہلکا سا جلتا ہے۔"
+  },
+  "description": {
+    "en": "The grey middle of a pencil is called the lead. It is made of graphite, and graphite lets electricity pass, but not as easily as metal does. Sharpen a pencil at both ends, touch a wire to each point, and a bulb in the loop glows dimly. The wood round the lead does not let electricity pass at all. So one pencil is both: a conductor inside and an insulator outside."
+  },
+  "image": "/parts/pencil.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "One side. Either wire can go here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "The other side. The second wire goes here."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "object",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Touching the wires to the wood. Wood is an insulator: touch the grey points."
+    },
+    {
+      "en": "Expecting a bright bulb. Graphite holds the current back, so the bulb is dim."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Your pencil box or pocket"
+  },
+  "flagged": false,
+  "tryIt": null
+}

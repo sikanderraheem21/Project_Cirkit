@@ -1,5 +1,6 @@
 // The first-circuit bench's parts (lib/bench): an AA cell in a tray, a torch bulb in its holder,
-// a knife switch, a glass fuse, a nail electromagnet and the two meters. Each is built from a few plain shapes
+// a knife switch, a glass fuse, a nail electromagnet, the two meters and three
+// everyday things to test (a coin, a pencil, an eraser). Each is built from a few plain shapes
 // at the size and place of its 2D drawing, so its pins are where the drawing has them.
 //
 // shortcut: plain boxes, cylinders and a sphere, not the measured models the Uno's parts have.
@@ -260,5 +261,50 @@ export const buildMeter: ModelBuilder = (kit, spec) => {
     setOutput(state) {
       point(state.kind === "reading" ? needleShare(state) : 0);
     },
+  };
+};
+
+/**
+ * An everyday thing to test in the loop, lying on the desk with a bare lead at each side: a coin,
+ * a pencil sharpened at both ends (the leads touch its graphite points), or a rubber eraser.
+ */
+export const buildThing: ModelBuilder = (kit, spec) => {
+  const group = new Group();
+  const z = spec.layout.h / 2;
+  const mid = spec.layout.w / 2;
+  const [x1] = pinAt(spec, "1");
+  const [x2] = pinAt(spec, "2");
+  let y = 6;
+  let height = 12;
+  // How far from the middle the thing reaches, where each lead meets it.
+  let reach = 28;
+  if (spec.slug === "coin") {
+    y = 2;
+    height = 5;
+    group.add(kit.mesh(kit.cyl(28, 28, 3), kit.plain("#c9a227", 0.35, 0.9), mid, 1.5, z));
+  } else if (spec.slug === "pencil") {
+    reach = 71;
+    group.add(lying(kit, 6, 102, kit.plain("#f2b632", 0.6), mid, y, z));
+    // Each sharpened end: bare wood down to the dark graphite point.
+    group.add(lying(kit, 6, 20, kit.plain("#e8cfa6", 0.8), mid + 61, y, z, 0.8));
+    const left = lying(kit, 6, 20, kit.plain("#e8cfa6", 0.8), mid - 61, y, z, 0.8);
+    left.rotation.z = Math.PI / 2;
+    group.add(left);
+  } else {
+    y = 9;
+    height = 19;
+    reach = 40;
+    group.add(kit.mesh(kit.box(80, 18, 36, 4), kit.plain("#f08aa0", 0.9), mid, 9, z));
+    group.add(kit.mesh(kit.box(34, 18.4, 36.4, 1), kit.plain("#3b6fd4", 0.8), mid + 1, 9, z));
+  }
+  group.add(kit.rod(new Vector3(x1, y, z), new Vector3(mid - reach, y, z), 1.6, tin(kit)));
+  group.add(kit.rod(new Vector3(mid + reach, y, z), new Vector3(x2, y, z), 1.6, tin(kit)));
+  return {
+    group,
+    sockets: {
+      "1": [{ at: new Vector3(x1, y, z), dir: new Vector3(-1, 0, 0) }],
+      "2": [{ at: new Vector3(x2, y, z), dir: new Vector3(1, 0, 0) }],
+    },
+    height,
   };
 };
