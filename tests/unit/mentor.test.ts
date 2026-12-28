@@ -110,6 +110,31 @@ describe("redaction", () => {
     expect(context.aiLines[1]).not.toContain("sara@example.com");
     expect(threadTitle(context)).toBe(context.idea.slice(0, 80));
   });
+
+  it("cleans the code, the plan's words and a part's settings too", () => {
+    const project = getStarterProject("thirsty-plant-alarm")!;
+    const netlist = project.referenceCircuit!;
+    const context = cleanContext({
+      idea: "plant alarm",
+      plan: null,
+      netlist: {
+        ...netlist,
+        components: netlist.components.map((c, i) =>
+          i === 0 ? { ...c, props: { ...c.props, note: "call 03001234567" } } : c,
+        ),
+      },
+      code: "// by sara, sara@example.com\nvoid setup() { pinMode(8, OUTPUT); }",
+      aiLines: [],
+      testsPassed: null,
+      safety: null,
+    });
+    expect(context.code).not.toContain("sara@example.com");
+    expect(context.code).toContain("void setup()");
+    expect(JSON.stringify(context.netlist)).not.toContain("03001234567");
+    // Code with no contact in it is left exactly as it was written.
+    const plain = cleanContext({ ...context, code: project.referenceCode ?? "" });
+    expect(plain.code).toBe(project.referenceCode ?? "");
+  });
 });
 
 describe("what each person sees", () => {

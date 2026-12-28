@@ -88,7 +88,8 @@ export function threadView(row: ThreadRow, viewer: Actor): ThreadView {
       return {
         id: m.id,
         from: fromMentor ? "mentor" : "student",
-        author: admin || fromMentor ? m.sender.name : null,
+        // A mentor's name is one they typed: a phone number in it must not reach a student.
+        author: admin ? m.sender.name : fromMentor ? redactContacts(m.sender.name).text : null,
         text: admin ? m.body : m.redactedBody,
         hidden: m.body !== m.redactedBody,
         mine: m.senderId === viewer.id,
@@ -126,10 +127,42 @@ export function storedMessage(text: string): { body: string; redactedBody: strin
   return { body: text, redactedBody: redactContacts(text).text };
 }
 
-/** The project a question carries, with contact details removed from the text a child wrote. */
+/**
+ * The project a question carries, with contact details removed from every piece of text a child
+ * could have typed: the idea, the plan's words, the code (a phone number in a comment), the
+ * settings on a part, and the AI's lines. A contact swapped for "[contact hidden]" can make a
+ * text longer, so each is cut back to the length it had: it still fits the schema when read.
+ */
 export function cleanContext(context: ThreadContext): ThreadContext {
-  const clean = (text: string) => redactContacts(text).text;
-  return { ...context, idea: clean(context.idea), aiLines: context.aiLines.map(clean) };
+  const clean = (text: string) => {
+    const cleaned = redactContacts(text);
+    return cleaned.redacted ? cleaned.text.slice(0, Math.max(text.length, 1)) : text;
+  };
+  const plan = context.plan && {
+    ...context.plan,
+    title: clean(context.plan.title),
+    sense: clean(context.plan.sense),
+    decide: clean(context.plan.decide),
+    alert: clean(context.plan.alert),
+    parts: context.plan.parts.map((p) => ({ ...p, job: clean(p.job) })),
+  };
+  const netlist = {
+    ...context.netlist,
+    components: context.netlist.components.map((c) => ({
+      ...c,
+      props: Object.fromEntries(
+        Object.entries(c.props).map(([k, v]) => [k, typeof v === "string" ? clean(v) : v]),
+      ),
+    })),
+  };
+  return {
+    ...context,
+    idea: clean(context.idea),
+    plan,
+    netlist,
+    code: clean(context.code),
+    aiLines: context.aiLines.map(clean),
+  };
 }
 
 /** The thread's title: the plan's, or the start of the idea. */
