@@ -103,6 +103,8 @@ const HAND = {
   switch: { w: 160, h: 90, pins: { 1: [18, 70], 2: [142, 70] } },
   fuse: { w: 130, h: 50, pins: { 1: [3, 25], 2: [127, 25] } },
   electromagnet: { w: 170, h: 100, pins: { 1: [3, 12], 2: [57, 82] } },
+  voltmeter: { w: 150, h: 130, pins: { "+": [26, 110], "-": [124, 110] } },
+  ammeter: { w: 150, h: 130, pins: { "+": [26, 110], "-": [124, 110] } },
   // The drone's parts (docs/arena.md).
   "mpu-6050": { w: 80, h: 92, pins: { VCC: [1, 10], GND: [1, 20], SCL: [1, 30], SDA: [1, 40] } },
   "drone-motor": { w: 70, h: 78, pins: { "+": [29, 77], "-": [41, 77] } },

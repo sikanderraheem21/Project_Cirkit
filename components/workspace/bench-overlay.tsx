@@ -1,10 +1,11 @@
 import type { PartLayout, Point } from "@/lib/canvas/layout";
+import { needleShare, readingText } from "@/lib/bench/outputs";
 import type { OutputState } from "@/lib/workspace/circuit";
 
 /**
  * What a part of the first-circuit bench shows on top of its drawing (lib/bench): a burnt-out
  * bulb, a blown fuse, a shorted cell getting hot, an electromagnet pulling, a motor's wheel
- * turning. A lit bulb uses the same glow as an LED (circuit-canvas.tsx).
+ * turning, a meter's needle and number. A lit bulb uses the same glow as an LED (circuit-canvas.tsx).
  */
 export function BenchOverlay({
   id,
@@ -55,6 +56,37 @@ export function BenchOverlay({
           stroke="#8a8f93"
           strokeWidth={1.5}
         />
+      </g>
+    );
+  }
+  if (out?.kind === "reading") {
+    // The needle, from its pivot under the scale, and the number in the little window.
+    const angle = Math.PI * (1 - needleShare(out));
+    const px = o.x + 75;
+    const py = o.y + 82;
+    return (
+      <g pointerEvents="none" data-meter={id} data-reading={readingText(out)}>
+        <line
+          x1={px}
+          y1={py}
+          x2={px + 46 * Math.cos(angle)}
+          y2={py - 46 * Math.sin(angle)}
+          stroke="#d8392c"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+        <circle cx={px} cy={py} r={4} fill="#2a2d30" />
+        <text
+          x={px}
+          y={o.y + 114}
+          textAnchor="middle"
+          fontSize={11}
+          fontWeight={700}
+          fontFamily="ui-monospace, monospace"
+          className="fill-lime"
+        >
+          {readingText(out)}
+        </text>
       </g>
     );
   }

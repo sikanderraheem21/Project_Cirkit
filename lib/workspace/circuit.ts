@@ -71,6 +71,8 @@ export type OutputState =
   /** The first-circuit bench (lib/bench): an electromagnet's pull, 0 to 1, and a shorted cell. */
   | { kind: "magnet"; pull: number }
   | { kind: "hot" }
+  /** The bench's voltmeter or ammeter: what it reads (below zero when its ends are swapped). */
+  | { kind: "reading"; unit: "V" | "A"; value: number }
   | { kind: "idle" };
 
 /**

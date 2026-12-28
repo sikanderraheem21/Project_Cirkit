@@ -1,0 +1,54 @@
+{
+  "slug": "ammeter",
+  "name": {
+    "en": "Ammeter",
+    "ur": "ایمیٹر"
+  },
+  "category": "displays",
+  "level": "beginner",
+  "job": {
+    "en": "Measures how much current (amps) flows through it. It goes in the loop, in a row with the parts.",
+    "ur": "ناپتا ہے کہ اس میں سے کتنا کرنٹ (ایمپیئر) بہہ رہا ہے۔ یہ چکر کے اندر، پرزوں کی قطار میں لگتا ہے۔"
+  },
+  "description": {
+    "en": "An ammeter counts how much electricity flows past each second. The current has to go through it, so you open the loop and put the ammeter in the gap, in a row with the other parts. An ammeter is almost like a plain wire: it does not hold the current back. That is why you must never join it straight across a cell. All the current would rush through it, which is a short circuit. Current should go in at the red end and out at the black end."
+  },
+  "image": "/parts/ammeter.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red: current comes in here, from the cell's plus side."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black: current goes out here, towards the cell's minus side."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "ammeter",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Joining the ammeter straight across the cell. It is nearly a plain wire, so that is a short circuit."
+    },
+    {
+      "en": "Putting it across the bulb. The current takes the easy way through the ammeter and the bulb goes out."
+    },
+    {
+      "en": "Swapping the red and black ends. The needle pushes backwards, below zero."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

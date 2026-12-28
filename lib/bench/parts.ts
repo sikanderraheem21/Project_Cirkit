@@ -12,6 +12,8 @@ export const BENCH_PARTS = [
   "fuse",
   "gear-motor-tt",
   "electromagnet",
+  "voltmeter",
+  "ammeter",
 ] as const;
 
 /**
@@ -24,6 +26,8 @@ export const BENCH_ONLY_MODELS: ReadonlySet<string> = new Set([
   "switch",
   "fuse",
   "electromagnet",
+  "voltmeter",
+  "ammeter",
 ]);
 
 /** The switch as drawn when it is closed (its own drawing shows it open). */

@@ -92,6 +92,8 @@ const ALIASES: Record<string, string> = {
   fuse: "fuse",
   "gear-motor-tt": "motor wheel",
   electromagnet: "electromagnet magnet coil nail",
+  voltmeter: "voltmeter volts voltage",
+  ammeter: "ammeter amps ampere",
 };
 
 /** Words that say nothing about which part or pin is meant. */

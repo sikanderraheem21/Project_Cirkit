@@ -93,8 +93,8 @@ talking or listening right now, for the 3D lab's robot buddy.
 `solve.ts` works out the current in every part and what gives way (pure, unit-tested), `outputs.ts`
 turns that into what the canvas draws, `starter.ts` is the finished first circuit, `build.ts` the steps the buddy assembles it in and `parts.ts` lists
 its parts. Its diagram layout is `lib/schematic/bench.ts`, its 3D models `lib/canvas3d/models/bench.ts`,
-and in `components/workspace/` the line under the bench is `bench-coach.tsx`, the 2D state
-drawings are `bench-overlay.tsx` and the voltmeter and ammeter are `bench-meter.tsx`.
+and in `components/workspace/` the line under the bench is `bench-coach.tsx` and the 2D state
+drawings (a meter's needle among them) are `bench-overlay.tsx`.
 
 The lab's welcome tour is `components/workspace/lab-tour.tsx` (its steps: `lib/workspace/tour.ts`), and
 "Save a picture" is `components/workspace/save-picture.tsx` (the picture itself: `lib/workspace/picture.ts`).

@@ -1,0 +1,54 @@
+{
+  "slug": "voltmeter",
+  "name": {
+    "en": "Voltmeter",
+    "ur": "وولٹ میٹر"
+  },
+  "category": "displays",
+  "level": "beginner",
+  "job": {
+    "en": "Measures the push (volts) between its two ends. It goes across a part, not in the loop.",
+    "ur": "اپنے دونوں سروں کے بیچ کا دھکا (وولٹ) ناپتا ہے۔ یہ کسی پرزے کے آر پار لگتا ہے، چکر کے اندر نہیں۔"
+  },
+  "description": {
+    "en": "A voltmeter tells you how hard electricity is being pushed between two points. You join its two ends to the two ends of the thing you want to measure, so it sits beside that part, like a bridge over it. Hardly any current goes through a voltmeter, so adding one does not change what the circuit does. The red end goes to the side nearer the cell's plus. If you swap the ends, the needle tries to go backwards. One fresh cell reads about 1.5 volts."
+  },
+  "image": "/parts/voltmeter.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Red: goes to the side nearer the cell's plus end."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Black: goes to the side nearer the cell's minus end."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "voltmeter",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Putting the voltmeter in the loop, in a row with the bulb. It lets almost no current through, so the bulb stays off. Put it across the part."
+    },
+    {
+      "en": "Swapping the red and black ends. The needle pushes backwards, below zero."
+    },
+    {
+      "en": "Expecting a number on a part with no current. A bulb that is off has no push across it."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": null
+}

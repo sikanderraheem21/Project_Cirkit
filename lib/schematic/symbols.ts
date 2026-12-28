@@ -16,7 +16,9 @@ export type SymbolKind =
   | "lamp"
   | "switch"
   | "fuse"
-  | "coil";
+  | "coil"
+  | "voltmeter"
+  | "ammeter";
 
 /** A small picture inside a box, for boxes that have a well-known symbol of their own. */
 export type BlockIcon = "pot" | "relay" | "servo";
@@ -45,6 +47,8 @@ const TWO_PIN: Record<string, TwoPin> = {
   switch: { kind: "switch", pins: ["1", "2"] },
   fuse: { kind: "fuse", pins: ["1", "2"] },
   electromagnet: { kind: "coil", pins: ["1", "2"] },
+  voltmeter: { kind: "voltmeter", pins: ["+", "-"] },
+  ammeter: { kind: "ammeter", pins: ["+", "-"] },
 };
 
 const BLOCK_ICON: Record<string, BlockIcon> = {

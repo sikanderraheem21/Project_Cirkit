@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { benchOutputs } from "@/lib/bench/outputs";
+import { benchOutputs, needleShare, readingText } from "@/lib/bench/outputs";
 import en from "@/messages/en.json";
 import ur from "@/messages/ur.json";
 import { BENCH_BUILD } from "@/lib/bench/build";
 import { BENCH_ONLY_MODELS, BENCH_PARTS, benchSpot } from "@/lib/bench/parts";
-import { blow, settle, solveBench, type PartState } from "@/lib/bench/solve";
+import { blow, settle, solveBench, WORKING_NOTES, type PartState } from "@/lib/bench/solve";
 import { BENCH_STARTER } from "@/lib/bench/starter";
 import { LAYOUTS } from "@/lib/canvas/layout";
 import { setProp } from "@/lib/netlist/edit";
@@ -16,6 +16,7 @@ import { parseCommand, type VoicePart } from "@/lib/voice/commands";
 import { glowFor, wireTargets } from "@/lib/workspace/targets";
 
 type Wire = [string, string];
+const WORKING = [...WORKING_NOTES];
 
 /** A bench from part ids ("cell1" is a cell, "bulb2" a bulb …) and wires as "id.pin" pairs. */
 function bench(ids: string[], wires: Wire[], props: Record<string, Record<string, number>> = {}) {
@@ -26,6 +27,8 @@ function bench(ids: string[], wires: Wire[], props: Record<string, Record<string
     fuse: "fuse",
     motor: "gear-motor-tt",
     magnet: "electromagnet",
+    voltmeter: "voltmeter",
+    ammeter: "ammeter",
   };
   const end = (key: string) => {
     const dot = key.indexOf(".");
@@ -214,27 +217,105 @@ describe("the first-circuit bench: what a circuit does", () => {
   });
 });
 
-describe("the first-circuit bench: what the meters read", () => {
-  const closed = setProp(BENCH_STARTER, "switch1", "closed", 1);
+describe("the first-circuit bench: the voltmeter and the ammeter", () => {
+  type Volt = Extract<PartState, { kind: "voltmeter" }>;
+  type Amp = Extract<PartState, { kind: "ammeter" }>;
+  /** One cell and one bulb in a loop, with room for a meter. */
+  const lit: Wire[] = [
+    ["cell1.+", "bulb1.1"],
+    ["bulb1.2", "cell1.-"],
+  ];
 
-  it("an open switch holds the cell's whole push, and no current passes", () => {
-    const { meter } = solveBench(BENCH_STARTER);
-    expect(Math.abs(meter.switch1!.volts)).toBeCloseTo(1.5, 2);
-    expect(meter.switch1!.amps).toBeLessThan(0.001);
-    expect(Math.abs(meter.bulb1!.volts)).toBeLessThan(0.01);
+  it("a voltmeter across the bulb reads the bulb's push, and the bulb stays as bright", () => {
+    const plain = solveBench(bench(["cell1", "bulb1"], lit));
+    const withMeter = solveBench(
+      bench(
+        ["cell1", "bulb1", "voltmeter1"],
+        [...lit, ["voltmeter1.+", "bulb1.1"], ["voltmeter1.-", "bulb1.2"]],
+      ),
+    );
+    const before = plain.parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    const after = withMeter.parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    expect((withMeter.parts.voltmeter1 as Volt).volts).toBeCloseTo(after.volts, 4);
+    expect(after.brightness).toBeCloseTo(before.brightness, 4);
+    expect(withMeter.note).toBe(plain.note);
   });
 
-  it("with the switch closed the bulb takes the push, and one current runs through every part", () => {
-    const { meter, flow, parts } = solveBench(closed);
-    const bulb = parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
-    expect(Math.abs(meter.bulb1!.volts)).toBeCloseTo(bulb.volts, 6);
-    expect(Math.abs(meter.switch1!.volts)).toBeLessThan(0.01);
-    // A working cell reads a little under its 1.5 V: some push is used up inside it.
-    expect(meter.cell1!.volts).toBeGreaterThan(1.3);
-    expect(meter.cell1!.volts).toBeLessThan(1.5);
-    for (const id of ["cell1", "switch1", "bulb1"]) {
-      expect(meter[id]!.amps).toBeCloseTo(Math.abs(flow[0]!), 6);
-    }
+  it("a voltmeter with its ends swapped reads below zero", () => {
+    const state = solveBench(
+      bench(
+        ["cell1", "bulb1", "voltmeter1"],
+        [...lit, ["voltmeter1.-", "bulb1.1"], ["voltmeter1.+", "bulb1.2"]],
+      ),
+    );
+    expect((state.parts.voltmeter1 as Volt).volts).toBeLessThan(-1);
+  });
+
+  it("a voltmeter in the loop stops the current, reads the whole cell, and the line says why", () => {
+    const state = solveBench(
+      bench(
+        ["cell1", "bulb1", "voltmeter1"],
+        [
+          ["cell1.+", "voltmeter1.+"],
+          ["voltmeter1.-", "bulb1.1"],
+          ["bulb1.2", "cell1.-"],
+        ],
+      ),
+    );
+    expect((state.parts.voltmeter1 as Volt).volts).toBeCloseTo(1.5, 2);
+    expect(benchOutputs(state).bulb1).toEqual({ kind: "idle" });
+    expect(state.note).toBe("meterInLoop");
+  });
+
+  it("an ammeter in the loop reads the loop's current and hardly changes it", () => {
+    const plain = solveBench(bench(["cell1", "bulb1"], lit));
+    const state = solveBench(
+      bench(
+        ["cell1", "bulb1", "ammeter1"],
+        [
+          ["cell1.+", "ammeter1.+"],
+          ["ammeter1.-", "bulb1.1"],
+          ["bulb1.2", "cell1.-"],
+        ],
+      ),
+    );
+    const bulb = state.parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    const before = plain.parts.bulb1 as Extract<PartState, { kind: "bulb" }>;
+    expect((state.parts.ammeter1 as Amp).amps).toBeCloseTo(bulb.amps, 6);
+    expect(bulb.amps).toBeCloseTo(before.amps, 2);
+    expect(WORKING).toContain(state.note);
+  });
+
+  it("an ammeter straight across a cell is a short circuit", () => {
+    const state = solveBench(
+      bench(
+        ["cell1", "ammeter1"],
+        [
+          ["cell1.+", "ammeter1.+"],
+          ["ammeter1.-", "cell1.-"],
+        ],
+      ),
+    );
+    expect(state.note).toBe("short");
+    expect((state.parts.ammeter1 as Amp).amps).toBeGreaterThan(2);
+  });
+
+  it("an ammeter across the bulb takes the current, and the bulb goes out", () => {
+    const state = solveBench(
+      bench(
+        ["cell1", "bulb1", "ammeter1"],
+        [...lit, ["ammeter1.+", "bulb1.1"], ["ammeter1.-", "bulb1.2"]],
+      ),
+    );
+    expect(benchOutputs(state).bulb1).toEqual({ kind: "idle" });
+  });
+
+  it("the needle stops at the ends of its scale, and the window shows two decimals", () => {
+    expect(needleShare({ kind: "reading", unit: "V", value: 2.5 })).toBeCloseTo(0.5, 6);
+    expect(needleShare({ kind: "reading", unit: "A", value: 9 })).toBeCloseTo(1.06, 6);
+    expect(needleShare({ kind: "reading", unit: "V", value: -3 })).toBeCloseTo(-0.06, 6);
+    expect(readingText({ kind: "reading", unit: "A", value: 0.1789 })).toBe("0.18 A");
+    expect(readingText({ kind: "reading", unit: "V", value: -0.0001 })).toBe("0.00 V");
   });
 });
 

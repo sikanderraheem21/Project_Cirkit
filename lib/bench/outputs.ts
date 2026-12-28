@@ -14,6 +14,10 @@ export function benchOutputs(state: BenchState): Record<string, OutputState> {
       out[id] = Math.abs(p.speed) > 0.08 ? { kind: "fan", speed: p.speed } : { kind: "idle" };
     } else if (p.kind === "magnet") {
       out[id] = p.pull > 0.1 ? { kind: "magnet", pull: p.pull } : { kind: "idle" };
+    } else if (p.kind === "voltmeter") {
+      out[id] = { kind: "reading", unit: "V", value: p.volts };
+    } else if (p.kind === "ammeter") {
+      out[id] = { kind: "reading", unit: "A", value: p.amps };
     } else if (p.kind === "cell") {
       out[id] = p.hot ? { kind: "hot" } : { kind: "idle" };
     } else {
@@ -21,4 +25,23 @@ export function benchOutputs(state: BenchState): Record<string, OutputState> {
     }
   }
   return out;
+}
+
+type Reading = Extract<OutputState, { kind: "reading" }>;
+
+/** The end of each meter's scale, as printed on its drawing: 5 V and 1 A. */
+export const METER_FULL = { V: 5, A: 1 } as const;
+
+/**
+ * Where a meter's needle points: 0 is the left end of its scale, 1 the right end. It stops just
+ * past either end, as a real needle does against its pin: below zero when the ends are swapped,
+ * past full when there is more than the scale shows.
+ */
+export const needleShare = (o: Reading): number =>
+  Math.max(-0.06, Math.min(1.06, o.value / METER_FULL[o.unit]));
+
+/** "1.42 V", "0.18 A": the number in a meter's window. */
+export function readingText(o: Reading): string {
+  const value = Math.abs(o.value) < 0.005 ? 0 : o.value;
+  return `${value.toFixed(2)} ${o.unit}`;
 }

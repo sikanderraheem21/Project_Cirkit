@@ -18,7 +18,8 @@
 // sags as it empties; neither is modelled. Upgrade with measured values if a teacher needs them.
 import type { Netlist, NetlistComponent } from "@/lib/netlist/schema";
 
-export type BenchKind = "cell" | "bulb" | "switch" | "fuse" | "motor" | "magnet";
+export type BenchKind =
+  "cell" | "bulb" | "switch" | "fuse" | "motor" | "magnet" | "voltmeter" | "ammeter";
 
 /** Which bench part each slug is, and its two pins (for a cell and a motor: plus first). */
 const PARTS: Record<string, { kind: BenchKind; pins: [string, string] }> = {
@@ -28,6 +29,8 @@ const PARTS: Record<string, { kind: BenchKind; pins: [string, string] }> = {
   fuse: { kind: "fuse", pins: ["1", "2"] },
   "gear-motor-tt": { kind: "motor", pins: ["+", "-"] },
   electromagnet: { kind: "magnet", pins: ["1", "2"] },
+  voltmeter: { kind: "voltmeter", pins: ["+", "-"] },
+  ammeter: { kind: "ammeter", pins: ["+", "-"] },
 };
 
 export const benchKind = (part: string): BenchKind | null => PARTS[part]?.kind ?? null;
@@ -54,6 +57,14 @@ const MOTOR_FULL_VOLTS = 6;
 /** Not sourced: a nail with a coil of thin wire. It takes a lot of current, as real ones do. */
 const MAGNET_OHMS = 3;
 const MAGNET_FULL_AMPS = 0.5;
+/**
+ * Not sourced: the two meters' own resistance. A voltmeter's is very high, so almost nothing
+ * flows through it and it does not change the circuit it is put across; in the loop it stops the
+ * current, as a real one does. An ammeter's is very low, so it does not hold the current back;
+ * straight across a cell it is a short circuit, as a real one is.
+ */
+const VOLTMETER_OHMS = 1_000_000;
+const AMMETER_OHMS = 0.05;
 /** Not sourced: above this a cell is being shorted. One bulb takes about 0.2 A. */
 const SHORT_AMPS = 2;
 /** Keeps the equations solvable when a part is joined to nothing: a leak far too small to see. */
@@ -75,6 +86,10 @@ export type PartState =
   | { kind: "fuse"; amps: number; blown: boolean; over: boolean }
   /** Speed from −1 to 1: below zero it turns the other way (its wires are swapped). */
   | { kind: "motor"; volts: number; speed: number }
+  /** Red end minus black end: below zero when the ends are swapped. */
+  | { kind: "voltmeter"; volts: number }
+  /** In at the red end and out at the black: below zero the other way. */
+  | { kind: "ammeter"; amps: number }
   /** Pull from 0 to 1. */
   | { kind: "magnet"; amps: number; pull: number };
 
@@ -92,7 +107,8 @@ export type BenchNoteKey =
   | "magnetOn"
   | "switchOpen"
   | "opposed"
-  | "noLoop";
+  | "noLoop"
+  | "meterInLoop";
 
 /** The notes that mean something is working: the circuit is complete. */
 export const WORKING_NOTES: ReadonlySet<BenchNoteKey> = new Set([
@@ -113,15 +129,7 @@ export type BenchState = {
    * the wire's `from` end to its `to` end (out of a cell's plus, the way school books draw it).
    */
   flow: number[];
-  /** What a meter reads on each part, by component id (the bench's voltmeter and ammeter). */
-  meter: Record<string, PartReading>;
 };
-
-/**
- * A part as two meters see it: the volts across its two pins (first pin minus second, so a cell
- * reads its push at its ends, a little under 1.5 V while it works) and the amps through it.
- */
-export type PartReading = { volts: number; amps: number };
 
 const isOn = (c: NetlistComponent, prop: string) => Number(c.props[prop]) === 1;
 
@@ -164,7 +172,11 @@ function solveLinear(g: number[][], i: number[]): number[] {
 }
 
 /** The bench's parts as elements between numbered nodes: pins joined by wires share a node. */
-function elementsOf(netlist: Netlist, allClosed: boolean): { elements: Element[]; nodes: number } {
+function elementsOf(
+  netlist: Netlist,
+  allClosed: boolean,
+  bridged: boolean,
+): { elements: Element[]; nodes: number } {
   const parent = new Map<string, string>();
   const find = (k: string): string => {
     const p = parent.get(k);
@@ -190,23 +202,27 @@ function elementsOf(netlist: Netlist, allClosed: boolean): { elements: Element[]
     if (!part) continue;
     const blown = isOn(c, "blown");
     const g =
-      part.kind === "cell"
-        ? 1 / CELL_OHMS
-        : part.kind === "bulb"
-          ? blown
-            ? 0
-            : 1 / BULB_OHMS
-          : part.kind === "switch"
-            ? allClosed || isOn(c, "closed")
-              ? 1 / SWITCH_OHMS
-              : 0
-            : part.kind === "fuse"
+      part.kind === "voltmeter"
+        ? 1 / (bridged ? SWITCH_OHMS : VOLTMETER_OHMS)
+        : part.kind === "ammeter"
+          ? 1 / AMMETER_OHMS
+          : part.kind === "cell"
+            ? 1 / CELL_OHMS
+            : part.kind === "bulb"
               ? blown
                 ? 0
-                : 1 / FUSE_OHMS
-              : part.kind === "motor"
-                ? 1 / MOTOR_OHMS
-                : 1 / MAGNET_OHMS;
+                : 1 / BULB_OHMS
+              : part.kind === "switch"
+                ? allClosed || isOn(c, "closed")
+                  ? 1 / SWITCH_OHMS
+                  : 0
+                : part.kind === "fuse"
+                  ? blown
+                    ? 0
+                    : 1 / FUSE_OHMS
+                  : part.kind === "motor"
+                    ? 1 / MOTOR_OHMS
+                    : 1 / MAGNET_OHMS;
     elements.push({
       c,
       kind: part.kind,
@@ -224,10 +240,10 @@ function partStates(
   allClosed = false,
   /** Filled in when given: the current each pin pushes out into its wires (`id.pin` → amps). */
   pushed?: Map<string, number>,
-  /** Filled in when given: what a voltmeter and an ammeter read on each part. */
-  meter?: Record<string, PartReading>,
+  /** As if every voltmeter were a plain wire: would the circuit work without it in the way? */
+  bridged = false,
 ): Record<string, PartState> {
-  const { elements, nodes } = elementsOf(netlist, allClosed);
+  const { elements, nodes } = elementsOf(netlist, allClosed, bridged);
   const g = Array.from({ length: nodes }, () => new Array<number>(nodes).fill(0));
   const i = new Array<number>(nodes).fill(0);
   for (let n = 0; n < nodes; n++) g[n]![n] = LEAK;
@@ -251,11 +267,6 @@ function partStates(
     const across = e.a === e.b ? 0 : v[e.a]! - v[e.b]!;
     const through = across * e.g;
     const amps = Math.abs(through);
-    if (meter) {
-      // A cell's own current is what its push drives through its inside resistance.
-      const own = e.kind === "cell" && e.a !== e.b ? Math.abs((CELL_VOLTS - across) * e.g) : amps;
-      meter[e.c.id] = { volts: across, amps: own };
-    }
     if (pushed) {
       // A cell pushes current out of its plus pin; anything else takes it in at the higher pin.
       const out = e.kind === "cell" ? (e.a === e.b ? 0 : (CELL_VOLTS - across) * e.g) : -through;
@@ -295,6 +306,12 @@ function partStates(
           volts: across,
           speed: Math.max(-1, Math.min(1, across / MOTOR_FULL_VOLTS)),
         };
+        break;
+      case "voltmeter":
+        parts[e.c.id] = { kind: "voltmeter", volts: across };
+        break;
+      case "ammeter":
+        parts[e.c.id] = { kind: "ammeter", amps: through };
         break;
       case "magnet":
         parts[e.c.id] = { kind: "magnet", amps, pull: Math.min(1, amps / MAGNET_FULL_AMPS) };
@@ -350,6 +367,11 @@ function noteFor(netlist: Netlist, parts: Record<string, PartState>): BenchNoteK
     const closed = working(partStates(netlist, true));
     if (closed.bulbs.length > 0 || closed.motor || closed.magnet) return "switchOpen";
   }
+  // A voltmeter in the loop: it lets almost nothing through, so nothing comes on.
+  if (all.some((p) => p.kind === "voltmeter")) {
+    const without = working(partStates(netlist, false, undefined, true));
+    if (without.bulbs.length > 0 || without.motor || without.magnet) return "meterInLoop";
+  }
   return cellsOpposed(netlist) ? "opposed" : "noLoop";
 }
 
@@ -403,8 +425,7 @@ function wireFlow(netlist: Netlist, pushed: ReadonlyMap<string, number>): number
 /** What the bench is doing right now. */
 export function solveBench(netlist: Netlist): BenchState {
   const pushed = new Map<string, number>();
-  const meter: Record<string, PartReading> = {};
-  const parts = partStates(netlist, false, pushed, meter);
+  const parts = partStates(netlist, false, pushed);
   const over = (kind: "fuse" | "bulb") =>
     Object.entries(parts)
       .filter(([, p]) => p.kind === kind && p.over)
@@ -416,7 +437,6 @@ export function solveBench(netlist: Netlist): BenchState {
     blowing: fuses.length > 0 ? fuses : over("bulb"),
     note: noteFor(netlist, parts),
     flow: wireFlow(netlist, pushed),
-    meter,
   };
 }
 

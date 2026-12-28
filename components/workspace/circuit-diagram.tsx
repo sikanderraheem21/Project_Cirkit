@@ -8,6 +8,7 @@ import { buildBenchDiagram } from "@/lib/schematic/bench";
 import { buildDiagram, type Diagram, type Dir, type Pt } from "@/lib/schematic/layout";
 import { SYMBOL_W, type BlockIcon, type SymbolKind } from "@/lib/schematic/symbols";
 import type { OutputState } from "@/lib/workspace/circuit";
+import { readingText } from "@/lib/bench/outputs";
 import { ohmsLabel } from "@/lib/workspace/ohms";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
@@ -213,7 +214,12 @@ export function CircuitDiagram({
           {diagram.symbols.map((s) => {
             const selected = selectedId === s.id;
             const out = outputs[s.id];
-            const value = s.kind === "resistor" ? ohmsLabel(byId.get(s.id)?.props.ohms) : null;
+            const value =
+              s.kind === "resistor"
+                ? ohmsLabel(byId.get(s.id)?.props.ohms)
+                : out?.kind === "reading"
+                  ? readingText(out)
+                  : null;
             const name = parts.get(s.part)?.name ?? s.part;
             const lit = out?.kind === "led" ? out.brightness : 0;
             const sounding = out?.kind === "buzzer" && out.hz > 0;
@@ -482,6 +488,24 @@ function TwoPinShape({
           <rect x={8} y={-5} width={24} height={10} />
           {/* The thin wire through the middle; a blown fuse has a gap in it. */}
           <path d={blown ? "M0 0H16M24 0H40" : "M0 0H40"} />
+        </>
+      );
+    // A meter: a circle with its letter, as in every school book.
+    case "voltmeter":
+    case "ammeter":
+      return (
+        <>
+          <path d="M0 0H11M29 0H40" />
+          <circle cx={20} cy={0} r={9} />
+          <text
+            x={20}
+            y={3.5}
+            textAnchor="middle"
+            stroke="none"
+            className="fill-ws-text text-[10px] font-semibold"
+          >
+            {kind === "voltmeter" ? "V" : "A"}
+          </text>
         </>
       );
     // A coil round an iron core (the line above it).

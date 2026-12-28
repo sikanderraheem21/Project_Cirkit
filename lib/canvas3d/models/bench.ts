@@ -1,5 +1,5 @@
 // The first-circuit bench's parts (lib/bench): an AA cell in a tray, a torch bulb in its holder,
-// a knife switch, a glass fuse and a nail electromagnet. Each is built from a few plain shapes
+// a knife switch, a glass fuse, a nail electromagnet and the two meters. Each is built from a few plain shapes
 // at the size and place of its 2D drawing, so its pins are where the drawing has them.
 //
 // shortcut: plain boxes, cylinders and a sphere, not the measured models the Uno's parts have.
@@ -16,6 +16,7 @@
 import { Color, Group, type Material, MeshStandardMaterial, SphereGeometry, Vector3 } from "three";
 import { type Kit, UP } from "../kit";
 import { brass, copper, tin } from "../materials";
+import { needleShare } from "@/lib/bench/outputs";
 import type { ModelBuilder, PartModel, PartSpec } from "./types";
 
 const BASE = "#2a2d30";
@@ -221,6 +222,43 @@ export const buildMagnet: ModelBuilder = (kit, spec) => {
     height: 2 * y,
     setOutput(state) {
       clips.position.x = state.kind === "magnet" ? 157 : rest;
+    },
+  };
+};
+
+/**
+ * A school meter lying on the desk: a case with a white face, a needle that swings over it, and
+ * two screw terminals on a step at the front (red is plus). The coloured band tells the two
+ * apart: blue for the voltmeter, red for the ammeter, as on their drawings.
+ */
+export const buildMeter: ModelBuilder = (kit, spec) => {
+  const group = new Group();
+  const band = spec.slug === "voltmeter" ? "#2f6fde" : "#d8392c";
+  group.add(kit.mesh(kit.box(146, 22, 92, 3), kit.plain(BASE, 0.7), 75, 11, 48));
+  group.add(kit.mesh(kit.box(146, 23, 8, 2), kit.plain(band, 0.5), 75, 11.5, 6));
+  group.add(kit.mesh(kit.box(126, 1, 74, 1), kit.plain("#f6f4ee", 0.9), 75, 22.5, 53));
+  // The step the terminals stand on.
+  group.add(kit.mesh(kit.box(146, 8, 34, 2), kit.plain(BASE, 0.7), 75, 4, 111));
+  const sockets = screws(kit, spec, group, 8);
+  const [plusX, plusZ] = pinAt(spec, "+");
+  group.add(kit.mesh(kit.cyl(8, 8, 1.5), kit.plain("#d8392c", 0.5), plusX, 8.75, plusZ));
+  // The needle turns about its pivot, flat over the face: left end of the scale at rest.
+  const needle = new Group();
+  needle.position.set(75, 24.5, 82);
+  needle.add(kit.mesh(kit.box(46, 1.2, 2, 0.4), kit.plain("#d8392c", 0.5), 23, 0, 0));
+  group.add(needle);
+  group.add(kit.mesh(kit.cyl(4, 4, 3), kit.plain(BASE, 0.5), 75, 24.5, 82));
+  const point = (share: number) => {
+    // Turned about Y by π the needle points left (zero); by 0 it points right (full scale).
+    needle.rotation.y = Math.PI * (1 - share);
+  };
+  point(0);
+  return {
+    group,
+    sockets,
+    height: 27,
+    setOutput(state) {
+      point(state.kind === "reading" ? needleShare(state) : 0);
     },
   };
 };

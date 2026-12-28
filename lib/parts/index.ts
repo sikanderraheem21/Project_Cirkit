@@ -5,6 +5,8 @@ import cellAa from "@/data/parts/cell-aa.json";
 import dht11 from "@/data/parts/dht11.json";
 import electromagnet from "@/data/parts/electromagnet.json";
 import fuse from "@/data/parts/fuse.json";
+import voltmeter from "@/data/parts/voltmeter.json";
+import ammeter from "@/data/parts/ammeter.json";
 import fanModule from "@/data/parts/fan-module-l9110.json";
 import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
@@ -49,6 +51,9 @@ const RAW: unknown[] = [
   simpleSwitch,
   fuse,
   electromagnet,
+  // The bench's two meters: wired in like any part, each shows what it reads.
+  voltmeter,
+  ammeter,
   ledRed,
   ledYellow,
   ledGreen,

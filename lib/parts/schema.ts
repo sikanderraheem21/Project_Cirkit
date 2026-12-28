@@ -139,6 +139,8 @@ export const PartSchema = z.object({
     "switch",
     "fuse",
     "electromagnet",
+    "voltmeter",
+    "ammeter",
   ]),
   /** Default prop values in a netlist, e.g. { "ohms": 220 }. */
   defaultProps: z.record(z.string(), z.union([z.number(), z.string()])).default({}),

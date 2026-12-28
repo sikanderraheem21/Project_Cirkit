@@ -1,6 +1,6 @@
 // Which model draws which part. A part with no entry is shown as its 2D drawing on a thin board.
 import type { Kit } from "../kit";
-import { buildBulb, buildCell, buildFuse, buildMagnet, buildSwitch } from "./bench";
+import { buildBulb, buildCell, buildFuse, buildMagnet, buildMeter, buildSwitch } from "./bench";
 import { buildBuzzer } from "./buzzer";
 import { buildDht11 } from "./dht11";
 import { buildFan } from "./fan-module";
@@ -44,6 +44,8 @@ const MODELS: Record<string, ModelBuilder> = {
   switch: buildSwitch,
   fuse: buildFuse,
   electromagnet: buildMagnet,
+  voltmeter: buildMeter,
+  ammeter: buildMeter,
 };
 
 export function buildModel(kit: Kit, spec: PartSpec): PartModel {
