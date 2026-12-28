@@ -15,6 +15,7 @@ import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
 import { IconButton } from "./circuit-canvas";
+import { useGlow } from "./use-glow";
 
 const LABEL =
   "absolute start-0 top-0 rounded-sm bg-ws-bg/70 px-1 font-mono text-[10px] whitespace-nowrap";
@@ -77,6 +78,7 @@ export function Lab3D({
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
+  const glow = useGlow(parts);
   const sensorValues = useWorkspace((s) => s.sensorValues);
   const talking = useVoice((s) => s.talking);
   const listening = useVoice((s) => s.listening);
@@ -254,6 +256,9 @@ export function Lab3D({
   useEffect(() => {
     scene.current?.setPending(pending);
   }, [pending]);
+  useEffect(() => {
+    scene.current?.setGlow(glow.pins, glow.active);
+  }, [glow]);
 
   /** The same keys as the 2D canvas for a chosen part; with nothing chosen, arrows turn the view. */
   const onKey = (e: KeyboardEvent) => {

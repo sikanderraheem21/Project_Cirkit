@@ -1,0 +1,20 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: an iron nail with a coil of covered wire, holding two paper clips -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 100">
+  <!-- the nail: head on the left, point on the right -->
+  <rect x="10" y="26" width="6" height="28" rx="2" fill="#8a8f93"/>
+  <rect x="14" y="35" width="126" height="10" fill="#b9bcbf"/>
+  <rect x="14" y="35" width="126" height="3" fill="#d9dbdd"/>
+  <path d="M140 35l18 5-18 5z" fill="#b9bcbf"/>
+  <!-- the coil: many turns, close together -->
+  <g stroke="#c2562b" stroke-width="4.5" stroke-linecap="round" fill="none">
+    <path d="M34 30v20M41 30v20M48 30v20M55 30v20M62 30v20M69 30v20M76 30v20M83 30v20M90 30v20M97 30v20M104 30v20M111 30v20M118 30v20"/>
+  </g>
+  <!-- the two ends of the wire, bare at the tips -->
+  <path d="M34 30C30 14 20 10 8 12M118 50c2 24-22 36-56 32" stroke="#c2562b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M8 12h-5M62 82h-5" stroke="#d9c27a" stroke-width="3" stroke-linecap="round"/>
+  <!-- paper clips hanging from the point -->
+  <g stroke="#5b6064" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M150 46v24a5 5 0 0 0 10 0V54a3 3 0 0 0-6 0v14"/>
+    <path d="M140 48l-6 22a5 5 0 0 0 9.5 3l4-15"/>
+  </g>
+</svg>

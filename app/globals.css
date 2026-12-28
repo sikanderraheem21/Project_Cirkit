@@ -206,6 +206,19 @@
   }
 }
 
+/* The lab's 2D circuit. The ring round a pin that can take a wire, breathing in and out. */
+@keyframes pin-glow {
+  0%,
+  100% {
+    scale: 0.6;
+    opacity: 0.95;
+  }
+  50% {
+    scale: 1;
+    opacity: 0.4;
+  }
+}
+
 /* The lab's voice bar. One bar of its sound wave, growing and shrinking between --lo and --hi. */
 @keyframes voice-bar {
   0%,

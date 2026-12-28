@@ -122,7 +122,11 @@ describe("voice commands: joining pins", () => {
       kind: "unclear",
       why: "notOnBench",
     });
-    expect(hear("connect pin 13 to the moon", withLed)).toEqual({ kind: "unclear", why: "noPart" });
+    // One end is clear and the other is not: the wire is held there for the student to finish.
+    expect(hear("connect pin 13 to the moon", withLed)).toEqual({
+      kind: "startWire",
+      from: { c: "uno", pin: "D13" },
+    });
     expect(hear("connect pin 13 to ground", withLed)).toEqual({ kind: "unclear", why: "sameEnd" });
   });
 
@@ -136,6 +140,82 @@ describe("voice commands: joining pins", () => {
       a: { c: "led-red-0", pin: "C" },
       b: { c: "uno", pin: "GND" },
     });
+  });
+});
+
+describe("voice commands: showing where a wire can go", () => {
+  const b = bench("piezo-buzzer", "led-red");
+  const held = (pin: string) => ({ parts, netlist: b, pending: { c: "led-red-1", pin } });
+
+  it("makes no wire when no place is named: the lab lights up where one can start", () => {
+    for (const said of [
+      "connect a wire",
+      "connect to wire",
+      "connect to something",
+      "connect two wires",
+      "connect the wires",
+      "Connect.",
+      "add a wire",
+      "I want to connect a wire",
+      "let's connect something",
+      "تار جوڑو",
+      "کسی چیز سے جوڑو",
+    ]) {
+      expect(hear(said, b), said).toEqual({ kind: "startWire", from: null });
+    }
+    // A verb by itself is talk in the room, unless it is "connect".
+    expect(hear("wire", b).kind).toBe("idea");
+  });
+
+  it("holds the wire at the end that was named, on a pin with no wire yet", () => {
+    const long = { kind: "startWire", from: { c: "led-red-1", pin: "A" } };
+    expect(hear("connect the LED to something", b)).toEqual(long);
+    expect(hear("connect it somewhere", b)).toEqual(long);
+    expect(hear("connect the LED to the Arduino", b)).toEqual(long);
+    expect(hear("connect the LED's short leg to something", b)).toEqual({
+      kind: "startWire",
+      from: { c: "led-red-1", pin: "C" },
+    });
+    const half: Netlist = {
+      ...b,
+      wires: [{ from: { c: "uno", pin: "D8" }, to: { c: "led-red-1", pin: "A" }, color: "signal" }],
+    };
+    expect(hear("connect the LED to something", half)).toEqual({
+      kind: "startWire",
+      from: { c: "led-red-1", pin: "C" },
+    });
+  });
+
+  it("finishes a held wire from a place said by itself", () => {
+    const from = { c: "led-red-1", pin: "A" };
+    expect(parseCommand("pin 8", held("A"))).toEqual({
+      kind: "connect",
+      a: from,
+      b: { c: "uno", pin: "D8" },
+    });
+    expect(parseCommand("to the buzzer", held("A"))).toEqual({
+      kind: "connect",
+      a: from,
+      b: { c: "piezo-buzzer-0", pin: "+" },
+    });
+    // "It" is the held wire, not the newest part's usual pin.
+    expect(parseCommand("connect it to ground", held("A"))).toEqual({
+      kind: "connect",
+      a: from,
+      b: { c: "uno", pin: "GND" },
+    });
+  });
+
+  it("does not take other talk as the end of a held wire", () => {
+    expect(parseCommand("explain this", held("A")).kind).toBe("explain");
+    expect(parseCommand("add a buzzer", held("A"))).toEqual({
+      kind: "addPart",
+      slug: "piezo-buzzer",
+    });
+    expect(parseCommand("what does the buzzer do", held("A")).kind).toBe("idea");
+    expect(parseCommand("the buzzer is loud today", held("A")).kind).toBe("idea");
+    // With no wire held, a place by itself is nothing to do.
+    expect(hear("pin 8", b).kind).toBe("idea");
   });
 });
 
@@ -170,7 +250,6 @@ describe("voice commands: wiring the part just added", () => {
     for (const said of [
       "connect the LED",
       "connect wires to the LED",
-      "connect the wires",
       "wire it up",
       "connect it",
       "hook up the led",

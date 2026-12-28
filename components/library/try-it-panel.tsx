@@ -147,7 +147,9 @@ function AnalogPanel({ tryIt }: { tryIt: Analog }) {
 
   return (
     <>
-      <p className="text-[15px] text-muted">{t("intro")}</p>
+      <p className="text-[15px] text-muted">
+        {tryIt.intro ? pick(tryIt.intro, locale) : t("intro")}
+      </p>
       {tryIt.visual === "servo" && <ServoVisual angle={value} />}
       <div className="mt-4">
         <p className="mb-1 text-sm font-semibold">{pick(tryIt.control, locale)}</p>
@@ -283,7 +285,9 @@ function DigitalPanel({ tryIt }: { tryIt: Digital }) {
 
   return (
     <>
-      <p className="text-[15px] text-muted">{t("introDigital")}</p>
+      <p className="text-[15px] text-muted">
+        {tryIt.intro ? pick(tryIt.intro, locale) : t("introDigital")}
+      </p>
       <div className="mt-4 flex items-center gap-4">
         <div className="flex size-24 shrink-0 items-center justify-center rounded-card bg-paper">
           <DigitalVisual visual={tryIt.visual} on={on} />

@@ -19,6 +19,7 @@ import type { Endpoint, NetlistComponent } from "@/lib/netlist/schema";
 import type { OutputState } from "@/lib/workspace/circuit";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
+import { useGlow } from "./use-glow";
 
 const GRID = 5;
 const snap = (n: number) => Math.round(n / GRID) * GRID;
@@ -51,6 +52,8 @@ export function CircuitCanvas({
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
   const { select, tapPin, movePart, removePart } = useWorkspace.getState();
+  // Where the wire being drawn can go, or where a new one can start: those pins glow.
+  const glow = useGlow(parts);
 
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
@@ -127,6 +130,7 @@ export function CircuitCanvas({
 
   const pendingPoint = pending ? pinPoint(netlist, pending) : null;
   const isPending = (end: Endpoint) => pending?.c === end.c && pending.pin === end.pin;
+  const guided = glow.pins.size > 0;
 
   const renderPins = (id: string, part: string, origin: Point) => {
     const layout = layoutFor(part);
@@ -137,14 +141,20 @@ export function CircuitCanvas({
       { pin, at, key: pin },
       ...(layout.alts?.[pin] ?? []).map((alt, i) => ({ pin, at: alt, key: `${pin}~${i}` })),
     ]);
+    const shineOf = (pin: string) => glow.pins.get(`${id}.${pin}`);
+    // Glowing pins are drawn last: their bigger tap area lies over their neighbours', so a tap
+    // near a glowing pin is taken as meant for it.
+    spots.sort((a, b) => Number(Boolean(shineOf(a.pin))) - Number(Boolean(shineOf(b.pin))));
     return spots.map(({ pin, at: [x, y], key }) => {
       const end = { c: id, pin };
       const label = info?.pins.find((p) => p.id === pin)?.label ?? pin;
       const active = isPending(end);
+      const shine = active ? undefined : shineOf(pin);
       return (
         <g
           key={key}
           data-pin={key === pin ? `${id}.${pin}` : undefined}
+          data-glow={shine}
           className="cursor-crosshair"
           onPointerDown={(e) => {
             e.stopPropagation();
@@ -153,13 +163,24 @@ export function CircuitCanvas({
           }}
         >
           <title>{`${id} · ${label}`}</title>
-          <circle cx={origin.x + x} cy={origin.y + y} r={4.6} fill="transparent" />
+          <circle cx={origin.x + x} cy={origin.y + y} r={shine ? 7.5 : 4.6} fill="transparent" />
+          {/* The glow: a soft ring that breathes (and stays still for reduced motion). */}
+          {shine && (
+            <circle
+              cx={origin.x + x}
+              cy={origin.y + y}
+              r={shine === "best" ? 9 : 6.5}
+              className="origin-center animate-[pin-glow_1.4s_ease-in-out_infinite] fill-lime/40 [transform-box:fill-box] motion-reduce:animate-none"
+              pointerEvents="none"
+            />
+          )}
+          {/* With nothing to guide the wire, every pin grows a little, as before. */}
           <circle
             cx={origin.x + x}
             cy={origin.y + y}
-            r={active ? 4 : pending ? 2.8 : 2.2}
-            className={active ? "fill-lime" : "fill-ws-text/70"}
-            stroke={active ? "var(--color-ws-bg)" : "none"}
+            r={active || shine === "best" ? 4 : shine ? 3.2 : pending && !guided ? 2.8 : 2.2}
+            className={active || shine ? "fill-lime" : "fill-ws-text/70"}
+            stroke={active || shine === "best" ? "var(--color-ws-bg)" : "none"}
             pointerEvents="none"
           />
         </g>

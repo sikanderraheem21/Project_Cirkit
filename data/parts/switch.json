@@ -1,0 +1,79 @@
+{
+  "slug": "switch",
+  "name": {
+    "en": "Switch",
+    "ur": "سوئچ"
+  },
+  "category": "inputs",
+  "level": "beginner",
+  "job": {
+    "en": "Opens and closes a circuit, to turn things on and off.",
+    "ur": "سرکٹ کو کھولتا اور بند کرتا ہے، تاکہ چیزیں آن اور آف ہو سکیں۔"
+  },
+  "description": {
+    "en": "A switch is a gap in the circuit that you can close. When it is closed (on), the loop is complete and current flows. When it is open (off), there is a gap, so the current stops and the bulb goes dark. Your science book may call it a key. In a simple loop a switch can go anywhere: before the bulb or after it, it works the same. The push button in this library is a switch too. It is closed only while you press it."
+  },
+  "image": "/parts/switch.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "Side 1",
+      "type": "passive",
+      "description": {
+        "en": "One side. A wire from the cell goes here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "Side 2",
+      "type": "passive",
+      "description": {
+        "en": "The other side. A wire to the bulb goes here."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Mixing up open and closed. A closed switch is on: the loop is complete. An open switch is off."
+    },
+    {
+      "en": "Wiring the switch across the bulb and not in the loop. Then it cannot stop the current, and it can make a short circuit."
+    },
+    {
+      "en": "Touching the switches on your wall. They control mains electricity, and only an electrician opens or wires them."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old torches and broken toys"
+  },
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "intro": {
+      "en": "Close the switch and see what happens to the circuit.",
+      "ur": "سوئچ بند کریں اور دیکھیں سرکٹ میں کیا ہوتا ہے۔"
+    },
+    "control": {
+      "en": "Switch",
+      "ur": "سوئچ"
+    },
+    "readingLabel": "circuit",
+    "onValue": "closed",
+    "offValue": "open",
+    "onLabel": {
+      "en": "Closed: the loop is complete, so the bulb lights",
+      "ur": "بند: چکر مکمل ہے، اس لیے بلب جلتا ہے"
+    },
+    "offLabel": {
+      "en": "Open: a gap in the loop, so no current flows",
+      "ur": "کھلا: چکر میں خلا ہے، اس لیے کرنٹ نہیں بہتا"
+    },
+    "visual": "relay"
+  }
+}

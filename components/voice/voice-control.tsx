@@ -20,6 +20,7 @@ import {
 } from "@/lib/voice/speech";
 import { useVoice } from "@/lib/voice/store";
 import { useWorkspace } from "@/lib/workspace/store";
+import { wireTargets } from "@/lib/workspace/targets";
 import type { WorkspacePart } from "@/lib/workspace/types";
 
 const noChange = () => () => {};
@@ -83,6 +84,7 @@ export function VoiceControl({
   onRun,
   onStop,
   onIdea,
+  onShowCircuit,
 }: {
   /** Where the bar is shown: an element at the bottom of the lab, outside the AI tab. */
   slot: HTMLElement | null;
@@ -94,6 +96,8 @@ export function VoiceControl({
   onStop: () => void;
   /** A sentence that is not a command. Answers false when no new idea can start now. */
   onIdea: (idea: string) => boolean;
+  /** Brings the circuit into view (a phone shows one tab at a time), so a glow can be seen. */
+  onShowCircuit?: () => void;
 }) {
   const t = useTranslations("voice");
   const tAi = useTranslations("workspace.ai");
@@ -186,12 +190,25 @@ export function VoiceControl({
     (text: string) => {
       const lab = useWorkspace.getState();
       const run = useAgentRun.getState();
-      const command = parseCommand(text, { parts: [...parts.values()], netlist: lab.netlist });
+      const command = parseCommand(text, {
+        // Only parts that can go on the bench: the board is there already, and a part that is
+        // only in the library to learn from (a cell, a bulb) has no place on it.
+        parts: [...parts.values()].filter((p) => p.simModel !== "board" && p.simModel !== "none"),
+        netlist: lab.netlist,
+        pending: lab.pending,
+      });
       const nameOf = (end: Endpoint) => {
         if (end.c === BOARD_ID)
           return /^D\d+$/.test(end.pin) ? t("boardPin", { n: end.pin.slice(1) }) : end.pin;
         const part = lab.netlist.components.find((c) => c.id === end.c)?.part;
         return (part && parts.get(part)?.name) ?? end.c;
+      };
+      /** A pin as it is said: "pin 8", or "Red LED, Anode (+)". */
+      const pinName = (end: Endpoint) => {
+        if (end.c === BOARD_ID) return nameOf(end);
+        const slug = lab.netlist.components.find((c) => c.id === end.c)?.part;
+        const label = slug && parts.get(slug)?.pins.find((p) => p.id === end.pin)?.label;
+        return `${nameOf(end)}, ${label ?? end.pin}`;
       };
       const building = run.running !== null;
       const change = (apply: () => void) => {
@@ -229,6 +246,23 @@ export function VoiceControl({
             .map((w) => t("wire", { pin: label(w.a.pin), to: nameOf(w.b) }))
             .join(", ");
           return answer(t("wiredUp", { part: part?.name ?? command.id, list }));
+        }
+        case "startWire": {
+          // No wire is made: the pins that fit glow, and the student points at one.
+          if (building) return answer(t("busy"));
+          if (lab.netlist.components.length === 0) return answer(t("wireNothing"));
+          onShowCircuit?.();
+          const { from } = command;
+          if (!from) {
+            lab.startWire();
+            return answer(t("wireStart"));
+          }
+          lab.startWire(from);
+          const { best } = wireTargets(lab.netlist, from, (slug) => parts.get(slug));
+          const pin = pinName(from);
+          return answer(
+            best ? t("wireHeld", { pin, to: pinName(best) }) : t("wireHeldAny", { pin }),
+          );
         }
         case "removePart": {
           if (building) return answer(t("busy"));
@@ -281,7 +315,7 @@ export function VoiceControl({
           return answer(t(`unclear.${command.why}`));
       }
     },
-    [parts, typeOf, about, onRun, onStop, onIdea, answer, t],
+    [parts, typeOf, about, onRun, onStop, onIdea, onShowCircuit, answer, t],
   );
 
   /** Stops the microphone without closing the bar. */

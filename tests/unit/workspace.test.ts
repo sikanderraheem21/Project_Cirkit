@@ -25,6 +25,7 @@ import { PARTS, getPart } from "@/lib/parts";
 import { getStarterProject } from "@/lib/projects";
 import type { Frame, PinSnapshot } from "@/lib/sim/protocol";
 import { analogInputs, circuitChecks, outputStates } from "@/lib/workspace/circuit";
+import { glowFor, wireStarts, wireTargets } from "@/lib/workspace/targets";
 
 const lookup: PartLookup = (slug) => getPart(slug);
 const reference = (): Netlist =>
@@ -260,5 +261,123 @@ describe("sensor inputs and outputs", () => {
         kind: "idle",
       });
     });
+  });
+});
+
+describe("where a wire can go", () => {
+  const parts = (slug: string) => getPart(slug);
+  const bench = (wires: [string, string][], ...items: [string, string][]): Netlist => ({
+    board: "arduino-uno",
+    components: items.map(([id, part]) => ({
+      id,
+      part,
+      x: 0,
+      y: 0,
+      props: (part === "resistor" ? { ohms: 220 } : {}) as Record<string, number>,
+    })),
+    wires: wires.map(([from, to]) => {
+      const [a, b] = [from.split("."), to.split(".")];
+      return { from: end(a[0]!, a[1]!), to: end(b[0]!, b[1]!), color: "signal" as const };
+    }),
+  });
+  const names = (ends: Endpoint[]) => ends.map((e) => `${e.c}.${e.pin}`);
+  const led: [string, string] = ["led1", "led-red"];
+  const r: [string, string] = ["r1", "resistor"];
+
+  it("offers an LED's long leg the free digital pins and a resistor, the first pin as usual", () => {
+    const { ends, best } = wireTargets(bench([], led, r), end("led1", "A"), parts);
+    expect(names(ends)).toEqual([
+      ...["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13"].map(
+        (p) => `uno.${p}`,
+      ),
+      "r1.1",
+      "r1.2",
+    ]);
+    expect(best).toEqual(end("uno", "D2"));
+    // A pin that already has a wire is not offered, and the next one is the usual place.
+    const taken = wireTargets(bench([["uno.D2", "r1.1"]], led, r), end("led1", "A"), parts);
+    expect(names(taken.ends)).not.toContain("uno.D2");
+    expect(names(taken.ends)).not.toContain("r1.1");
+    expect(taken.best).toEqual(end("uno", "D3"));
+  });
+
+  it("sends power to 5V, ground to GND and each signal to pins of its kind", () => {
+    const n = bench([], ["soil1", "soil-moisture-capacitive"], ["lcd1", "lcd-16x2-i2c"]);
+    expect(wireTargets(n, end("soil1", "VCC"), parts)).toEqual({
+      ends: [end("uno", "5V")],
+      best: end("uno", "5V"),
+    });
+    expect(wireTargets(n, end("soil1", "GND"), parts).best).toEqual(end("uno", "GND"));
+    const signal = wireTargets(n, end("soil1", "AOUT"), parts);
+    expect(names(signal.ends)).toEqual(["A0", "A1", "A2", "A3", "A4", "A5"].map((p) => `uno.${p}`));
+    expect(signal.best).toEqual(end("uno", "A0"));
+    expect(names(wireTargets(n, end("lcd1", "SDA"), parts).ends)).toEqual(["uno.A4"]);
+    expect(names(wireTargets(n, end("lcd1", "SCL"), parts).ends)).toEqual(["uno.A5"]);
+  });
+
+  it("never offers a wire the safety check would block, while something else fits", () => {
+    // The LED is already on pin 8: straight to GND would leave it with no resistor.
+    const wired = bench([["uno.D8", "led1.A"]], led, r);
+    const { ends, best } = wireTargets(wired, end("led1", "C"), parts);
+    expect(names(ends)).toEqual(["r1.1", "r1.2"]);
+    expect(best).toEqual(end("r1", "1"));
+    // With no resistor on the bench GND is still offered: the safety check then says why not.
+    const bare = wireTargets(bench([["uno.D8", "led1.A"]], led), end("led1", "C"), parts);
+    expect(names(bare.ends)).toEqual(["uno.GND"]);
+  });
+
+  it("from an Uno pin, offers the free pins of that kind on the parts", () => {
+    const n = bench([], led, ["bz1", "piezo-buzzer"], ["soil1", "soil-moisture-capacitive"]);
+    const ground = wireTargets(n, end("uno", "GND"), parts);
+    expect(names(ground.ends)).toEqual(["led1.C", "bz1.-", "soil1.GND"]);
+    expect(ground.best).toBeNull();
+    expect(names(wireTargets(n, end("uno", "A0"), parts).ends)).toEqual(["soil1.AOUT"]);
+    expect(names(wireTargets(n, end("uno", "5V"), parts).ends)).toEqual(["soil1.VCC"]);
+  });
+
+  it("gives a resistor's leg no usual place: it fits almost anywhere", () => {
+    const { ends, best } = wireTargets(bench([], led, r), end("r1", "1"), parts);
+    expect(best).toBeNull();
+    expect(names(ends)).toEqual(expect.arrayContaining(["uno.GND", "uno.D2", "led1.A", "led1.C"]));
+    expect(names(ends)).not.toContain("r1.2");
+  });
+
+  it("starts a wire from a free pin, of one part or of any", () => {
+    const n = bench([["uno.D8", "led1.A"]], led, r);
+    expect(names(wireStarts(n, parts, null))).toEqual(["led1.C", "r1.1", "r1.2"]);
+    expect(names(wireStarts(n, parts, "led1"))).toEqual(["led1.C"]);
+    // Every pin wired: asked for by name, any pin can take another wire.
+    const full = bench(
+      [
+        ["uno.D8", "led1.A"],
+        ["led1.C", "uno.GND"],
+      ],
+      led,
+    );
+    expect(names(wireStarts(full, parts, null))).toEqual(["led1.A", "led1.C"]);
+    expect(wireStarts(full, parts, "led1")).toEqual([]);
+  });
+
+  it("says which pins glow: the fits of a wire being drawn, else where one can start", () => {
+    const n = bench([], led, r);
+    const idle = { pending: null, connecting: false, selected: null };
+    expect(glowFor(n, parts, idle).mode).toBeNull();
+
+    const drawing = glowFor(n, parts, { ...idle, pending: end("led1", "C") });
+    expect(drawing.mode).toBe("to");
+    expect(drawing.pins.get("uno.GND")).toBe("best");
+    expect(drawing.pins.get("r1.1")).toBe("good");
+    expect(drawing.pins.has("uno.5V")).toBe(false);
+    expect(drawing.active).toBe(true);
+
+    const asked = glowFor(n, parts, { ...idle, connecting: true });
+    expect(asked.mode).toBe("from");
+    expect([...asked.pins.keys()]).toEqual(["led1.A", "led1.C", "r1.1", "r1.2"]);
+    expect(asked.active).toBe(true);
+
+    // A part that is only chosen shows its free pins, and stays still.
+    const chosen = glowFor(n, parts, { ...idle, selected: "r1" });
+    expect([...chosen.pins.keys()]).toEqual(["r1.1", "r1.2"]);
+    expect(chosen.active).toBe(false);
   });
 });

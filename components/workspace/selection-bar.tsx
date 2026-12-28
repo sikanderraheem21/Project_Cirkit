@@ -8,6 +8,7 @@ import type { PinTypeOf } from "@/lib/netlist/edit";
 import type { WireColor } from "@/lib/netlist/schema";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { WorkspacePart } from "@/lib/workspace/types";
+import { useGlow } from "./use-glow";
 
 const COLORS: WireColor[] = ["signal", "power", "data", "analog", "ground"];
 
@@ -31,6 +32,8 @@ export function SelectionBar({
   const netlist = useWorkspace((s) => s.netlist);
   const selection = useWorkspace((s) => s.selection);
   const pending = useWorkspace((s) => s.pending);
+  const connecting = useWorkspace((s) => s.connecting);
+  const glow = useGlow(parts);
   const { cancelWire, removePart, removeWire, setWireColor } = useWorkspace.getState();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
@@ -50,6 +53,27 @@ export function SelectionBar({
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm text-ws-text" role="status">
         <span>{t("canvas.wiringFrom", { pin: `${pending.c} · ${pending.pin}` })}</span>
+        {/* Why some pins glow, and which one is the usual place. */}
+        {glow.pins.size > 0 && (
+          <span className="text-ws-muted">
+            {glow.best
+              ? t("canvas.glowBest", { pin: `${glow.best.c} · ${glow.best.pin}` })
+              : t("canvas.glowTo")}
+          </span>
+        )}
+        <button type="button" onClick={cancelWire} className={barButton}>
+          <X className="size-4" aria-hidden="true" />
+          {t("canvas.cancel")}
+        </button>
+      </div>
+    );
+  }
+
+  // "Connect a wire" was asked for, and no pin is chosen yet.
+  if (connecting) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-ws-text" role="status">
+        <span>{t("canvas.glowFrom")}</span>
         <button type="button" onClick={cancelWire} className={barButton}>
           <X className="size-4" aria-hidden="true" />
           {t("canvas.cancel")}

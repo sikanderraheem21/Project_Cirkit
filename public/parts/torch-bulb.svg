@@ -1,0 +1,19 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: a small torch bulb screwed into its holder -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120">
+  <!-- holder: a base with a screw terminal at each side -->
+  <rect x="14" y="92" width="112" height="20" rx="4" fill="#2a2d30"/>
+  <rect x="14" y="92" width="112" height="6" rx="3" fill="#3b4044"/>
+  <g fill="#cfd2d4" stroke="#8a8f93" stroke-width="1">
+    <circle cx="28" cy="102" r="6"/><circle cx="112" cy="102" r="6"/>
+  </g>
+  <path d="M24 102h8M108 102h8" stroke="#5b6064" stroke-width="1.5"/>
+  <!-- the metal socket and the bulb's screw cap -->
+  <rect x="50" y="78" width="40" height="16" rx="2" fill="#b9bcbf"/>
+  <rect x="54" y="60" width="32" height="20" rx="2" fill="#d9c27a"/>
+  <path d="M54 65h32M54 70h32M54 75h32" stroke="#a88f3f" stroke-width="1.5"/>
+  <!-- glass, with the filament on its two supports -->
+  <path d="M54 62c-12-6-18-17-18-28a34 30 0 0 1 68 0c0 11-6 22-18 28z" fill="#fdf3c4" stroke="#c9b458" stroke-width="2"/>
+  <path d="M62 62V40M78 62V40" stroke="#8a8f93" stroke-width="1.5" fill="none"/>
+  <path d="M62 40q2-7 4 0t4 0 4 0 4 0" stroke="#e0862e" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M46 24q6-10 16-12" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>
+</svg>

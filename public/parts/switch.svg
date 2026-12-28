@@ -1,0 +1,20 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: a simple knife switch (a "key"), drawn open -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">
+  <!-- base -->
+  <rect x="6" y="56" width="148" height="26" rx="5" fill="#2a2d30"/>
+  <rect x="6" y="56" width="148" height="7" rx="4" fill="#3b4044"/>
+  <!-- the two posts, each with a screw for a wire -->
+  <rect x="30" y="44" width="16" height="16" rx="2" fill="#b9bcbf"/>
+  <rect x="112" y="40" width="18" height="20" rx="2" fill="#b9bcbf"/>
+  <rect x="117" y="34" width="8" height="10" fill="#8a8f93"/>
+  <g fill="#cfd2d4" stroke="#8a8f93" stroke-width="1">
+    <circle cx="18" cy="70" r="5.5"/><circle cx="142" cy="70" r="5.5"/>
+  </g>
+  <path d="M14.5 70h7M138.5 70h7" stroke="#5b6064" stroke-width="1.5"/>
+  <!-- the lever, lifted: the gap is what stops the current -->
+  <g transform="rotate(-28 38 48)">
+    <rect x="36" y="44.5" width="84" height="7" rx="2" fill="#d9c27a"/>
+    <rect x="104" y="41" width="30" height="14" rx="6" fill="#d8392c"/>
+  </g>
+  <circle cx="38" cy="48" r="4" fill="#5b6064"/>
+</svg>

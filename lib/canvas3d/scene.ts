@@ -135,6 +135,8 @@ const TAP_PX = 5;
 const TAP_MS = 600;
 /** How close (in screen pixels) a tap must be: fingers get more room than a mouse. */
 const REACH = { pin: { touch: 18, mouse: 10 }, wire: { touch: 14, mouse: 7 } };
+/** A glowing pin can be hit from this much further away: a tap near it is meant for it. */
+const GLOW_REACH = 1.8;
 /** Canvas units per millisecond. */
 const BEAD_SPEED = 0.11;
 /** The shortest time between two pictures when only a glow or a dot is moving (about 30 a second). */
@@ -249,6 +251,9 @@ export class LabScene {
   private values: Record<string, number> = {};
   private selection: Selection = null;
   private pending: Endpoint | null = null;
+  /** The pins that glow, by "led1.A": where the wire being drawn can go, or can start. */
+  private glow: ReadonlyMap<string, "best" | "good"> = new Map();
+  private glowMoves = false;
   private hover: Spot | null = null;
   private pointer: { x: number; y: number } | null = null;
   private press: Press | null = null;
@@ -574,6 +579,17 @@ export class LabScene {
   /** The pin a wire is being drawn from, or null. */
   setPending(end: Endpoint | null) {
     this.pending = end;
+    this.paintPins();
+    this.requestRender();
+  }
+
+  /**
+   * The pins that glow: the ones that can take the wire being drawn ("best" is the usual
+   * place), or the ones a new wire can start from. They breathe while `moves` is true.
+   */
+  setGlow(pins: ReadonlyMap<string, "best" | "good">, moves: boolean) {
+    this.glow = pins;
+    this.glowMoves = moves;
     this.paintPins();
     this.requestRender();
   }
@@ -1162,10 +1178,19 @@ export class LabScene {
     return this.spots.find((spot) => sameEnd(spot.end, this.pending)) ?? null;
   }
 
+  /** The usual place for the wire being drawn, when one glows: its name is shown. */
+  private get bestSpot(): Spot | null {
+    if (this.glow.size === 0) return null;
+    return this.spots.find((spot) => this.glow.get(pinKey(spot.end)) === "best") ?? null;
+  }
+
   /** Size and colour of every pin dot, the name tag, and the line of the wire being drawn. */
-  private paintPins() {
+  private paintPins(now = 0) {
     const dots = this.dots;
     if (!dots) return;
+    const guided = this.glow.size > 0;
+    const beat =
+      guided && this.glowMoves && !this.opts.reducedMotion ? 1 + 0.2 * Math.sin(now / 240) : 1;
     const from = this.pendingSpot;
     const lime = new Color(this.theme.lime);
     const plain = new Color(this.theme.pin);
@@ -1174,16 +1199,26 @@ export class LabScene {
     const scale = new Vector3();
     this.spots.forEach((spot, i) => {
       const lit = spot === this.hover || sameEnd(spot.end, this.pending);
-      // At rest a pin is a small glint, so the parts look like the real things. Pins grow while a
-      // wire is being drawn, so the next one is easy to hit (taps go to the nearest pin, not the dot).
-      const r = lit ? 4 : this.pending ? 3 : 1.4;
+      const shine = this.glow.get(pinKey(spot.end));
+      // At rest a pin is a small glint, so the parts look like the real things. The pins that fit
+      // the wire being drawn glow, the usual one biggest. With nothing to guide the wire, every
+      // pin grows, so the next one is easy to hit (taps go to the nearest pin, not the dot).
+      const r = lit
+        ? 4
+        : shine === "best"
+          ? 4.6 * beat
+          : shine
+            ? 3.4 * beat
+            : this.pending && !guided
+              ? 3
+              : 1.4;
       dots.setMatrixAt(i, matrix.compose(spot.at, still, scale.set(r, r * 0.55, r)));
-      dots.setColorAt(i, lit ? lime : plain);
+      dots.setColorAt(i, lit || shine ? lime : plain);
     });
     dots.instanceMatrix.needsUpdate = true;
     if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
 
-    const named = this.hover ?? from;
+    const named = this.hover ?? this.bestSpot ?? from;
     this.tag.textContent = named ? this.opts.pinLabel(named.end) : "";
     this.layPreview();
   }
@@ -1368,6 +1403,11 @@ export class LabScene {
       this.shadowsStale = true;
     }
     if (this.fx.tick(now)) again = true;
+    // Glowing pins breathe while a wire is being drawn.
+    if (live && this.glowMoves && this.glow.size > 0) {
+      this.paintPins(now);
+      again = true;
+    }
 
     for (const { curve, dir, length, beads } of this.flows) {
       beads.forEach((bead, i) => {
@@ -1439,7 +1479,7 @@ export class LabScene {
       this.bubble.style.visibility = "visible";
       this.bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
-    const named = this.hover ?? this.pendingSpot;
+    const named = this.hover ?? this.bestSpot ?? this.pendingSpot;
     if (named) put(this.tag, world.copy(named.at).setY(named.at.y + 7));
     else this.tag.style.visibility = "hidden";
   }
@@ -1488,7 +1528,8 @@ export class LabScene {
     let pinGap = REACH.pin[who];
     for (const spot of this.spots) {
       const s = onScreen(spot.at);
-      const gap = s ? Math.hypot(s.x - x, s.y - y) : Infinity;
+      const reach = this.glow.has(pinKey(spot.end)) ? GLOW_REACH : 1;
+      const gap = s ? Math.hypot(s.x - x, s.y - y) / reach : Infinity;
       if (gap < pinGap) {
         pinGap = gap;
         pin = spot;

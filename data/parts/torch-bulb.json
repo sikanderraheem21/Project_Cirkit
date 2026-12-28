@@ -1,0 +1,118 @@
+{
+  "slug": "torch-bulb",
+  "name": {
+    "en": "Torch bulb and holder",
+    "ur": "ٹارچ کا بلب اور ہولڈر"
+  },
+  "category": "outputs",
+  "level": "beginner",
+  "job": {
+    "en": "Lights up when current flows through it.",
+    "ur": "جب اس میں سے کرنٹ گزرتا ہے تو روشن ہو جاتا ہے۔"
+  },
+  "description": {
+    "en": "A small bulb has a very thin wire inside, called the filament. When current flows through it, the filament gets so hot that it glows. The bulb screws into a holder, and the holder has two screws for your wires. The bulb lights only when the circuit is a complete loop: cell, wire, bulb, wire, and back to the cell. This kind of bulb is made for about 2.5 V, so two 1.5 V cells light it well. It works either way round, which an LED does not."
+  },
+  "image": "/parts/torch-bulb.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "Screw 1",
+      "type": "passive",
+      "description": {
+        "en": "One screw of the holder. Either wire can go here."
+      }
+    },
+    {
+      "id": "2",
+      "label": "Screw 2",
+      "type": "passive",
+      "description": {
+        "en": "The other screw. The second wire goes here."
+      }
+    }
+  ],
+  "ratedVoltage": {
+    "min": 2.5,
+    "max": 2.5
+  },
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "A loose bulb. If it is not screwed in all the way, the circuit is open and the bulb stays dark."
+    },
+    {
+      "en": "Too many cells. Three or more cells can burn out a 2.5 V bulb: the thin wire inside melts."
+    },
+    {
+      "en": "Trying a torch bulb on a wall socket. Never do that: mains electricity is dangerous."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "Old torches and bicycle lamps"
+  },
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "intro": {
+      "en": "More cells make a bulb brighter, until there are too many. Move the slider to add cells.",
+      "ur": "زیادہ سیل بلب کو زیادہ روشن کرتے ہیں، جب تک وہ حد سے زیادہ نہ ہو جائیں۔ سلائیڈر ہلا کر سیل بڑھائیں۔"
+    },
+    "control": {
+      "en": "Number of cells",
+      "ur": "سیلوں کی تعداد"
+    },
+    "readingLabel": "cells",
+    "min": 0,
+    "max": 3,
+    "step": 1,
+    "initial": 1,
+    "minLabel": {
+      "en": "None",
+      "ur": "کوئی نہیں"
+    },
+    "maxLabel": {
+      "en": "Three",
+      "ur": "تین"
+    },
+    "ranges": [
+      {
+        "max": 0,
+        "label": {
+          "en": "Off: no cell, so no current",
+          "ur": "بند: سیل نہیں، اس لیے کرنٹ نہیں"
+        },
+        "tone": "neutral"
+      },
+      {
+        "max": 1,
+        "label": {
+          "en": "Dim: 1.5 V is not quite enough",
+          "ur": "مدھم: 1.5 V کافی نہیں"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 2,
+        "label": {
+          "en": "Bright: 3 V is right for this bulb",
+          "ur": "روشن: 3 V اس بلب کے لیے ٹھیک ہے"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 3,
+        "label": {
+          "en": "Too much: 4.5 V can burn the bulb out",
+          "ur": "بہت زیادہ: 4.5 V بلب کو جلا سکتا ہے"
+        },
+        "tone": "warn"
+      }
+    ],
+    "visual": "none"
+  }
+}

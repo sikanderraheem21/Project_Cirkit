@@ -56,13 +56,16 @@ export function searchParts(query: string, locale: "en" | "ur" = "en") {
       );
       return words.length === 0 || words.some((w) => text.includes(w));
     })
-    .slice(0, 8)
     .map((p) => ({
       slug: p.slug,
       name: p.name[locale],
       category: p.category,
       canPlace: layoutFor(p.slug) !== undefined,
-    }));
+    }))
+    // Parts that can go on the bench first: the library also holds parts that are only there
+    // to learn from (a cell, a bulb), and they must not crowd a real part out of the eight.
+    .sort((a, b) => Number(b.canPlace) - Number(a.canPlace))
+    .slice(0, 8);
 }
 
 /** get_part: pins and limits of one verified part. */

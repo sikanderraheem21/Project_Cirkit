@@ -36,6 +36,8 @@ type WorkspaceState = {
   selection: Selection;
   /** First pin tapped while drawing a wire. */
   pending: Endpoint | null;
+  /** A wire was asked for and has no start yet: the pins it can start from glow. */
+  connecting: boolean;
   /** Slider value per sensor component id. */
   sensorValues: Record<string, number>;
   status: SimStatus;
@@ -49,6 +51,8 @@ type WorkspaceState = {
   select(selection: Selection): void;
   /** Tap a pin: start a wire, finish it on a second pin, or cancel on the same pin. */
   tapPin(end: Endpoint, typeOf: PinTypeOf): void;
+  /** "Connect a wire": hold a wire at `from`, or with no start, light up where one can begin. */
+  startWire(from?: Endpoint): void;
   cancelWire(): void;
   connect(a: Endpoint, b: Endpoint, typeOf: PinTypeOf): void;
   addPart(
@@ -76,6 +80,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   code: "",
   selection: null,
   pending: null,
+  connecting: false,
   sensorValues: {},
   status: "idle",
   frame: null,
@@ -90,22 +95,25 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       sensorValues,
       selection: null,
       pending: null,
+      connecting: false,
       status: "idle",
       frame: null,
       serial: "",
       problem: null,
     }),
   setCode: (code) => set({ code }),
-  replaceNetlist: (netlist) => set({ netlist, selection: null, pending: null }),
-  select: (selection) => set({ selection, pending: null }),
+  replaceNetlist: (netlist) =>
+    set({ netlist, selection: null, pending: null, connecting: false }),
+  select: (selection) => set({ selection, pending: null, connecting: false }),
 
   tapPin: (end, typeOf) => {
     const { pending } = get();
-    if (!pending) return set({ pending: end, selection: null });
+    if (!pending) return set({ pending: end, selection: null, connecting: false });
     if (sameEnd(pending, end)) return set({ pending: null });
     get().connect(pending, end, typeOf);
   },
-  cancelWire: () => set({ pending: null }),
+  startWire: (from) => set({ pending: from ?? null, connecting: !from, selection: null }),
+  cancelWire: () => set({ pending: null, connecting: false }),
   connect: (a, b, typeOf) =>
     set((s) => {
       const netlist = addWire(s.netlist, a, b, defaultWireColor(a, b, typeOf));
@@ -114,13 +122,14 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       return {
         netlist,
         pending: null,
+        connecting: false,
         selection: added ? { kind: "wire", index } : s.selection,
       };
     }),
 
   addPart: (part, at, props = {}) => {
     const { netlist, id } = addComponent(get().netlist, part, at, props);
-    set({ netlist, selection: { kind: "component", id }, pending: null });
+    set({ netlist, selection: { kind: "component", id }, pending: null, connecting: false });
     return id;
   },
   movePart: (id, to) => set((s) => ({ netlist: moveComponent(s.netlist, id, to) })),

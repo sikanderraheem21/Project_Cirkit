@@ -49,6 +49,8 @@ const AnalogRangeSchema = z.object({
 export const TryItSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("analog"),
+    /** Said above the control in place of the usual line about the Uno (a cell, a bulb). */
+    intro: LocalizedSchema.optional(),
     /** What the slider stands for, e.g. "Soil wetness". */
     control: LocalizedSchema,
     /** Code-ish label for the reading, e.g. "analogRead(A0)". */
@@ -66,6 +68,8 @@ export const TryItSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("digital"),
+    /** As for "analog": for a part that is not on an Uno pin (a switch, an electromagnet). */
+    intro: LocalizedSchema.optional(),
     control: LocalizedSchema,
     readingLabel: z.string(),
     onValue: z.string(),

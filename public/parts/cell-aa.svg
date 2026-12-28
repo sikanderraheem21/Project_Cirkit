@@ -1,0 +1,16 @@
+<!-- Hand-drawn for Cirkit in the style of @wokwi/elements: one AA cell (1.5 V), plus end on the right -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 70">
+  <!-- body, with its dark band at the minus end -->
+  <rect x="8" y="16" width="134" height="38" rx="7" fill="#e0a82e"/>
+  <rect x="8" y="16" width="134" height="11" rx="7" fill="#efc25a"/>
+  <rect x="8" y="16" width="40" height="38" rx="7" fill="#23262a"/>
+  <rect x="40" y="16" width="8" height="38" fill="#23262a"/>
+  <!-- metal ends: flat minus, bump for plus -->
+  <rect x="4" y="22" width="6" height="26" rx="2" fill="#b9bcbf"/>
+  <rect x="140" y="20" width="5" height="30" rx="2" fill="#cfd2d4"/>
+  <rect x="145" y="27" width="9" height="16" rx="3" fill="#cfd2d4"/>
+  <text x="94" y="40" fill="#3b2a00" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">AA 1.5 V</text>
+  <g font-family="Arial, sans-serif" font-size="16" font-weight="700" text-anchor="middle">
+    <text x="28" y="41" fill="#f3f1ec">−</text><text x="128" y="41" fill="#3b2a00">+</text>
+  </g>
+</svg>

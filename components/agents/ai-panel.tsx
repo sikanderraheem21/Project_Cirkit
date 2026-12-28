@@ -152,6 +152,7 @@ export function AiPanel({
       onRun={onRun}
       onStop={onStop}
       onIdea={startIdea}
+      onShowCircuit={onShowCircuit}
     />
   );
 

@@ -18,6 +18,18 @@ opens it straight in 3D.
 - Drag a part to move it. It snaps to the same grid as 2D.
 - Tap a pin, then another pin, to add a wire. The pin's name shows beside it, and a line follows
   the pointer from the first pin. Tapping the same pin again, or the empty desk, cancels.
+- **The places a wire can go glow** (2D and 3D, asked for by a human on 2026-12-28). With a wire
+  started, the pins that fit its other end glow lime and the usual one glows biggest: power to
+  5V, ground to GND, a signal to the free Uno pins of its kind, and a resistor's legs for a signal
+  or a ground leg. A wire the safety check would block is not offered while something else fits,
+  so an LED that is already on a pin is sent to a resistor, not straight to GND. Tap a part and
+  its free pins glow, as places a wire can start; "connect a wire" said aloud lights the free
+  pins of every part ([voice.md](voice.md)). A tap near a glowing pin goes to it. It is a guide,
+  not a gate: any pin can still be tapped, and with nothing that fits, every pin grows as
+  before. The bar above the circuit says why they glow and names the usual place. The glow
+  breathes while a wire is being drawn and holds still for reduced motion. The rules are one
+  pure module, `lib/workspace/targets.ts` (unit-tested); it knows pin types and the safety
+  rules, not which pins the code uses.
 - Tap a part or a wire to select it, so "Connect pins", "Remove part" and "Wire colour" work.
 - Keyboard: Enter picks the next part, the arrow keys move it (Shift for bigger steps), Delete
   removes the selected part or wire, Escape lets go. With nothing selected the arrow keys turn the

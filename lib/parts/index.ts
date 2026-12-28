@@ -1,7 +1,9 @@
 import arduinoUno from "@/data/parts/arduino-uno.json";
 import batteryPack from "@/data/parts/battery-pack-4aa.json";
 import breadboard from "@/data/parts/breadboard.json";
+import cellAa from "@/data/parts/cell-aa.json";
 import dht11 from "@/data/parts/dht11.json";
+import electromagnet from "@/data/parts/electromagnet.json";
 import fanModule from "@/data/parts/fan-module-l9110.json";
 import gearMotor from "@/data/parts/gear-motor-tt.json";
 import hcSr04 from "@/data/parts/hc-sr04.json";
@@ -27,6 +29,8 @@ import relayModule from "@/data/parts/relay-module.json";
 import resistor from "@/data/parts/resistor.json";
 import servo from "@/data/parts/servo-sg90.json";
 import soilMoisture from "@/data/parts/soil-moisture-capacitive.json";
+import simpleSwitch from "@/data/parts/switch.json";
+import torchBulb from "@/data/parts/torch-bulb.json";
 import waterLevel from "@/data/parts/water-level-sensor.json";
 import { z } from "zod";
 import { PartSchema, type Part, type PartCategory } from "./schema";
@@ -36,6 +40,12 @@ const RAW: unknown[] = [
   arduinoUno,
   breadboard,
   jumperWires,
+  // The first circuit in class 5 and 6 science: a cell, a bulb, a switch (and the wires above),
+  // then an electromagnet. To learn from in the library; they do not go on the bench.
+  cellAa,
+  torchBulb,
+  simpleSwitch,
+  electromagnet,
   ledRed,
   ledYellow,
   ledGreen,

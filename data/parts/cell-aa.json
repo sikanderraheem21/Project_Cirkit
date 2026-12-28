@@ -1,0 +1,113 @@
+{
+  "slug": "cell-aa",
+  "name": {
+    "en": "Cell (AA, 1.5 V)",
+    "ur": "سیل (AA، 1.5 V)"
+  },
+  "category": "passives",
+  "level": "beginner",
+  "job": {
+    "en": "Pushes electricity round a circuit. One AA cell gives 1.5 V.",
+    "ur": "سرکٹ میں بجلی کو دھکیلتا ہے۔ ایک AA سیل 1.5 V دیتا ہے۔"
+  },
+  "description": {
+    "en": "A cell is a small store of energy. It has two ends: the end with the bump is plus (+) and the flat end is minus (−). When there is a complete loop from one end to the other, the cell pushes electric current round the loop. One AA cell gives 1.5 V. Two or more cells joined in a row are called a battery, and their volts add up. A cell, a bulb, a switch and some wire make the first circuit you build in class 5 and 6 science."
+  },
+  "image": "/parts/cell-aa.svg",
+  "pins": [
+    {
+      "id": "+",
+      "label": "+",
+      "type": "passive",
+      "description": {
+        "en": "Plus: the end with the bump."
+      }
+    },
+    {
+      "id": "-",
+      "label": "−",
+      "type": "passive",
+      "description": {
+        "en": "Minus: the flat end."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Joining the two ends with only a wire. That is a short circuit: the wire and the cell get hot, and the cell goes flat."
+    },
+    {
+      "en": "Putting cells in a holder the wrong way round. Plus must touch minus. Two cells facing each other push against each other, and nothing lights."
+    },
+    {
+      "en": "Thinking a cell is like a wall socket. A cell is safe to hold. A wall socket is never for experiments."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": false,
+  "flagged": false,
+  "tryIt": {
+    "kind": "analog",
+    "intro": {
+      "en": "Cells in a row add their volts together. Move the slider to add cells.",
+      "ur": "ایک قطار میں لگے سیل اپنے وولٹ جمع کر دیتے ہیں۔ سلائیڈر ہلا کر سیل بڑھائیں۔"
+    },
+    "control": {
+      "en": "Cells in a row",
+      "ur": "قطار میں سیل"
+    },
+    "readingLabel": "volts",
+    "min": 1.5,
+    "max": 6,
+    "step": 1.5,
+    "initial": 1.5,
+    "unit": "V",
+    "minLabel": {
+      "en": "1 cell",
+      "ur": "1 سیل"
+    },
+    "maxLabel": {
+      "en": "4 cells",
+      "ur": "4 سیل"
+    },
+    "ranges": [
+      {
+        "max": 1.5,
+        "label": {
+          "en": "One cell",
+          "ur": "ایک سیل"
+        },
+        "tone": "info"
+      },
+      {
+        "max": 3,
+        "label": {
+          "en": "Two cells: right for a small torch bulb",
+          "ur": "دو سیل: ٹارچ کے چھوٹے بلب کے لیے ٹھیک"
+        },
+        "tone": "success"
+      },
+      {
+        "max": 4.5,
+        "label": {
+          "en": "Three cells",
+          "ur": "تین سیل"
+        },
+        "tone": "neutral"
+      },
+      {
+        "max": 6,
+        "label": {
+          "en": "Four cells: the same as the battery pack",
+          "ur": "چار سیل: بیٹری پیک جتنا"
+        },
+        "tone": "neutral"
+      }
+    ],
+    "visual": "none"
+  }
+}

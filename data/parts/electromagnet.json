@@ -1,0 +1,79 @@
+{
+  "slug": "electromagnet",
+  "name": {
+    "en": "Electromagnet (nail and coil)",
+    "ur": "برقی مقناطیس (کیل اور تار)"
+  },
+  "category": "outputs",
+  "level": "beginner",
+  "job": {
+    "en": "A magnet you can switch on and off with electricity.",
+    "ur": "ایسا مقناطیس جسے بجلی سے آن اور آف کیا جا سکتا ہے۔"
+  },
+  "description": {
+    "en": "Wind a long covered wire many times round an iron nail, and join the two ends to a cell. While current flows through the coil, the nail is a magnet and picks up paper clips. Open the circuit and it lets them go. More turns of wire make it stronger. Electric bells, motors and the cranes that lift scrap iron all use electromagnets. In class 5 and 6 science you build one with a single cell."
+  },
+  "image": "/parts/electromagnet.svg",
+  "pins": [
+    {
+      "id": "1",
+      "label": "End 1",
+      "type": "passive",
+      "description": {
+        "en": "One end of the coil. Goes to one end of the cell."
+      }
+    },
+    {
+      "id": "2",
+      "label": "End 2",
+      "type": "passive",
+      "description": {
+        "en": "The other end of the coil. Goes to the other end of the cell, through a switch."
+      }
+    }
+  ],
+  "ratedVoltage": null,
+  "wokwiElement": null,
+  "simModel": "none",
+  "defaultProps": {},
+  "beginnerMistakes": [
+    {
+      "en": "Leaving it switched on. The coil gets warm and the cell goes flat fast, so switch it on for a few seconds only."
+    },
+    {
+      "en": "Using bare wire. The turns touch each other and the current skips the coil. Use covered wire, with only the two ends bare."
+    },
+    {
+      "en": "Too few turns. A handful of turns is too weak to lift a paper clip. Wind many, close together."
+    }
+  ],
+  "codeExample": null,
+  "salvageable": true,
+  "salvageFrom": {
+    "en": "A long iron nail, and thin covered wire from a broken toy motor"
+  },
+  "flagged": false,
+  "tryIt": {
+    "kind": "digital",
+    "intro": {
+      "en": "Close the switch to send current through the coil.",
+      "ur": "کوائل میں کرنٹ بھیجنے کے لیے سوئچ بند کریں۔"
+    },
+    "control": {
+      "en": "Switch",
+      "ur": "سوئچ"
+    },
+    "readingLabel": "nail",
+    "onValue": "a magnet",
+    "offValue": "not a magnet",
+    "onLabel": {
+      "en": "Current flows: the nail picks up paper clips",
+      "ur": "کرنٹ بہہ رہا ہے: کیل پیپر کلپ اٹھا لیتی ہے"
+    },
+    "offLabel": {
+      "en": "No current: the paper clips fall off",
+      "ur": "کرنٹ نہیں: پیپر کلپ گر جاتے ہیں"
+    },
+    "visual": "relay"
+  }
+}

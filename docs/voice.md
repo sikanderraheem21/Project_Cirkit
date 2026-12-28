@@ -22,6 +22,17 @@ the voice goes.
   first free Uno pin of its kind (D2 upward, the ~ pins for a servo, A0 upward, A4 and A5 for SDA
   and SCL). It does not add a resistor for an LED (the safety check says so) and it leaves a
   resistor's own legs to the student. "To" heard as "two", "too" or "2" is understood.
+- **"Connect a wire" makes no wire: it shows where one can go** (asked for by a human,
+  2026-12-28). With no place named ("connect a wire", "connect to wire", "connect to something",
+  "connect the wires", "add a wire") the free pins of every part glow, and the student taps one
+  to start and one to finish. With one end named ("connect the LED to something", "connect it
+  somewhere", or a second end the helper did not catch) the wire is held at that end, on a pin
+  with no wire yet, and the pins that fit it glow; the helper says where it usually goes. While
+  a wire is held, a place said by itself finishes it: an Uno pin ("pin 8", "ground"), or a part
+  after "to" or "on" ("to the buzzer"). "Connect the LED", "connect it" and "wire it up" still
+  wire the whole part at once. Which pins glow is in [lab-3d.md](lab-3d.md). On a phone the
+  circuit tab opens, so the glow is seen. Only parts that can go on the bench are understood
+  by "add": the parts that are in the library to learn from (a cell, a bulb) are not.
 - **Mute, not close.** The open bar has a microphone button beside the cross. It rests the
   microphone and keeps the bar, the last sentence and the answer; a second tap listens again. The
   cross still closes the bar. (The speaker button is separate: it mutes the helper's voice.)
@@ -70,6 +81,7 @@ little slower (`rate` 0.95). Urdu keeps the Urdu voice, tuned the same way.
 | What                                  | Where                                            |
 | ------------------------------------- | ------------------------------------------------ |
 | Sentence to command (pure, no AI)     | `lib/voice/commands.ts`                          |
+| Where a wire can go (the glow)        | `lib/workspace/targets.ts`                       |
 | The browser's listening and speaking  | `lib/voice/speech.ts`                            |
 | Talking or listening, right now       | `lib/voice/store.ts`                             |
 | The voice bar and the note in the tab | `components/voice/voice-control.tsx`             |

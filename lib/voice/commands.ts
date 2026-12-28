@@ -8,6 +8,7 @@
 import type { PinTypeLite } from "@/lib/netlist/bindings";
 import { BOARD_ID } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist } from "@/lib/netlist/schema";
+import { usualBoardPins } from "@/lib/workspace/targets";
 
 /** What the parser needs of a part. The lab's `WorkspacePart` fits. */
 export type VoicePart = {
@@ -17,7 +18,12 @@ export type VoicePart = {
   pins: readonly { id: string; type: PinTypeLite; label: string }[];
 };
 
-export type VoiceContext = { parts: readonly VoicePart[]; netlist: Netlist };
+export type VoiceContext = {
+  parts: readonly VoicePart[];
+  netlist: Netlist;
+  /** The pin a wire is being held at, if one is: a place said by itself then finishes it. */
+  pending?: Endpoint | null;
+};
 
 /** Why a sentence that looked like a command could not be done. */
 export type Unclear = "noPart" | "notOnBench" | "noPin" | "sameEnd" | "wired";
@@ -27,6 +33,11 @@ export type VoiceCommand =
   | { kind: "connect"; a: Endpoint; b: Endpoint }
   /** "Connect the LED", "wire it up": every free pin of one part goes where it usually goes. */
   | { kind: "wireUp"; id: string; wires: { a: Endpoint; b: Endpoint }[] }
+  /**
+   * "Connect a wire", "connect the LED to something": no wire is made. The lab lights up the
+   * pins that fit and the student points at one. `from` is the end that was named, if any.
+   */
+  | { kind: "startWire"; from: Endpoint | null }
   | { kind: "removePart"; id: string }
   | { kind: "run" }
   | { kind: "stop" }
@@ -215,7 +226,7 @@ const THAT_PART =
  * One side of "connect X to Y": a part on the bench, else a pin of the Uno, else the part being
  * talked about, which is the newest one on the bench ("add an LED", then "connect it to pin 8").
  */
-function findEnd(said: string, ctx: VoiceContext): End {
+function findEnd(said: string, ctx: VoiceContext, orNewest = true): End {
   const onBench = ctx.parts.filter((p) => ctx.netlist.components.some((c) => c.part === p.slug));
   const part = bestPart(said, onBench);
   if (part) {
@@ -226,7 +237,8 @@ function findEnd(said: string, ctx: VoiceContext): End {
   const pin = boardPin(said);
   if (pin) return { kind: "board", pin };
   const newest = ctx.netlist.components.filter((c) => c.id !== BOARD_ID).at(-1);
-  const meant = newest && THAT_PART.test(said) && ctx.parts.find((p) => p.slug === newest.part);
+  const meant =
+    orNewest && newest && THAT_PART.test(said) && ctx.parts.find((p) => p.slug === newest.part);
   if (meant) return { kind: "part", id: newest.id, part: meant };
   return { kind: "none", why: bestPart(said, ctx.parts) ? "notOnBench" : "noPart" };
 }
@@ -234,6 +246,13 @@ function findEnd(said: string, ctx: VoiceContext): End {
 function connect(left: string, right: string, ctx: VoiceContext): VoiceCommand {
   const a = findEnd(left, ctx);
   const b = findEnd(right, ctx);
+  // One end is clear and the other names nothing we know ("to something", or a word misheard):
+  // hold the wire at the clear end, and let the student point at the other.
+  // (Not on an empty bench: there is nothing to point at yet.)
+  if (ctx.netlist.components.length > 0) {
+    if (a.kind !== "none" && b.kind === "none" && b.why === "noPart") return hold(a, left, ctx);
+    if (b.kind !== "none" && a.kind === "none" && a.why === "noPart") return hold(b, right, ctx);
+  }
   if (a.kind === "none") return { kind: "unclear", why: a.why };
   if (b.kind === "none") return { kind: "unclear", why: b.why };
   const end = (me: End & { kind: "board" | "part" }, said: string, other: End): Endpoint | null => {
@@ -255,11 +274,45 @@ function connect(left: string, right: string, ctx: VoiceContext): VoiceCommand {
   return { kind: "connect", a: from, b: to };
 }
 
-/** Uno pins a signal may use, in the order they are tried. D0 and D1 carry the serial monitor. */
-const DIGITAL_PINS = ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13"];
-// The Uno's PWM pins, the ones marked ~ on the board.
-const PWM_PINS = ["D9", "D10", "D11", "D6", "D5", "D3"];
-const ANALOG_PINS = ["A0", "A1", "A2", "A3", "A4", "A5"];
+const wiredOn = (netlist: Netlist, c: string, pin: string) =>
+  netlist.wires.some(
+    (w) => (w.from.c === c && w.from.pin === pin) || (w.to.c === c && w.to.pin === pin),
+  );
+
+/**
+ * A wire held at one end, for the student to finish by pointing: the pin of the part that was
+ * named, or its first pin with no wire yet.
+ * shortcut: a pin named out loud that already has a wire gives way to a free one. Upgrade if
+ * students ask for a second wire on the same pin by voice.
+ */
+function hold(
+  end: End & { kind: "board" | "part" },
+  said: string,
+  ctx: VoiceContext,
+): VoiceCommand {
+  if (end.kind === "board") return { kind: "startWire", from: { c: BOARD_ID, pin: end.pin } };
+  const named = partPin(said, end.id, end.part, ctx.netlist, null);
+  const open = end.part.pins.filter((p) => !wiredOn(ctx.netlist, end.id, p.id));
+  const pin = open.some((p) => p.id === named) ? named : (open[0]?.id ?? named);
+  return pin ? { kind: "startWire", from: { c: end.id, pin } } : { kind: "unclear", why: "noPin" };
+}
+
+/**
+ * The other end of a wire that is being held: "pin 8", "ground", "the buzzer". The place must be
+ * named: "this" or "it" would mean the newest part, and so would half of what a room says.
+ */
+function finish(from: Endpoint, said: string, ctx: VoiceContext): VoiceCommand | null {
+  const end = findEnd(said, ctx, false);
+  if (end.kind === "none") return null;
+  if (end.kind === "board") {
+    if (from.c === BOARD_ID) return null;
+    return { kind: "connect", a: from, b: { c: BOARD_ID, pin: end.pin } };
+  }
+  if (end.id === from.c) return null;
+  const other = from.c === BOARD_ID ? from.pin : null;
+  const pin = partPin(said, end.id, end.part, ctx.netlist, other);
+  return pin ? { kind: "connect", a: from, b: { c: end.id, pin } } : null;
+}
 
 /**
  * Wires for every pin of a part that has none yet: power to 5V, ground to GND, a signal to the
@@ -269,10 +322,7 @@ const ANALOG_PINS = ["A0", "A1", "A2", "A3", "A4", "A5"];
  * the student to place. Upgrade when voice goes through the AI's tools.
  */
 function wireUp(end: End & { kind: "part" }, ctx: VoiceContext): VoiceCommand {
-  const used = (c: string, pin: string) =>
-    ctx.netlist.wires.some(
-      (w) => (w.from.c === c && w.from.pin === pin) || (w.to.c === c && w.to.pin === pin),
-    );
+  const used = (c: string, pin: string) => wiredOn(ctx.netlist, c, pin);
   const taken = new Set<string>();
   const freeOf = (pins: string[]) => {
     const pin = pins.find((p) => !used(BOARD_ID, p) && !taken.has(p));
@@ -282,20 +332,11 @@ function wireUp(end: End & { kind: "part" }, ctx: VoiceContext): VoiceCommand {
   const wires: { a: Endpoint; b: Endpoint }[] = [];
   const open = end.part.pins.filter((p) => !used(end.id, p.id));
   for (const pin of open) {
-    const to =
-      pin.type === "power"
-        ? "5V"
-        : pin.type === "ground"
-          ? "GND"
-          : pin.type === "analog"
-            ? freeOf(ANALOG_PINS)
-            : pin.type === "i2c"
-              ? freeOf([/scl/i.test(pin.id) ? "A5" : "A4"])
-              : pin.type === "pwm"
-                ? freeOf(PWM_PINS)
-                : pin.type === "digital"
-                  ? freeOf(DIGITAL_PINS)
-                  : null;
+    // The same places that glow when the student wires by hand (lib/workspace/targets.ts).
+    const usual = usualBoardPins(pin);
+    // 5V and GND take many wires. A signal needs an Uno pin of its own.
+    const shared = pin.type === "power" || pin.type === "ground";
+    const to = shared ? (usual[0] ?? null) : freeOf(usual);
     if (to) wires.push({ a: { c: end.id, pin: pin.id }, b: { c: BOARD_ID, pin: to } });
   }
   if (wires.length === 0) return { kind: "unclear", why: open.length === 0 ? "wired" : "noPin" };
@@ -323,6 +364,37 @@ const CONNECT_HEARD = new RegExp(`${JOIN}(.+?)\\s+(?:too|two|2)\\s+(.+)$`);
 const WIRE_UP = new RegExp(`${JOIN}(?:(?:to|for|of|on)\\s+)?(.+?)(?:\\s+up)?$`);
 const WIRE_UP_UR = /^(.+?)\s+(?:کو\s+)?(?:جوڑو|جوڑیں|جوڑ دو)$/;
 const CONNECT_UR = /^(.+?)\s+کو\s+(.+?)\s+(?:سے|کے ساتھ)\s+(?:جوڑو|جوڑیں|جوڑ دو|لگاؤ|لگائیں)$/;
+// No place named at all: "connect a wire", "connect to something", "connect two wires", "add a
+// wire". The lab then lights up where a wire can start, and the student points.
+const ASKING = "(?:(?:i (?:want|need|would like) to|let s|let us|help me)\\s+)?";
+const NO_PLACE = new RegExp(`^${ASKING}(connect|wire|attach|join|link|plug|hook)\\b(.*)$`);
+const NO_PLACE_WORDS = new Set(
+  (
+    "to two too 2 a an the some with and in up together wire wires something somewhere " +
+    "anything anywhere thing things pin pins point points part parts"
+  ).split(" "),
+);
+const ADD_WIRE = new RegExp(
+  `^${ASKING}(?:add|draw|make|put|place|start|lay)\\s+` +
+    "(?:(?:a|an|the|one|another|some|new)\\s+)*(?:wires?|connection)$",
+);
+// "تار جوڑو" (connect a wire), "کسی چیز سے جوڑو" (connect to something), "جوڑو" by itself.
+// "اسے جوڑو" (connect it) is not here: it still wires the newest part.
+const ADD_WIRE_UR =
+  /^(?:(?:ایک|نئی|کوئی)\s+)?(?:تار|تاریں)\s+(?:جوڑو|جوڑیں|جوڑ دو|لگاؤ|لگائیں|لگا دو)$|^(?:(?:اسے|اس کو)\s+)?کسی\s+(?:چیز|پن|جگہ)\s+(?:سے|کے ساتھ|پر)\s+(?:جوڑو|جوڑیں|جوڑ دو)$|^(?:جوڑو|جوڑیں|جوڑ دو)$/;
+function namesNoPlace(said: string): boolean {
+  const m = said.match(NO_PLACE);
+  if (!m) return ADD_WIRE.test(said) || ADD_WIRE_UR.test(said);
+  const rest = (m[2] ?? "").split(" ").filter(Boolean);
+  // A verb by itself is only an ask when it is "connect": "wire" or "link" is talk in the room.
+  return rest.length > 0 ? rest.every((w) => NO_PLACE_WORDS.has(w)) : m[1] === "connect";
+}
+const SOMEWHERE = /\b(?:somewhere|anywhere|something|anything)\b/;
+/** The held wire, said as a thing: "connect it to pin 8". */
+const HELD = /^(?:it|that|this|that one|this one|the wire|اسے|اس|یہ)$/;
+/** What may come before a place said by itself: "to pin 8", "connect to ground", "on the LED". */
+const TO_PLACE =
+  /^(?:(?:connect|wire|attach|join|link|plug|hook)\s+(?:(?:it|that|this)\s+)?)?(?:(?:to|into|on|at)\s+)?/;
 const REMOVE = /^(?:remove|delete|take away|take off|take out|get rid of)\s+(.+)$/;
 const REMOVE_UR = /^(.+?)\s+(?:ہٹاؤ|ہٹائیں|ہٹا دو|نکالو|نکالیں)$/;
 
@@ -371,10 +443,25 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
   if (UNDO.test(said)) return { kind: "undo" };
   if (YES.test(said)) return { kind: "yes" };
 
+  if (namesNoPlace(said)) return { kind: "startWire", from: null };
   const join = said.match(CONNECT) ?? said.match(CONNECT_AND) ?? said.match(CONNECT_UR);
   // "Connect wires to the LED" names one end only: the wires are not a place.
   const justWires = join?.[1] && /^(?:(?:a|the|some|all)\s+)*wires?$/.test(join[1]);
-  if (join?.[1] && join[2] && !justWires) return connect(join[1], join[2], ctx);
+  if (join?.[1] && join[2] && !justWires) {
+    // "Connect it to pin 8" while a wire is held means the held wire, not the newest part.
+    const held = ctx.pending && HELD.test(join[1]) ? finish(ctx.pending, join[2], ctx) : null;
+    return held ?? connect(join[1], join[2], ctx);
+  }
+  // A wire is held at one end ("connect the LED to something", or a pin tapped): a place then
+  // finishes it. Said bare it must be an Uno pin and short ("pin 8", "ground"); after "to", "on"
+  // or "connect" it may be a part ("to the buzzer"). Anything longer is talk in the room.
+  if (ctx.pending) {
+    const place = said.replace(TO_PLACE, "");
+    const bare = place === said;
+    const fits = words(place).length <= (bare ? 2 : MAX_PART_WORDS) && (!bare || boardPin(place));
+    const done = fits ? finish(ctx.pending, place, ctx) : null;
+    if (done) return done;
+  }
   // "to" misheard as a number: only when both sides then make sense.
   const loose = justWires ? null : said.match(CONNECT_HEARD);
   if (loose?.[1] && loose[2]) {
@@ -384,6 +471,8 @@ export function parseCommand(heard: string, ctx: VoiceContext): VoiceCommand {
   const one = said.match(WIRE_UP) ?? said.match(WIRE_UP_UR);
   if (one?.[1]) {
     const end = findEnd(justWires && join?.[2] ? join[2] : one[1], ctx);
+    // "Connect it somewhere": one end named and the other left open, so the student points.
+    if (end.kind === "part" && SOMEWHERE.test(one[1])) return hold(end, one[1], ctx);
     if (end.kind === "part") return wireUp(end, ctx);
     if (end.kind === "none" && end.why === "notOnBench") return { kind: "unclear", why: end.why };
     // Anything else ("connect the dots") is talk in the room: the microphone stays open.
