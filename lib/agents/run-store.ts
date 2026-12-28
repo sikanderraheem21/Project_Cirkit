@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { isRingBuild } from "@/lib/arena/builds";
 import { useVoice } from "@/lib/voice/store";
 import { cheer } from "@/lib/workspace/cheer";
+import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useWorkspace } from "@/lib/workspace/store";
 import { applyLabChange, MAX_FIX_ATTEMPTS, type LabState } from "./lab";
 import type {
@@ -28,6 +29,8 @@ export type RunNote =
 export type RunItem =
   | { id: number; kind: "say"; agent: AgentName; tone: "info" | "good" | "problem"; text: string }
   | { id: number; kind: "lab"; text: string }
+  /** What the student asked about the circuit that is here. */
+  | { id: number; kind: "ask"; text: string }
   | {
       id: number;
       kind: "test";
@@ -92,8 +95,10 @@ type Hooks = {
 };
 
 type RunState = {
+  /** The lab this run belongs to (a project's slug), so another project never shows it. */
+  where: string | null;
   idea: string | null;
-  /** What the student asked to change in the plan (the plan page), or null. */
+  /** What the student asked to change in the plan (the plan page) or in the circuit, or null. */
   change: string | null;
   locale: "en" | "ur";
   mode: RunMode;
@@ -120,6 +125,11 @@ type RunState = {
   start(idea: string, locale: "en" | "ur", change?: string): void;
   /** Asks for a new plan with a change. The plan shown stays until the new one arrives. */
   revise(change: string): void;
+  /**
+   * A question about, or a change to, the circuit that is in the lab `where` now. The AI is sent
+   * the circuit and the code as they are at that moment. `title` names the project for it.
+   */
+  improve(ask: string, locale: "en" | "ur", where: string, title: string): void;
   choose(option: string): void;
   testAgain(): void;
   undo(): void;
@@ -132,6 +142,7 @@ let controller: AbortController | null = null;
 let nextId = 1;
 
 const initial = {
+  where: null,
   idea: null,
   change: null,
   plan: null,
@@ -271,7 +282,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
         body: JSON.stringify({
           stage,
           idea: s.idea,
-          change: stage === "plan" ? (s.change ?? undefined) : undefined,
+          change: stage === "plan" || stage === "improve" ? (s.change ?? undefined) : undefined,
           locale: s.locale,
           mode: s.mode,
           plan: s.plan,
@@ -355,8 +366,31 @@ export const useAgentRun = create<RunState>()((set, get) => {
     start: (idea, locale, change) => {
       controller?.abort();
       controller = null;
-      set({ ...initial, idea: idea.trim(), change: change?.trim() || null, locale, mode: "build" });
+      set({
+        ...initial,
+        where: NEW_SLUG,
+        idea: idea.trim(),
+        change: change?.trim() || null,
+        locale,
+        mode: "build",
+      });
       void run("plan");
+    },
+
+    improve: (ask, locale, where, title) => {
+      const text = ask.trim().slice(0, 300);
+      if (text.length < 3 || get().running) return;
+      // Another project's run (or none): this lab starts its own. The same lab keeps its
+      // timeline and its undo points, so one request builds on the last.
+      if (get().where !== where) {
+        controller?.abort();
+        controller = null;
+        const name = title.trim().slice(0, 300);
+        set({ ...initial, where, idea: name.length >= 3 ? name : text, mode: "build" });
+      }
+      set({ change: text, locale, error: null, choice: null, finished: false, looking: false });
+      add({ kind: "ask", text });
+      void run("improve");
     },
 
     revise: (change) => {

@@ -362,7 +362,9 @@
       "label3d": "3D view of your circuit. Drag a part to move it. Tap a pin, then another pin, to add a wire. With a keyboard: Enter picks the next part, the arrow keys move it or turn the view, F goes close to it, Delete removes it, plus and minus zoom.",
       "viewAbove": "Look from above",
       "loading3d": "Getting the 3D view ready…",
-      "unsupported3d": "This device cannot show the 3D view. Go back to 2D: your circuit is the same there."
+      "unsupported3d": "This device cannot show the 3D view. Go back to 2D: your circuit is the same there.",
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Y)"
     },
     "diagram": {
       "label": "Circuit diagram",
@@ -480,7 +482,7 @@
       "start": "Plan it with me",
       "startNew": "Start a new project with the AI",
       "clearConfirm": "Start again? This clears the circuit and the code in this project.",
-      "newProjectNote": "The circuit you have here stays as it is.",
+      "newProjectNote": "A new project opens in its own lab. The circuit you have here stays as it is.",
       "yourIdea": "Your idea",
       "stage": {
         "plan": "Making a plan…",
@@ -488,7 +490,8 @@
         "design": "Adding wires and code…",
         "guide": "Getting hints ready…",
         "test": "Testing it in the simulator…",
-        "fix": "Looking for the mistake…"
+        "fix": "Looking for the mistake…",
+        "improve": "Looking at your circuit…"
       },
       "agent": {
         "planner": "Planner",
@@ -577,8 +580,13 @@
         "badReply": "The AI's answer did not pass our safety checks, so we did not use it. Try again.",
         "notBuildable": "This idea needs parts or power we cannot use safely. Try a different idea.",
         "unsafeIdea": "That idea needs mains power (like a wall socket) or something else that can really hurt people, so we cannot build it here. Try an idea that runs on the Uno's 5 V.",
-        "compile": "The code has a mistake, so the tests could not run. Look at the Code tab."
-      }
+        "compile": "The code has a mistake, so the tests could not run. Look at the Code tab.",
+        "demoAsk": "The AI is in demo mode here, so it cannot read your circuit or change it yet. Your circuit is as you left it."
+      },
+      "askLabel": "Ask about this circuit, or change it",
+      "askPlaceholder": "For example: make the LED blink faster",
+      "ask": "Ask the AI",
+      "youAsked": "You asked"
     },
     "friendly": {
       "missingSemicolon": "A line is missing a ; at the end. Look at the end of the line just before this one. Every instruction ends with ; so the Uno knows where it stops.",

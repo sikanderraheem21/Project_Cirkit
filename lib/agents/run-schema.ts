@@ -22,6 +22,7 @@ export const RunStageSchema = z.enum([
   "guide", // Guide me: hints for the student instead of changes
   "test", // Test: compile and run the plan's tests in the simulator (no AI)
   "fix", // Test: find why a test failed and fix it
+  "improve", // The student asks about the circuit that is here, or asks for a change to it
 ]);
 export type RunStage = z.infer<typeof RunStageSchema>;
 
@@ -68,7 +69,10 @@ const MAX_CODE = 16 * 1024;
 export const RunRequestSchema = z.object({
   stage: RunStageSchema,
   idea: z.string().trim().min(3).max(300),
-  /** Plan stage only: what the student wants changed in the plan they were shown (`plan`). */
+  /**
+   * Plan stage: what the student wants changed in the plan they were shown (`plan`).
+   * Improve stage: what the student asks about, or wants changed in, the circuit and code sent.
+   */
   change: z.string().trim().min(3).max(300).optional(),
   locale: z.enum(["en", "ur"]),
   mode: z.enum(["build", "guide"]),
@@ -85,6 +89,8 @@ export const LabChangeSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("addPart"), component: NetlistComponentSchema }),
   z.object({ op: z.literal("addWire"), wire: WireSchema }),
   z.object({ op: z.literal("removeWire"), from: EndpointSchema, to: EndpointSchema }),
+  /** Takes a part off the board, and its wires with it. */
+  z.object({ op: z.literal("removePart"), id: z.string().min(1).max(40) }),
   z.object({ op: z.literal("setCode"), code: z.string().max(MAX_CODE) }),
 ]);
 export type LabChange = z.infer<typeof LabChangeSchema>;

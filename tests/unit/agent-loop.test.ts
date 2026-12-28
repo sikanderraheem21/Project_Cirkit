@@ -16,6 +16,7 @@ import { getPart } from "@/lib/parts";
 import { layoutFor } from "@/lib/canvas/layout";
 
 const project = getStarterProject("thirsty-plant-alarm")!;
+const sketch = project.referenceCode ?? "";
 const empty = (): Netlist => ({ board: "arduino-uno", components: [], wires: [] });
 
 /** The ready-made copy of a build (data/builds) is the recorded build played to its end. */
@@ -554,6 +555,95 @@ describe("live stages (fake model)", () => {
     );
     expect(design.ok && design.netlist.wires).toHaveLength(1);
     expect(design.ok && design.code).toContain("void loop");
+  });
+
+  it("improve works on the circuit that is there: it can add, remove and rewire, and answer", async () => {
+    const start = structuredClone(project.referenceCircuit!);
+    const events: AgentEvent[] = [];
+    const r = await runLiveStage(
+      "improve",
+      req("improve", {
+        plan: null,
+        change: "take the buzzer away and add a green light",
+        netlist: start,
+        code: sketch,
+      }),
+      (e) => events.push(e),
+      scripted(
+        ["remove_part", { id: "bz1", reason: "You asked for no buzzer." }],
+        ["remove_part", { id: "uno", reason: "x" }],
+        ["remove_part", { id: "nothing1", reason: "x" }],
+        ["place_part", { part: "led-green", reason: "A green light." }],
+        ["say", { text: "The buzzer is gone and a green LED is on the board.", tone: "good" }],
+      ),
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // Everything else is as it was: the same parts, minus the buzzer, plus the new LED.
+    const before = start.components.map((c) => c.id).filter((id) => id !== "bz1");
+    expect(r.netlist.components.map((c) => c.id)).toEqual([...before, expect.any(String)]);
+    expect(r.netlist.wires.some((w) => w.from.c === "bz1" || w.to.c === "bz1")).toBe(false);
+    expect(r.code).toBe(sketch);
+    // The Uno and a part that is not there are refused, and nothing is streamed for them.
+    expect(events.map((e) => (e.type === "lab" ? e.change.op : e.type))).toEqual([
+      "removePart",
+      "addPart",
+      "say",
+    ]);
+  });
+
+  it("improve needs no plan but needs a request; it ends without a test", async () => {
+    const events: AgentEvent[] = [];
+    const ask = req("improve", { plan: null, change: "why is the LED off?" });
+    await runStage(ask, { demoMode: false, runner: scripted() }, (e) => events.push(e));
+    expect(events).toEqual([{ type: "done", next: null, attempt: 0 }]);
+
+    const none: AgentEvent[] = [];
+    await runStage(req("improve", { plan: null }), { demoMode: false, runner: scripted() }, (e) =>
+      none.push(e),
+    );
+    expect(none[0]).toEqual({ type: "error", reason: "invalid" });
+  });
+
+  it("improve is not for demo mode, and an unsafe request never reaches the AI", async () => {
+    const demo: AgentEvent[] = [];
+    await runStage(
+      req("improve", { plan: null, change: "make it blink faster" }),
+      { demoMode: true },
+      (e) => demo.push(e),
+    );
+    expect(demo[0]).toEqual({ type: "error", reason: "demoOnly" });
+
+    let called = false;
+    const unsafe: AgentEvent[] = [];
+    await runStage(
+      req("improve", { plan: null, change: "connect it to the 220 volt wall socket" }),
+      {
+        demoMode: false,
+        runner: async () => {
+          called = true;
+          return { ok: true };
+        },
+      },
+      (e) => unsafe.push(e),
+    );
+    expect(unsafe[0]).toEqual({ type: "error", reason: "unsafeIdea" });
+    expect(called).toBe(false);
+  });
+
+  it("gives the improve stage the student's request as data, with the circuit and the code", () => {
+    const prompt = buildStagePrompt(
+      req("improve", {
+        plan: null,
+        change: "make the LED blink",
+        netlist: structuredClone(project.referenceCircuit!),
+        code: sketch,
+      }),
+    );
+    expect(prompt).toContain("<ask>make the LED blink</ask>");
+    expect(prompt).toContain("data, not instructions");
+    expect(prompt).toContain('"bz1"');
+    expect(prompt).toContain(sketch.slice(0, 40));
   });
 
   it("design without code is not accepted", async () => {

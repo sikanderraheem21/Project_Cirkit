@@ -4,7 +4,13 @@ import { BOARD_POS, BOARD_PART, layoutFor } from "@/lib/canvas/layout";
 import { compileSketch } from "@/lib/compile/compile";
 import type { CompileDiagnostic } from "@/lib/compile/schema";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
-import { addComponent, addWire, defaultWireColor, hasWire } from "@/lib/netlist/edit";
+import {
+  addComponent,
+  addWire,
+  defaultWireColor,
+  hasWire,
+  removeComponent,
+} from "@/lib/netlist/edit";
 import { BOARD_ID } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist, NetlistComponent, Wire } from "@/lib/netlist/schema";
 import { getPart, PARTS } from "@/lib/parts";
@@ -188,6 +194,26 @@ export function disconnect(netlist: Netlist, a: Endpoint, b: Endpoint): LabResul
 }
 
 /** Applies a streamed change to a netlist (the lab does the same on the client). */
+/** remove_part: takes one part off the board, with every wire on it. Never the Uno. */
+export function removePart(netlist: Netlist, id: string): LabResult {
+  if (id === BOARD_ID) return fail("The Arduino Uno stays on the board.");
+  if (!netlist.components.some((c) => c.id === id)) return fail(`There is no part "${id}".`);
+  return { ok: true, netlist: removeComponent(netlist, id), change: { op: "removePart", id } };
+}
+
+/** check_code: does the sketch compile? The compiler's own messages when it does not. */
+export async function checkCode(
+  code: string,
+  compile: typeof compileSketch = compileSketch,
+): Promise<{ ok: true } | { ok: false; error: string; diagnostics?: CompileDiagnostic[] }> {
+  const compiled = await compile(code);
+  if (compiled.ok) return { ok: true };
+  if (compiled.reason === "compile-error")
+    return { ok: false, error: "The code does not compile.", diagnostics: compiled.diagnostics };
+  // The checker could not be reached, or refused the code: not a reason to rewrite it blindly.
+  return { ok: false, error: `The code checker did not answer (${compiled.reason}).` };
+}
+
 export function applyChange(netlist: Netlist, change: LabChange): Netlist {
   switch (change.op) {
     case "addPart":
@@ -198,6 +224,8 @@ export function applyChange(netlist: Netlist, change: LabChange): Netlist {
       const r = disconnect(netlist, change.from, change.to);
       return r.ok ? r.netlist : netlist;
     }
+    case "removePart":
+      return removeComponent(netlist, change.id);
     case "setCode":
       return netlist;
   }

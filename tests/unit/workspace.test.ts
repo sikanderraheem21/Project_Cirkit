@@ -25,6 +25,7 @@ import { PARTS, getPart } from "@/lib/parts";
 import { getStarterProject } from "@/lib/projects";
 import type { Frame, PinSnapshot } from "@/lib/sim/protocol";
 import { analogInputs, circuitChecks, outputStates } from "@/lib/workspace/circuit";
+import { quietly, UNDO_STEPS, useWorkspace } from "@/lib/workspace/store";
 import { glowFor, wireStarts, wireTargets } from "@/lib/workspace/targets";
 
 const lookup: PartLookup = (slug) => getPart(slug);
@@ -42,6 +43,74 @@ function frame(pins: Record<string, Partial<PinSnapshot>>): Frame {
   for (const [k, v] of Object.entries(pins)) full[k] = { level: "LOW", duty: 0, toneHz: 0, ...v };
   return { type: "frame", running: true, timeMs: 100, speedPct: 100, pins: full, serial: "" };
 }
+
+describe("undo and redo", () => {
+  const empty: Netlist = { board: "arduino-uno", components: [], wires: [] };
+  const open = () => {
+    useWorkspace.getState().init("test", empty, "", {});
+    return useWorkspace.getState();
+  };
+  const parts = () => useWorkspace.getState().netlist.components.map((c) => c.id);
+
+  it("goes back through changes one at a time and forward again", () => {
+    const w = open();
+    expect(useWorkspace.getState().past).toEqual([]);
+    const led = w.addPart("led-red", { x: 10, y: 10 });
+    const res = w.addPart("resistor", { x: 60, y: 10 });
+    expect(parts()).toEqual([led, res]);
+    w.undo();
+    expect(parts()).toEqual([led]);
+    w.undo();
+    expect(parts()).toEqual([]);
+    w.undo(); // nothing left: stays put
+    expect(parts()).toEqual([]);
+    w.redo();
+    w.redo();
+    expect(parts()).toEqual([led, res]);
+    w.redo();
+    expect(parts()).toEqual([led, res]);
+  });
+
+  it("forgets what was undone once something new is done", () => {
+    const w = open();
+    w.addPart("led-red", { x: 10, y: 10 });
+    w.undo();
+    w.addPart("resistor", { x: 10, y: 10 });
+    expect(useWorkspace.getState().future).toEqual([]);
+    w.redo();
+    expect(useWorkspace.getState().netlist.components.map((c) => c.part)).toEqual(["resistor"]);
+  });
+
+  it("takes one drag as one step, and an AI change (the whole circuit replaced) as one too", () => {
+    const w = open();
+    const led = w.addPart("led-red", { x: 10, y: 10 });
+    for (let x = 11; x < 40; x++) w.movePart(led, { x, y: 10 });
+    expect(useWorkspace.getState().past).toHaveLength(2);
+    w.undo();
+    expect(useWorkspace.getState().netlist.components[0]).toMatchObject({ x: 10, y: 10 });
+    w.replaceNetlist(empty);
+    w.undo();
+    expect(parts()).toEqual([led]);
+  });
+
+  it("does not make a step of a quiet change, and starts fresh for another project", () => {
+    const w = open();
+    const led = w.addPart("led-red", { x: 10, y: 10 });
+    quietly(() => w.setPartProp(led, "blown", 1));
+    expect(useWorkspace.getState().past).toHaveLength(1);
+    w.undo();
+    expect(parts()).toEqual([]);
+    open();
+    expect(useWorkspace.getState().past).toEqual([]);
+    expect(useWorkspace.getState().future).toEqual([]);
+  });
+
+  it("keeps a limit on how far back it remembers", () => {
+    const w = open();
+    for (let i = 0; i < UNDO_STEPS + 20; i++) w.addPart("resistor", { x: i, y: 0 });
+    expect(useWorkspace.getState().past).toHaveLength(UNDO_STEPS);
+  });
+});
 
 describe("part layouts", () => {
   it("cover every pin of every part that can be placed", () => {

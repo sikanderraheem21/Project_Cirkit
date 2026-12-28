@@ -22,7 +22,9 @@ import {
   disconnect,
   getPartInfo,
   placePart,
+  removePart,
   runTests,
+  checkCode,
   searchParts,
   searchStarterProjects,
   type LabResult,
@@ -222,6 +224,20 @@ function tools(work: Work, stage: Exclude<RunStage, "test">): BetaRunnableTool[]
       inputSchema: z.object({ from: EndpointSchema, to: EndpointSchema, reason: Reason }),
       run: ({ from, to, reason }) => labTool(work, disconnect(work.netlist, from, to), reason),
     }),
+    remove_part: betaZodTool({
+      name: "remove_part",
+      description:
+        "Take one part off the board by its component id. Its wires go with it. Never the Uno.",
+      inputSchema: z.object({ id: z.string().max(40), reason: Reason }),
+      run: ({ id, reason }) => labTool(work, removePart(work.netlist, id), reason),
+    }),
+    check_code: betaZodTool({
+      name: "check_code",
+      description:
+        "Compile the sketch as it is now (after write_code). Returns ok, or the compiler's errors with line numbers.",
+      inputSchema: z.object({}),
+      run: async () => json(await checkCode(work.code)),
+    }),
     write_code: betaZodTool({
       name: "write_code",
       description: "Replace the Arduino sketch.",
@@ -276,6 +292,19 @@ function tools(work: Work, stage: Exclude<RunStage, "test">): BetaRunnableTool[]
     parts: ["get_part", "place_part"],
     design: ["get_part", "connect", "disconnect", "write_code", "check_circuit_safety"],
     guide: ["get_part", "say", "write_code"],
+    // The circuit and code that are there, read from the request; then a change or an answer.
+    improve: [
+      "search_parts",
+      "get_part",
+      "say",
+      "place_part",
+      "remove_part",
+      "connect",
+      "disconnect",
+      "write_code",
+      "check_code",
+      "check_circuit_safety",
+    ],
     fix: [
       "get_part",
       "run_tests",
@@ -295,6 +324,7 @@ const AGENT_FOR: Record<Exclude<RunStage, "test">, AgentName> = {
   design: "design",
   guide: "tutor",
   fix: "test",
+  improve: "tutor",
 };
 
 export type LiveOutcome =

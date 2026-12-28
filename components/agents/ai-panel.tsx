@@ -4,6 +4,7 @@ import {
   CircleAlert,
   CircleCheck,
   Info,
+  MessageCircleQuestion,
   LoaderCircle,
   RefreshCw,
   RotateCcw,
@@ -40,6 +41,9 @@ const RETRYABLE = new Set(["offline", "busy", "badReply", "compile"]);
  */
 export function AiPanel({
   voiceSlot,
+  slug,
+  title,
+  canImprove,
   canBuildHere,
   parts,
   typeOf,
@@ -54,6 +58,12 @@ export function AiPanel({
 }: {
   /** Where the voice bar is shown: at the bottom of the lab, outside this tab. */
   voiceSlot: HTMLElement | null;
+  /** This lab's project, so the AI's timeline shows only where it happened. */
+  slug: string;
+  /** The project's name, to tell the AI what it is looking at. */
+  title: string;
+  /** The student can ask the AI about this circuit or have it changed (not on the first-circuit bench: no Uno). */
+  canImprove: boolean;
   /** Only a new project is built in place; elsewhere the idea opens a new project. */
   canBuildHere: boolean;
   parts: Map<string, WorkspacePart>;
@@ -160,56 +170,14 @@ export function AiPanel({
     />
   );
 
-  if (!run.idea || !canBuildHere) {
-    return (
-      <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
-        <Header />
-        {voice}
-        <IdeaForm
-          tone="dark"
-          label={t("ideaLabel")}
-          placeholder={t("ideaPlaceholder")}
-          submitLabel={canBuildHere ? t("start") : t("startNew")}
-          onSubmit={startIdea}
-        />
-        {!canBuildHere && <p className="text-xs text-ws-muted">{t("newProjectNote")}</p>}
-      </section>
-    );
-  }
-
-  const planOpen = run.plan !== null && run.choice?.id === "approvePlan";
+  // What the AI did and said, the trouble it ran into, and the way back. Shown under a build in
+  // the new project, and under a request about the circuit in any other.
+  const mine = run.where === slug;
   const hidden = showEarlier ? 0 : Math.max(0, run.items.length - SHOWN);
   const shown = run.items.slice(hidden);
   const idle = run.running === null;
-
-  return (
-    <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
-      <Header>
-        <button
-          type="button"
-          onClick={run.reset}
-          className="-me-2 inline-flex min-h-11 items-center gap-1.5 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
-        >
-          <RotateCcw className="size-4" aria-hidden="true" />
-          {t("startOver")}
-        </button>
-      </Header>
-      {voice}
-
-      <p className="rounded-input bg-ws-panel-2 px-3 py-2 text-sm">
-        <span className="block text-xs text-ws-muted">{t("yourIdea")}</span>
-        <span className="text-ws-text" dir="auto">
-          {run.idea}
-        </span>
-      </p>
-
-      {run.plan && <PlanCard plan={run.plan} parts={parts} open={planOpen} />}
-
-      {/* Build it for me: how fast. Guide me has no building to pace. */}
-      {run.mode === "build" && !run.finished && <PaceMeter />}
-
-      {run.hints.length > 0 && <GuideSteps key={run.hints.join("\n")} hints={run.hints} />}
-
+  const feed = (
+    <>
       <div aria-live="polite" className="flex flex-col gap-2" data-testid="ai-timeline">
         {hidden > 0 && (
           <button
@@ -250,17 +218,137 @@ export function AiPanel({
 
       {run.error && (
         <div role="alert" className="rounded-input bg-warn-bg px-3 py-2 text-sm text-warn-fg">
-          <p>{t(`error.${run.error.reason}`)}</p>
-          <button
-            type="button"
-            onClick={RETRYABLE.has(run.error.reason) ? run.retry : run.reset}
-            className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-button border border-warn-fg px-4 font-semibold"
-          >
-            <RefreshCw className="size-4" aria-hidden="true" />
-            {RETRYABLE.has(run.error.reason) ? t("retry") : t("startOver")}
-          </button>
+          <p>
+            {t(
+              run.error.stage === "improve" && run.error.reason === "demoOnly"
+                ? "error.demoAsk"
+                : `error.${run.error.reason}`,
+            )}
+          </p>
+          {/* A request about this circuit that failed is simply asked again; nothing is reset. */}
+          {(RETRYABLE.has(run.error.reason) || run.error.stage !== "improve") && (
+            <button
+              type="button"
+              onClick={RETRYABLE.has(run.error.reason) ? run.retry : run.reset}
+              className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-button border border-warn-fg px-4 font-semibold"
+            >
+              <RefreshCw className="size-4" aria-hidden="true" />
+              {RETRYABLE.has(run.error.reason) ? t("retry") : t("startOver")}
+            </button>
+          )}
         </div>
       )}
+    </>
+  );
+  const undoRow = idle && (run.snapshots.length > 0 || run.items.some((i) => i.kind === "lab")) && (
+    <div className="flex flex-wrap gap-2">
+      {/* Guide me: the student's own wiring came after the AI's change, so Undo would erase it. */}
+      {run.snapshots.length > 0 && run.mode === "build" && (
+        <button
+          type="button"
+          onClick={run.undo}
+          className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text"
+        >
+          <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          {t("undo")}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onShowCircuit}
+        className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text lg:hidden"
+      >
+        {t("seeCircuit")}
+      </button>
+    </div>
+  );
+  // "Make the LED blink faster", "why is my buzzer silent?": about the circuit that is here.
+  // The AI is sent the circuit and the code as they are when the student asks.
+  const ask = canImprove && (
+    <IdeaForm
+      // A new box after each request, so the last one's words are not left in it.
+      key={`ask-${run.items.filter((i) => i.kind === "ask").length}`}
+      tone="dark"
+      label={t("askLabel")}
+      placeholder={t("askPlaceholder")}
+      submitLabel={t("ask")}
+      onSubmit={(text) => {
+        if (useAgentRun.getState().running) return false;
+        onStop();
+        useAgentRun.getState().improve(text, locale, slug, title);
+        return true;
+      }}
+    />
+  );
+
+  if (!canBuildHere) {
+    return (
+      <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
+        <Header />
+        {voice}
+        {ask}
+        {mine && feed}
+        {mine && undoRow}
+        <IdeaForm
+          tone="dark"
+          label={t("ideaLabel")}
+          placeholder={t("ideaPlaceholder")}
+          submitLabel={t("startNew")}
+          onSubmit={startIdea}
+        />
+        <p className="text-xs text-ws-muted">{t("newProjectNote")}</p>
+        <div ref={endRef} />
+      </section>
+    );
+  }
+  if (!run.idea) {
+    return (
+      <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
+        <Header />
+        {voice}
+        <IdeaForm
+          tone="dark"
+          label={t("ideaLabel")}
+          placeholder={t("ideaPlaceholder")}
+          submitLabel={t("start")}
+          onSubmit={startIdea}
+        />
+        {/* Something is already on the board (the student built it by hand): it can be asked about. */}
+        {netlist.components.length > 0 && ask}
+      </section>
+    );
+  }
+
+  const planOpen = run.plan !== null && run.choice?.id === "approvePlan";
+  return (
+    <section aria-labelledby="ai-title" className="flex flex-col gap-3" data-testid="ai-panel">
+      <Header>
+        <button
+          type="button"
+          onClick={run.reset}
+          className="-me-2 inline-flex min-h-11 items-center gap-1.5 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text"
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          {t("startOver")}
+        </button>
+      </Header>
+      {voice}
+
+      <p className="rounded-input bg-ws-panel-2 px-3 py-2 text-sm">
+        <span className="block text-xs text-ws-muted">{t("yourIdea")}</span>
+        <span className="text-ws-text" dir="auto">
+          {run.idea}
+        </span>
+      </p>
+
+      {run.plan && <PlanCard plan={run.plan} parts={parts} open={planOpen} />}
+
+      {/* Build it for me: how fast. Guide me has no building to pace. */}
+      {run.mode === "build" && !run.finished && <PaceMeter />}
+
+      {run.hints.length > 0 && <GuideSteps key={run.hints.join("\n")} hints={run.hints} />}
+
+      {feed}
 
       {/* The one next step */}
       {run.choice && idle && (
@@ -311,28 +399,10 @@ export function AiPanel({
         </button>
       )}
 
-      {idle && (run.snapshots.length > 0 || run.items.some((i) => i.kind === "lab")) && (
-        <div className="flex flex-wrap gap-2">
-          {/* Guide me: the student's own wiring came after the AI's change, so Undo would erase it. */}
-          {run.snapshots.length > 0 && run.mode === "build" && (
-            <button
-              type="button"
-              onClick={run.undo}
-              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text"
-            >
-              <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-              {t("undo")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onShowCircuit}
-            className="inline-flex min-h-11 items-center gap-2 rounded-button border border-ws-line px-3 text-sm text-ws-text hover:border-ws-text lg:hidden"
-          >
-            {t("seeCircuit")}
-          </button>
-        </div>
-      )}
+      {undoRow}
+
+      {/* Once the AI is not in the middle of something, the student can ask for more. */}
+      {idle && !run.choice && ask}
 
       <div ref={endRef} />
     </section>
@@ -388,6 +458,18 @@ function TimelineItem({
         </p>
       );
     }
+    case "ask":
+      return (
+        <p className="flex gap-2 rounded-input bg-ws-panel-2 px-3 py-2 text-sm">
+          <MessageCircleQuestion className="mt-0.5 size-4 shrink-0 text-lime" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-xs text-ws-muted">{t("youAsked")}</span>
+            <span className="text-ws-text" dir="auto">
+              {item.text}
+            </span>
+          </span>
+        </p>
+      );
     case "lab":
       return (
         <p className="flex gap-2 text-sm">

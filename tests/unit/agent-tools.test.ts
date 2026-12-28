@@ -4,10 +4,12 @@ import type { Netlist } from "@/lib/netlist/schema";
 import { getStarterProject } from "@/lib/projects";
 import {
   applyChange,
+  checkCode,
   connect,
   disconnect,
   getPartInfo,
   placePart,
+  removePart,
   runTests,
   safetyReport,
   searchParts,
@@ -42,6 +44,32 @@ describe("read-only tools", () => {
 });
 
 describe("lab tools", () => {
+  it("remove_part takes a part and its wires, and never the Uno or a part that is not there", () => {
+    const n = reference();
+    const r = removePart(n, "bz1");
+    expect(r.ok && r.change).toEqual({ op: "removePart", id: "bz1" });
+    expect(r.ok && r.netlist.components.some((c) => c.id === "bz1")).toBe(false);
+    expect(r.ok && r.netlist.wires.some((w) => w.from.c === "bz1" || w.to.c === "bz1")).toBe(false);
+    // The stream's change does the same thing in the lab.
+    expect(r.ok && applyChange(n, r.change)).toEqual(r.ok && r.netlist);
+    expect(removePart(n, "uno").ok).toBe(false);
+    expect(removePart(n, "ghost1").ok).toBe(false);
+  });
+
+  it("check_code passes the compiler's verdict on, and does not call a silent checker an error in the code", async () => {
+    const ok = await checkCode("x", async () => ({ ok: true, hex: ":00", cached: true }) as never);
+    expect(ok).toEqual({ ok: true });
+    const diagnostics = [{ line: 3, column: 1, severity: "error", message: "expected ';'" }];
+    const bad = await checkCode(
+      "x",
+      async () => ({ ok: false, reason: "compile-error", diagnostics }) as never,
+    );
+    expect(bad).toMatchObject({ ok: false, diagnostics });
+    const away = await checkCode("x", async () => ({ ok: false, reason: "offline" }) as never);
+    expect(away.ok).toBe(false);
+    expect(away).not.toHaveProperty("diagnostics");
+  });
+
   it("place_part refuses unknown parts and a second board", () => {
     expect(placePart(empty(), "flux-capacitor").ok).toBe(false);
     expect(placePart(empty(), BOARD_PART).ok).toBe(false);

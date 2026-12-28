@@ -188,13 +188,17 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
     emit({ type: "done", next: null, attempt: req.attempt });
   };
 
-  if (req.stage !== "plan" && !req.plan) return fail("invalid");
+  // An improve stage works on whatever is on the board: a ready-made project has no plan.
+  if (req.stage === "improve" ? !req.change : req.stage !== "plan" && !req.plan)
+    return fail("invalid");
   if (req.stage === "test") return runTestStage(req, env, emit);
   // Mains, high voltage and the like are stopped by code before any AI sees the idea.
   // Every stage is checked: a request can start at any of them.
   if (unsafeIdea(req.idea) || unsafeIdea(req.change ?? "")) return fail("unsafeIdea");
 
   if (env.demoMode) {
+    // The recordings cannot read a circuit or answer a question about it: that needs the AI.
+    if (req.stage === "improve") return fail("demoOnly");
     // A typed change picks the project if it names one; else the plan shown stays; else the idea.
     const asked = req.change ? demoProjectFor(req.change) : null;
     const before = req.change ? req.plan?.basedOn : null;
@@ -247,6 +251,11 @@ function afterAiStage(req: RunRequest, emit: Emit) {
       return done(null);
     case "fix":
       return done("test", Math.min(req.attempt + 1, MAX_FIX_ATTEMPTS));
+    case "improve":
+      // No test follows: the plan's tests were written for the circuit as it was, and a change
+      // the student asked for may rightly break them. The lab's own checks still run, and the
+      // student runs it.
+      return done(null);
     case "test":
       return done(null);
   }

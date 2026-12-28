@@ -183,7 +183,8 @@ export function VoiceControl({
       else if (item.kind === "lab") {
         if (!isTalking()) aloud(item.text);
       } else if (item.kind === "test") aloud(t(item.passed ? "testPassed" : "testFailed"));
-      else aloud(tAi(`note.${item.note}`));
+      // The student's own question is not read back to them.
+      else if (item.kind === "note") aloud(tAi(`note.${item.note}`));
     }
   }, [items, used, aloud, t, tAi]);
 

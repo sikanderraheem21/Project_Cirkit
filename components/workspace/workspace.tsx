@@ -9,10 +9,12 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Play,
+  Redo2,
   RotateCcw,
   Sparkles,
   Square,
   Swords,
+  Undo2,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -47,7 +49,7 @@ import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circ
 import { cheer } from "@/lib/workspace/cheer";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
 import { useVoice } from "@/lib/voice/store";
-import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
+import { quietly, useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { BenchCoach } from "./bench-coach";
 import { Celebrate } from "./celebrate";
@@ -342,7 +344,7 @@ export function Workspace({
       const w = useWorkspace.getState();
       // Whatever is over its limit now: the bench may have changed in the meantime.
       const gone = solveBench(w.netlist).blowing;
-      for (const part of gone) w.setPartProp(part, "blown", 1);
+      quietly(() => gone.forEach((part) => w.setPartProp(part, "blown", 1)));
       if (gone.length > 0 && !muted) playSound("pop");
     }, 650);
     return () => clearTimeout(id);
@@ -508,11 +510,31 @@ export function Workspace({
     else useWorkspace.getState().replaceNetlist(project.netlist);
   };
 
-  // Escape cancels a wire being drawn or clears the selection.
+  // Escape cancels a wire being drawn or clears the selection. Ctrl+Z undoes the last change to
+  // the circuit and Ctrl+Y (or Ctrl+Shift+Z) brings it back; on a Mac, Cmd.
+  const root = useRef<HTMLDivElement>(null);
+  const canUndo = useWorkspace((s) => s.past.length > 0);
+  const canRedo = useWorkspace((s) => s.future.length > 0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
       const s = useWorkspace.getState();
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
+        // Next keeps the page we came from mounted but hidden: only the lab on show answers.
+        if (!root.current || root.current.getClientRects().length === 0) return;
+        // The code editor and text boxes have their own undo.
+        const at = e.target;
+        if (
+          at instanceof HTMLElement &&
+          (at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))
+        )
+          return;
+        e.preventDefault();
+        if (key === "y" || e.shiftKey) s.redo();
+        else s.undo();
+        return;
+      }
+      if (e.key !== "Escape") return;
       if (s.pending) s.cancelWire();
       else s.select(null);
     };
@@ -536,6 +558,7 @@ export function Workspace({
     // circuit fills it and everything else floats over its edges as glass. The --hud-* values
     // say how much of each edge the floating parts cover, so the circuit is framed in what is left.
     <div
+      ref={root}
       // Browsers allow sound only after a tap: the bench's first tap anywhere wakes it.
       onPointerDownCapture={bench ? unlockAudio : undefined}
       className={`flex min-h-dvh flex-col bg-ws-bg pb-20 text-ws-text lg:relative lg:block lg:h-dvh lg:overflow-hidden lg:pb-0 lg:[--hud-start:7.5rem] lg:[--hud-top:8.5rem] lg:[--sheet:22.5rem] xl:[--sheet:26.25rem] ${
@@ -757,6 +780,28 @@ export function Workspace({
               </div>
               <button
                 type="button"
+                data-testid="undo"
+                onClick={() => useWorkspace.getState().undo()}
+                disabled={!canUndo}
+                aria-label={t("canvas.undo")}
+                title={t("canvas.undo")}
+                className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text disabled:opacity-40 lg:rounded-full"
+              >
+                <Undo2 className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="redo"
+                onClick={() => useWorkspace.getState().redo()}
+                disabled={!canRedo}
+                aria-label={t("canvas.redo")}
+                title={t("canvas.redo")}
+                className="grid size-11 place-items-center rounded-input text-ws-muted hover:text-ws-text disabled:opacity-40 lg:rounded-full"
+              >
+                <Redo2 className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 onClick={resetCircuit}
                 className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text lg:rounded-full lg:pe-3"
               >
@@ -923,6 +968,9 @@ export function Workspace({
           >
             <AiPanel
               voiceSlot={voiceSlot}
+              slug={project.slug}
+              title={project.title}
+              canImprove={!bench}
               canBuildHere={isNew}
               parts={partMap}
               typeOf={typeOf}

@@ -1,6 +1,6 @@
 // Applies the AI's lab changes in the browser. Pure and Zod-free, so client code can import it.
 // The server has already checked each change (lib/agents/tools.ts) before streaming it.
-import { addWire, removeWire } from "@/lib/netlist/edit";
+import { addWire, removeComponent, removeWire } from "@/lib/netlist/edit";
 import type { Endpoint, Netlist } from "@/lib/netlist/schema";
 import type { LabChange } from "./run-schema";
 
@@ -33,6 +33,8 @@ export function applyLabChange(state: LabState, change: LabChange): LabState {
       );
       return index < 0 ? state : { ...state, netlist: removeWire(netlist, index) };
     }
+    case "removePart":
+      return { ...state, netlist: removeComponent(netlist, change.id) };
     case "setCode":
       return { ...state, code: change.code };
   }
