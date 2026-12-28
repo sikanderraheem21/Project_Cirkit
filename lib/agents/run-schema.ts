@@ -40,7 +40,7 @@ export type PlanTest = z.infer<typeof PlanTestSchema>;
 /** What the student sees before anything is built. */
 export const PlanSchema = z.object({
   /** The starter project it is based on, if any. */
-  basedOn: z.string().nullable(),
+  basedOn: z.string().max(64).nullable(),
   title: z.string().trim().min(1).max(80),
   /** The three big steps: what it senses, how it decides, how it tells you. */
   sense: ShortText,
@@ -49,7 +49,10 @@ export const PlanSchema = z.object({
   parts: z
     .array(
       z.object({
-        part: z.string().regex(/^[a-z0-9-]+$/),
+        part: z
+          .string()
+          .max(64)
+          .regex(/^[a-z0-9-]+$/),
         qty: z.number().int().min(1).max(10),
         job: z.string().trim().min(1).max(160),
       }),

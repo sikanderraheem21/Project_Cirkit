@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return reply({ ok: false, reason: "invalid", fields: fieldErrors(parsed.error) }, 400);
   }
-  if (!allowSignUp(request)) return reply({ ok: false, reason: "tooMany" }, 429);
+  if (!(await allowSignUp(request))) return reply({ ok: false, reason: "tooMany" }, 429);
   const created = await createAccount(parsed.data);
   if (!created.ok) {
     const field = parsed.data.role === "student" ? "username" : "email";

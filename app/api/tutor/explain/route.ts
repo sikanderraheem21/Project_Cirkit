@@ -15,7 +15,7 @@ const MAX_BODY_BYTES = MAX_EXPLAIN_BYTES * 2 + 1024;
  * A recorded explanation for unchanged starter code; otherwise the tutor model (not in demo mode).
  */
 export async function POST(request: Request) {
-  if (!allowAi(request)) return json({ ok: false, reason: "busy" }, 429);
+  if (!(await allowAi(request))) return json({ ok: false, reason: "busy" }, 429);
   const read = await readJson(request, MAX_BODY_BYTES);
   if (!read.ok) return json({ ok: false, reason: "invalid" }, read.reason === "tooBig" ? 413 : 400);
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   const result = await explainCode(parsed.data, {
     demoMode: demoModeFromEnv(),
-    ask: askExplanation,
+    ask: (input) => askExplanation(input, request.signal),
   });
   const status = result.ok
     ? 200

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { currentSession } from "@/lib/auth/current";
 import { PHOTO_FILE, photoPath } from "@/lib/marketplace/photos";
+import { requireActor } from "@/lib/mentor/http";
 
 const notFound = () => new Response("Not found", { status: 404 });
 
@@ -8,8 +8,9 @@ const notFound = () => new Response("Not found", { status: 404 });
  * GET a listing photo, for signed-in members only (the Marketplace is members-only). A photo never
  * changes once saved, so the member's own browser may keep it for a year, but no shared cache may.
  */
-export async function GET(_request: Request, ctx: RouteContext<"/api/marketplace/photos/[file]">) {
-  if (!(await currentSession())) return new Response("Sign in to see this photo.", { status: 401 });
+export async function GET(request: Request, ctx: RouteContext<"/api/marketplace/photos/[file]">) {
+  const actor = await requireActor(request, ["STUDENT", "MENTOR", "ADMIN"]);
+  if (actor instanceof Response) return actor;
   const { file } = await ctx.params;
   if (!PHOTO_FILE.test(file)) return notFound();
   try {

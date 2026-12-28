@@ -34,17 +34,23 @@ export function fastModel(): string {
 }
 
 /** Asks the fast model for an explanation as structured JSON (validated again by the caller). */
-export const askExplanation: AskStructured = async ({ system, user }) => {
+export const askExplanation = async (
+  { system, user }: Parameters<AskStructured>[0],
+  signal?: AbortSignal,
+): Promise<AskResult> => {
   try {
-    const response = await getClient().messages.parse({
-      model: fastModel(),
-      max_tokens: 8000,
-      // An explanation is not hard reasoning: low effort keeps it quick and cheap.
-      output_config: { effort: "low", format: zodOutputFormat(ModelExplanationSchema) },
-      // The system prompt never changes, so it can be cached (once it is long enough to qualify).
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: user }],
-    });
+    const response = await getClient().messages.parse(
+      {
+        model: fastModel(),
+        max_tokens: 8000,
+        // An explanation is not hard reasoning: low effort keeps it quick and cheap.
+        output_config: { effort: "low", format: zodOutputFormat(ModelExplanationSchema) },
+        // The system prompt never changes, so it can be cached (once it is long enough to qualify).
+        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: user }],
+      },
+      { signal }, // stops the call when the student leaves
+    );
     // Refused, cut off or unparseable: nothing safe to show.
     if (response.stop_reason !== "end_turn" || response.parsed_output == null) {
       console.warn(`[tutor] unusable reply: stop_reason=${response.stop_reason}`);

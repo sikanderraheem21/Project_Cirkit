@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { shrinkPhoto } from "@/lib/marketplace/shrink-photo";
 
-type Problem = "badPhoto" | "offline" | "notAllowed";
+type Problem = "badPhoto" | "offline" | "notAllowed" | "tooMany";
 
 /**
  * A volunteer sends a photo of their ID for an admin to check (M7). The photo is shrunk and
@@ -51,7 +51,10 @@ export function IdPhotoForm() {
       if (reply.ok) {
         setSent(true);
         router.refresh();
-      } else setProblem(reply.reason === "notAllowed" ? "notAllowed" : "badPhoto");
+      } else {
+        const known = reply.reason === "notAllowed" || reply.reason === "tooMany";
+        setProblem(known ? (reply.reason as Problem) : "badPhoto");
+      }
     } catch {
       setProblem("offline");
     }

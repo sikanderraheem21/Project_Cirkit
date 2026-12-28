@@ -618,3 +618,16 @@ model SyncOutbox {
 
   @@index([syncedAt])
 }
+
+// ───────────────────────────── Request limits ─────────────────────────────
+
+/// How often someone called a route lately (lib/http/shared-limiter.ts). Short-lived counters, never
+/// synced, so no UUID or timestamps. `key` is a keyed hash: no address or username is stored.
+model RateLimit {
+  key     String @id
+  count   Int
+  /// When the window ends, in milliseconds since 1970.
+  resetAt BigInt
+
+  @@index([resetAt])
+}

@@ -265,5 +265,8 @@ const server = createServer(async (req, res) => {
 
 server.requestTimeout = 60_000;
 server.listen(PORT, HOST, () => {
+  if (!TOKEN && HOST !== "127.0.0.1") {
+    console.warn("COMPILER_TOKEN is not set: anyone who can reach this port can compile.");
+  }
   console.log(`cirkit compiler listening on http://${HOST}:${PORT}`);
 });

@@ -839,6 +839,7 @@
       "idChecking": "We have your ID photo and an admin will check it soon.",
       "idRejected": "We could not verify you from that photo. Please send a clearer one.",
       "idError": {
+        "tooMany": "You have sent a lot of photos. Try again in an hour.",
         "badPhoto": "That photo could not be read. Try a JPEG or PNG photo.",
         "offline": "Cirkit can't be reached. Check the internet and try again.",
         "notAllowed": "You can't send an ID photo now."

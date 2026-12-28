@@ -11,7 +11,7 @@ export async function POST(
   if (actor instanceof Response) return actor;
   const input = await readBody(request, MessageSchema);
   if (input instanceof Response) return input;
-  if (!messageLimiter.hit(actor.id)) return failure("tooMany");
+  if (!(await messageLimiter.hit(actor.id))) return failure("tooMany");
   const result = await postMessage(actor, (await ctx.params).id, input.body);
   return result.ok ? ok({}, 201) : failure(result.reason);
 }

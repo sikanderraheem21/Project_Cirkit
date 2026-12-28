@@ -273,6 +273,24 @@ describe("demo run (brief §5: the D7 → D8 fix)", () => {
     }
   });
 
+  it("stops an unsafe idea at a later stage too, and gives the AI run the stop signal", async () => {
+    const { state, run } = lab();
+    await run("plan");
+    const seen: (AbortSignal | undefined)[] = [];
+    const runner: AgentRunner = async ({ signal }) => {
+      seen.push(signal);
+      return { ok: true };
+    };
+    const { signal } = new AbortController();
+    await run("parts", { demoMode: false, runner, signal });
+    expect(seen).toEqual([signal]);
+
+    state.idea = "a lamp that runs on 220V from the wall socket";
+    const events = await run("parts", { demoMode: false, runner, signal });
+    expect(events[0]).toEqual({ type: "error", reason: "unsafeIdea" });
+    expect(seen).toHaveLength(1);
+  });
+
   it("refuses later stages without a plan", async () => {
     const { run } = lab();
     expect((await run("test"))[0]).toEqual({ type: "error", reason: "invalid" });

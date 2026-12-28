@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { currentSession } from "@/lib/auth/current";
-import { createLimiter } from "@/lib/auth/rate-limit";
 import { readLimitedBytes } from "@/lib/http/read-limited";
+import { createSharedLimiter } from "@/lib/http/shared-limiter";
 import { createListing } from "@/lib/marketplace/create-listing";
 import type { FeedReply } from "@/lib/marketplace/feed";
 import { LISTING_LIMITS } from "@/lib/marketplace/limits";
@@ -20,19 +19,17 @@ const json = (body: CreateListingResponse, status = 200) =>
 const MAX_BODY_BYTES = LISTING_LIMITS.photoMaxBytes + 64 * 1024;
 
 /** Per person: plenty for real donations, too few for spam. */
-const postLimiter = createLimiter(10, 60 * 60 * 1000);
+const postLimiter = createSharedLimiter("listing", 10, 60 * 60 * 1000);
 
 /**
  * GET → FeedReply: the available parts, for signed-in members only. The page asks every few
  * seconds; when nothing changed the browser revalidates with the ETag and gets an empty 304.
  */
 export async function GET(request: Request) {
-  const session = await currentSession();
-  if (!session) {
-    const body: FeedReply = { ok: false, reason: "signIn" };
-    return Response.json(body, { status: 401, headers: { "cache-control": "no-store" } });
-  }
-  const body: FeedReply = { ok: true, listings: await listFeed(session.userId) };
+  // Checked against the database, so a removed account loses access before its cookie expires.
+  const actor = await requireActor(request, ["STUDENT", "MENTOR", "ADMIN"]);
+  if (actor instanceof Response) return actor;
+  const body: FeedReply = { ok: true, listings: await listFeed(actor.id) };
   const text = JSON.stringify(body);
   const etag = `"${createHash("sha1").update(text).digest("base64url")}"`;
   // The feed says which parts are yours, so it differs per person: never cache it for others.
@@ -50,7 +47,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const actor = await requireActor(request, ["STUDENT", "MENTOR", "ADMIN"]);
   if (actor instanceof Response) return actor;
-  if (!postLimiter.hit(actor.id)) return json({ ok: false, reason: "tooMany" }, 429);
+  if (!(await postLimiter.hit(actor.id))) return json({ ok: false, reason: "tooMany" }, 429);
 
   const bytes = await readLimitedBytes(request, MAX_BODY_BYTES);
   if (bytes === null) return json({ ok: false, reason: "too-large", field: "photo" }, 413);

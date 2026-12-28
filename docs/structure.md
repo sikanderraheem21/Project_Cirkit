@@ -65,7 +65,7 @@ diagram's symbols and tidy layout), `guard` (the two AI safety reviewers after t
 `agents` (the tutor in `tutor.ts`; the agent loop: protocol `run-schema.ts`, tools `tools.ts`, Claude
 stages `live.ts`, `orchestrator.ts`, and the lab's client store `run-store.ts`; the Claude client in
 `claude.ts`, prompts in `prompts/`), `http`
-(capped request body reading for routes), `auth` (sign-in for students and volunteers: scrypt passwords,
+(capped request body reading and request limits for routes), `auth` (sign-in for students and volunteers: scrypt passwords,
 a signed session cookie, an attempt limit), `safety` (the deterministic checker: `rules.ts`, `checker.ts`, and
 `idea.ts` for unsafe ideas), `mentor` (M7: questions to mentors, who may see what in `access.ts`,
 volunteer ID checks, reports), `marketplace` and `moderation` (contact redaction, started early for marketplace listings).

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonClasses } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { currentSession } from "@/lib/auth/current";
+import { actorFor } from "@/lib/mentor/threads";
 import { listFeed } from "@/lib/marketplace/list-listings";
 import { ListingFeed } from "./listing-feed";
 import { SignInPrompt } from "./sign-in-prompt";
@@ -13,13 +14,11 @@ import { SignInPrompt } from "./sign-in-prompt";
  * the page; after that the feed keeps itself up to date.
  */
 export async function ListingGrid() {
-  const session = await currentSession();
+  // Checked against the database: a removed account may still hold a cookie.
+  const session = await actorFor(await currentSession());
   if (!session) return <SignInPrompt reason="see" />;
 
-  const [t, listings] = await Promise.all([
-    getTranslations("marketplace"),
-    listFeed(session.userId),
-  ]);
+  const [t, listings] = await Promise.all([getTranslations("marketplace"), listFeed(session.id)]);
   return (
     <>
       <Link href="/marketplace/new" className={buttonClasses("accent", "mb-10")}>

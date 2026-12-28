@@ -5,7 +5,7 @@ import { LevelSchema } from "@/lib/parts/schema";
 
 /** One simulator test (brief §5). Inputs are ADC values per analog pin; expectations per pin. */
 export const TestScenarioSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1).max(200),
   inputs: z.record(z.string().regex(/^A[0-5]$/), z.number().int().min(0).max(1023)),
   /** Capped: the server simulates this long, and a request can carry its own tests. */
   runMs: z.number().int().positive().max(10_000),

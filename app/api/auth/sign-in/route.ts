@@ -1,13 +1,13 @@
 import { signIn } from "@/lib/auth/accounts";
 import { clientIp, MAX_AUTH_BODY, reply, sameOrigin, signedIn } from "@/lib/auth/http";
-import { createLimiter } from "@/lib/auth/rate-limit";
 import { SignInSchema } from "@/lib/auth/schema";
 import { readJson } from "@/lib/http/read-limited";
+import { createSharedLimiter } from "@/lib/http/shared-limiter";
 
 /** 10 tries per name and address every 15 minutes. */
-const limiter = createLimiter(10, 15 * 60 * 1000);
+const limiter = createSharedLimiter("sign-in", 10, 15 * 60 * 1000);
 /** And 100 per address over all names, so one password cannot be tried on many accounts. */
-const addressLimiter = createLimiter(100, 15 * 60 * 1000);
+const addressLimiter = createSharedLimiter("sign-in-address", 100, 15 * 60 * 1000);
 
 /** POST { login (username or email), password }. */
 export async function POST(request: Request) {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const { login, password } = parsed.data;
 
   const ip = clientIp(request);
-  if (!addressLimiter.hit(ip) || !limiter.hit(`${ip}|${login}`)) {
+  if (!(await addressLimiter.hit(ip)) || !(await limiter.hit(`${ip}|${login}`))) {
     return reply({ ok: false, reason: "tooMany" }, 429);
   }
   const user = await signIn(login, password);

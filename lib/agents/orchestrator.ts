@@ -191,8 +191,8 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
   if (req.stage !== "plan" && !req.plan) return fail("invalid");
   if (req.stage === "test") return runTestStage(req, env, emit);
   // Mains, high voltage and the like are stopped by code before any AI sees the idea.
-  if (req.stage === "plan" && (unsafeIdea(req.idea) || unsafeIdea(req.change ?? "")))
-    return fail("unsafeIdea");
+  // Every stage is checked: a request can start at any of them.
+  if (unsafeIdea(req.idea) || unsafeIdea(req.change ?? "")) return fail("unsafeIdea");
 
   if (env.demoMode) {
     // A typed change picks the project if it names one; else the plan shown stays; else the idea.
@@ -224,7 +224,7 @@ export async function runStage(req: RunRequest, env: OrchestratorEnv, emit: Emit
     return afterAiStage(req, emit);
   }
 
-  const outcome = await runLiveStage(req.stage, req, emit, env.runner ?? claudeRunner);
+  const outcome = await runLiveStage(req.stage, req, emit, env.runner ?? claudeRunner, env.signal);
   if (!outcome.ok) return fail(outcome.reason);
   if (req.stage === "plan" && outcome.plan) emit({ type: "plan", plan: outcome.plan });
   return afterAiStage(req, emit);

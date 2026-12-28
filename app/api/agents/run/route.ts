@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   const demoMode = demoModeFromEnv();
-  const allowed = demoMode ? allowWork(request) : allowAi(request);
+  const allowed = await (demoMode ? allowWork(request) : allowAi(request));
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {

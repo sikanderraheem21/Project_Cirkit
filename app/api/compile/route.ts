@@ -11,7 +11,7 @@ const MAX_BODY_BYTES = MAX_SOURCE_BYTES * 2;
 
 /** POST { source } → CompileResponse. The hex comes from a precompiled fixture or the compiler. */
 export async function POST(request: Request) {
-  if (!allowWork(request)) return json({ ok: false, reason: "busy", diagnostics: [] }, 429);
+  if (!(await allowWork(request))) return json({ ok: false, reason: "busy", diagnostics: [] }, 429);
   const read = await readJson(request, MAX_BODY_BYTES);
   if (!read.ok) {
     return json(

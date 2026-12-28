@@ -8,6 +8,6 @@ export async function POST(request: Request) {
   if (actor instanceof Response) return actor;
   const ask = await readBody(request, AskSchema);
   if (ask instanceof Response) return ask;
-  if (!askLimiter.hit(actor.id)) return failure("tooMany");
+  if (!(await askLimiter.hit(actor.id))) return failure("tooMany");
   return ok({ id: await askMentor(actor, ask) }, 201);
 }

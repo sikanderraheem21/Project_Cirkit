@@ -214,8 +214,8 @@ shared memory, so keep it true.
   (Zod in `lib/auth/schema.ts`, accounts in `lib/auth/accounts.ts`). Students use a made-up username
   (`User.username`); volunteers use email and become a `MENTOR` with a `MentorProfile` (unverified).
 - The session is a signed, httpOnly cookie (`lib/auth/session.ts`, HMAC with `AUTH_SECRET`, 14 days, no
-  server-side list). Passwords use Node's scrypt. Sign-in allows 10 tries per address and name per 15
-  minutes, kept in memory (per server instance).
+  server-side list). Passwords use Node's scrypt. Sign-in allows 10 tries per address and name, and 100
+  per address, per 15 minutes.
 - Read the session with `currentSession()` from `lib/auth/current.ts`, only inside `<Suspense>`, so the
   rest of the page stays prerendered (the header's `AccountMenu` does this).
 
@@ -233,8 +233,7 @@ shared memory, so keep it true.
   (`lib/mentor/volunteers.ts`). Reports on messages go to `/admin` too (`lib/mentor/reports.ts`).
 - Make an admin with `ADMIN_PASSWORD='12+ characters' pnpm admin:create <email> "<name>"`; they sign in at
   `/sign-in` as a volunteer with that email. The e2e test makes its own (`tests/e2e/mentor.spec.ts`).
-- No sockets: open threads check for new messages every 20 s while the page is visible. The ask, message
-  and report limits are in memory, per server instance.
+- No sockets: open threads check for new messages every 20 s while the page is visible.
 
 ## Commands
 
@@ -396,8 +395,10 @@ Newest last. One line each, dated. See rule 4 in "Working in parallel".
   human): an LM35 on A0 turns the fan module on above about 30 °C. The scenario judge reads a fan on its
   first input (INA). In 3D the fan stands upright so the propeller shows; the real module's motor lies flat.
 - 2026-12-28 · Limits for the public launch (approved by a human): the routes open to everyone are limited
-  per address in `lib/http/request-limits.ts` (AI: 60 per 10 minutes, and 300 an hour in total), in memory
-  per server instance, so a spend limit in the Claude Console is still needed. Code sent to the compiler
+  per address in `lib/http/request-limits.ts` (AI: 60 per 10 minutes, and 300 an hour in total). Every limit
+  is counted in the database (`RateLimit`, `lib/http/shared-limiter.ts`), shared by all server instances, and
+  in memory when the database is down. The Claude Console's spend limit is the last stop. `vercel.json`
+  lets an AI run stop when the student leaves. Code sent to the compiler
   may not use inline assembly, attributes, `##` macros or directives that read files
   (`lib/compile/includes.ts`, mirrored in `services/compiler/server.mjs`: change both, and redeploy the
   compiler). A plan's test simulates 10 seconds at most. Security headers are in `next.config.ts`.

@@ -2,8 +2,8 @@ import "server-only";
 import type { z } from "zod";
 import { currentSession } from "@/lib/auth/current";
 import { sameOrigin } from "@/lib/auth/http";
-import { createLimiter } from "@/lib/auth/rate-limit";
 import { readJson } from "@/lib/http/read-limited";
+import { createSharedLimiter } from "@/lib/http/shared-limiter";
 import type { Actor } from "./access";
 import { actorFor } from "./threads";
 
@@ -61,6 +61,8 @@ export async function readBody<S extends z.ZodType>(
 }
 
 /** Per person: a few questions an hour, and enough messages for a real conversation. */
-export const askLimiter = createLimiter(5, 60 * 60 * 1000);
-export const messageLimiter = createLimiter(30, 10 * 60 * 1000);
-export const reportLimiter = createLimiter(10, 60 * 60 * 1000);
+export const askLimiter = createSharedLimiter("ask", 5, 60 * 60 * 1000);
+export const messageLimiter = createSharedLimiter("message", 30, 10 * 60 * 1000);
+export const reportLimiter = createSharedLimiter("report", 10, 60 * 60 * 1000);
+/** ID photos are large files: a few tries are enough. */
+export const idPhotoLimiter = createSharedLimiter("id-photo", 10, 60 * 60 * 1000);

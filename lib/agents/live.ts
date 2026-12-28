@@ -44,18 +44,24 @@ export type AgentRunner = (args: {
   user: string;
   tools: BetaRunnableTool[];
   maxIterations: number;
+  /** Stops the run, and its cost, when the student leaves. */
+  signal?: AbortSignal;
 }) => Promise<{ ok: true } | { ok: false; reason: Failure }>;
 
-export const claudeRunner: AgentRunner = async ({ system, user, tools, maxIterations }) => {
+export const claudeRunner: AgentRunner = async ({ system, user, tools, maxIterations, signal }) => {
   try {
-    const final = await getClient().beta.messages.toolRunner({
-      model: mainModel(),
-      max_tokens: 16000,
-      max_iterations: maxIterations,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      tools,
-      messages: [{ role: "user", content: user }],
-    });
+    const final = await getClient().beta.messages.toolRunner(
+      {
+        model: mainModel(),
+        max_tokens: 16000,
+        max_iterations: maxIterations,
+        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        tools,
+        messages: [{ role: "user", content: user }],
+      },
+      // SDK 1.25 source, read 2026-12-28 (lib/tools/BetaToolRunner): the signal goes to every turn.
+      { signal },
+    );
     // Refused, cut off or out of turns: what it did so far is kept, but we say it did not finish.
     if (final.stop_reason !== "end_turn") {
       console.warn(`[agents] run ended early: stop_reason=${final.stop_reason}`);
@@ -301,6 +307,7 @@ export async function runLiveStage(
   req: RunRequest,
   emit: Emit,
   runner: AgentRunner = claudeRunner,
+  signal?: AbortSignal,
 ): Promise<LiveOutcome> {
   const work: Work = {
     req,
@@ -317,6 +324,7 @@ export async function runLiveStage(
     user: buildStagePrompt(req),
     tools: tools(work, stage),
     maxIterations: stage === "plan" ? 8 : 30,
+    signal,
   });
   if (work.refused) {
     emit({ type: "say", agent: "planner", tone: "problem", text: work.refused });
