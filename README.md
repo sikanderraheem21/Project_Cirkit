@@ -63,6 +63,7 @@ app/api/agents/     the AI agent loop: runs one stage and streams its events (Se
 app/api/auth/       sign-up, sign-in and sign-out for students and volunteers
 app/api/mentor/     questions to volunteer mentors, replies, the volunteer ID photo
 app/api/moderation/ reports, and the admin's volunteer checks
+app/api/health/     200 when the app and its database answer, 503 when not (for an uptime monitor)
 components/         ui/ (buttons, chips, cards), layout/ (header, logo, language switch), library/,
                     workspace/, editor/ (CodeMirror), agents/ (idea box, the lab's AI tab), auth/ (sign-in),
                     mentor/ (questions and the mentor page), admin/

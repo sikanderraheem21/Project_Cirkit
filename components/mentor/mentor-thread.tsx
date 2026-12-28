@@ -21,7 +21,8 @@ async function fetchThread(id: string): Promise<Loaded> {
     const res = await fetch(`/api/mentor/threads/${id}`, { cache: "no-store" });
     const reply = (await res.json()) as { ok: boolean; thread?: ThreadView; reason?: string };
     if (reply.ok && reply.thread) return { thread: reply.thread };
-    return { problem: reply.reason === "signIn" ? "signIn" : "notFound" };
+    if (reply.reason === "signIn") return { problem: "signIn" };
+    return { problem: res.status === 404 ? "notFound" : "offline" };
   } catch {
     return { problem: "offline" };
   }

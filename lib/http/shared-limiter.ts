@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { createLimiter } from "@/lib/auth/rate-limit";
 import { authSecret } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { withDeadline } from "./deadline";
 
 /**
  * A fixed-window limit counted in the database, so every server instance shares one count and a
@@ -19,17 +20,11 @@ export function createSharedLimiter(name: string, max: number, windowMs: number)
   return {
     async hit(key) {
       if (!local.hit(key)) return false;
-      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const late = new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error("timed out")), DB_TIMEOUT_MS);
-        });
-        return (await Promise.race([countHit(`${name}|${key}`, windowMs), late])) <= max;
+        return (await withDeadline(countHit(`${name}|${key}`, windowMs), DB_TIMEOUT_MS)) <= max;
       } catch (error) {
         console.error("[limits] using memory:", error instanceof Error ? error.message : error);
         return true; // the memory count above allowed it
-      } finally {
-        clearTimeout(timer);
       }
     },
   };

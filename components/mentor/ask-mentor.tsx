@@ -22,6 +22,7 @@ async function fetchMine(): Promise<Listed> {
     const res = await fetch("/api/mentor/threads", { cache: "no-store" });
     if (res.status === 401) return { state: "signedOut", threads: [] };
     if (res.status === 403) return { state: "notStudent", threads: [] };
+    if (!res.ok) return { state: "offline", threads: [] };
     const reply = (await res.json()) as { threads?: ThreadSummary[] };
     return { state: "ready", threads: reply.threads ?? [] };
   } catch {

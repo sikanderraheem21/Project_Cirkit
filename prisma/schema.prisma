@@ -449,6 +449,8 @@ model Escalation {
   messages       Message[]
 
   @@index([status])
+  @@index([studentId])
+  @@index([assignedMentorId])
 }
 
 /// Messages are threaded on an escalation. `body` is the original (moderators only);
@@ -482,6 +484,8 @@ model AiAnswerRating {
 
   step   AgentStep @relation(fields: [stepId], references: [id])
   mentor User      @relation(fields: [mentorId], references: [id])
+
+  @@index([stepId])
 }
 
 // ───────────────────────────── Classroom ─────────────────────────────

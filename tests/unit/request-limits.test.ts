@@ -84,6 +84,28 @@ describe("limits on open routes", () => {
   });
 });
 
+describe("limits on signed-in routes", () => {
+  it("stops one account's flood before asking the database who it is", async () => {
+    vi.resetModules();
+    let userId = "a";
+    const actorFor = vi.fn(async () => ({ id: userId, role: "STUDENT", name: "x" }));
+    vi.doMock("@/lib/auth/current", () => ({ currentSession: async () => ({ userId }) }));
+    vi.doMock("@/lib/mentor/threads", () => ({ actorFor }));
+    const { requireActor } = await import("@/lib/mentor/http");
+    const ask = async () => {
+      const actor = await requireActor(from("1.1.1.1"), ["STUDENT"]);
+      return actor instanceof Response ? actor.status : 200;
+    };
+    for (let i = 0; i < 600; i++) expect(await ask()).toBe(200);
+    expect(await ask()).toBe(429);
+    expect(actorFor).toHaveBeenCalledTimes(600);
+    userId = "b"; // another account on the same address is not affected
+    expect(await ask()).toBe(200);
+    vi.doUnmock("@/lib/auth/current");
+    vi.doUnmock("@/lib/mentor/threads");
+  });
+});
+
 describe("limits on what a request can carry", () => {
   it("refuses a test that would simulate for too long", () => {
     const scenario = { name: "dry", inputs: {}, expect: {} };

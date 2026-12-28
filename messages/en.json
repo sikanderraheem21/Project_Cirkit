@@ -1299,5 +1299,13 @@
       "submit": "Change the plan",
       "yours": "Your change"
     }
+  },
+  "problemPage": {
+    "notFoundTitle": "This page is not here",
+    "notFoundBody": "The link may be old, or it has a small typing mistake. You did not break anything.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This is our mistake, not yours. Try again. If it happens again, go back to the start.",
+    "retry": "Try again",
+    "home": "Go to the start page"
   }
 }

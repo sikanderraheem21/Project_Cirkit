@@ -32,3 +32,17 @@ test("the token page has no horizontal scroll at 360 px", async ({ page }) => {
     expect(overflow, `${locale} overflows`).toBeLessThanOrEqual(0);
   }
 });
+
+test("an unknown address gets a friendly page in the right language", async ({ page }) => {
+  for (const [path, title] of [
+    ["/en/no-such-page", "This page is not here"],
+    ["/en/library/no-such-part", "This page is not here"],
+    ["/ur/no/such/page", "یہ صفحہ یہاں نہیں ہے"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  }
+  await page.goto("/en/no-such-page");
+  await page.getByRole("link", { name: "Go to the start page" }).click();
+  await expect(page).toHaveURL(/\/en$/);
+});

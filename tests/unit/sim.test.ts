@@ -10,6 +10,9 @@ import { FLASH_BYTES, parseIntelHex } from "@/lib/sim/hex";
 import { adcChannel, pinName, portBit } from "@/lib/sim/pins";
 import { runScenario } from "@/lib/sim/scenarios";
 
+/** Simulating both scenarios takes seconds, and more on a busy machine. */
+const SIM_TIMEOUT = 30_000;
+
 const HEX = readFileSync(join(process.cwd(), "fixtures/hex/thirsty-plant-alarm.hex"), "utf8");
 const project = getStarterProject("thirsty-plant-alarm")!;
 const [wet, dry] = project.testScenarios;
@@ -97,11 +100,15 @@ describe("scenarios, code only", () => {
 });
 
 describe("scenarios, with the circuit", () => {
-  it("reference circuit passes both scenarios", () => {
-    const bindings = computeBindings(project.referenceCircuit!, lookup);
-    expect(runScenario(HEX, wet!, { bindings }).passed).toBe(true);
-    expect(runScenario(HEX, dry!, { bindings }).passed).toBe(true);
-  });
+  it(
+    "reference circuit passes both scenarios",
+    () => {
+      const bindings = computeBindings(project.referenceCircuit!, lookup);
+      expect(runScenario(HEX, wet!, { bindings }).passed).toBe(true);
+      expect(runScenario(HEX, dry!, { bindings }).passed).toBe(true);
+    },
+    SIM_TIMEOUT,
+  );
 
   it("D7 miswire: the LED stays dark when the soil is dry", () => {
     const bindings = computeBindings(circuitWithLedOn("D7"), lookup);

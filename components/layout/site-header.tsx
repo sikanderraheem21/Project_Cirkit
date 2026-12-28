@@ -43,7 +43,11 @@ export async function SiteHeader() {
           <Suspense fallback={<AccountMenuFallback />}>
             <AccountMenu />
           </Suspense>
-          <LocaleSwitcher />
+          {/* It reads the address, which an unknown page only has at request time (Next docs, usePathname,
+              read 2026-12-28). The placeholder keeps its place. */}
+          <Suspense fallback={<span aria-hidden="true" className="inline-block min-h-11 w-32" />}>
+            <LocaleSwitcher />
+          </Suspense>
         </div>
       </div>
     </header>

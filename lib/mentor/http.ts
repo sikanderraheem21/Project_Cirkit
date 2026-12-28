@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { currentSession } from "@/lib/auth/current";
 import { sameOrigin } from "@/lib/auth/http";
+import { createLimiter } from "@/lib/auth/rate-limit";
 import { readJson } from "@/lib/http/read-limited";
 import { createSharedLimiter } from "@/lib/http/shared-limiter";
 import type { Actor } from "./access";
@@ -34,6 +35,15 @@ export const failure = (reason: MentorFailure) =>
     { status: STATUS[reason], headers: { "cache-control": "no-store" } },
   );
 
+/**
+ * All requests of one signed-in person: far above what the pages ask for (an open Marketplace checks
+ * 60 times in 10 minutes, a mentor thread 30), low enough to stop a script. Checked before the
+ * database is asked.
+ * shortcut: counted in memory, so each server instance has its own count; use createSharedLimiter if
+ * one account ever gets past it. It is not used now because it would add a database write to every poll.
+ */
+const requestLimiter = createLimiter(600, 10 * 60 * 1000);
+
 /** The signed-in person (checked against the database), or a failure to send back. */
 export async function requireActor(
   request: Request,
@@ -41,7 +51,10 @@ export async function requireActor(
 ): Promise<Actor | Response> {
   // Writes from another site must not act for a signed-in person.
   if (request.method !== "GET" && !sameOrigin(request)) return failure("notAllowed");
-  const actor = await actorFor(await currentSession());
+  const session = await currentSession();
+  if (!session) return failure("signIn");
+  if (!requestLimiter.hit(session.userId)) return failure("tooMany");
+  const actor = await actorFor(session);
   if (!actor) return failure("signIn");
   if (!roles.includes(actor.role)) return failure("notAllowed");
   return actor;

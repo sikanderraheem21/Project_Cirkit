@@ -16,6 +16,8 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `app/[locale]/`                 | Pages, one folder per screen. A page only loads data and composes components.                  |
 | `app/api/`                      | Route handlers, one folder per endpoint. Thin: parse, call `lib/`, reply.                      |
+| `app/robots.ts`, `sitemap.ts`   | What search engines may read, and the list of public pages in both languages.                  |
+| `app/global-error.tsx`          | Shown only when the layout itself breaks. Other errors: `error.tsx` in `app/[locale]/`.        |
 | `components/ui/`                | Shared building blocks: button, chip, signature card, localized text.                          |
 | `components/layout/`            | Header, logo, language switch.                                                                 |
 | `components/<screen>/`          | Components used by one screen (`library/`, `workspace/`, `marketplace/` today).                |
@@ -29,6 +31,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 | `components/landing/`           | Home: the scroll story (hero, page thread, How it works demos, closing card) and its hooks.    |
 | `lib/<area>/`                   | Logic with no React. `schema.ts` holds the Zod schemas; the other files hold the work.         |
 | `lib/db.ts`                     | The Prisma client. Server only.                                                                |
+| `lib/site.ts`                   | The public address of the site, for robots and the sitemap.                                    |
 | `i18n/`                         | next-intl setup: locales, routing, navigation helpers.                                         |
 | `lib/i18n/`                     | Helpers for content that carries its own English and Urdu text (parts, projects).              |
 | `messages/`                     | Interface strings: `en.json` and `ur.json`, same keys in both.                                 |
@@ -55,6 +58,7 @@ One map for people and for AI sessions. If you add a folder, add it here in the 
 
 M6 added `sign-in/` and `volunteer/` under `app/[locale]/`, `app/api/auth/` and `components/auth/`.
 `plan/` under `app/[locale]/` is where an idea from Home is planned, before the lab opens.
+`[...rest]/` catches every address with no page and shows `not-found.tsx` in the visitor's language.
 M7 added `mentor/` (verified mentors answer), `admin/` (ID checks and reports) and the ID photo step on
 `volunteer/` under `app/[locale]/`, and `app/api/mentor/` and `app/api/moderation/`. `scripts/create-admin.ts`
 makes admin accounts (`pnpm admin:create`).
