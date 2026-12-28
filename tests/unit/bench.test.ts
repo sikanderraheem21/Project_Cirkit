@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { benchOutputs } from "@/lib/bench/outputs";
+import en from "@/messages/en.json";
+import ur from "@/messages/ur.json";
+import { BENCH_BUILD } from "@/lib/bench/build";
 import { BENCH_ONLY_MODELS, BENCH_PARTS, benchSpot } from "@/lib/bench/parts";
 import { blow, settle, solveBench, type PartState } from "@/lib/bench/solve";
 import { BENCH_STARTER } from "@/lib/bench/starter";
@@ -260,6 +263,41 @@ describe("the first-circuit bench: the current in each wire", () => {
     expect(flow[4]).toBeCloseTo(flow[3]!, 6);
     const doubled: Netlist = { ...closed, wires: [...closed.wires, closed.wires[0]!] };
     expect(solveBench(doubled).flow.filter((amps) => amps !== 0)).toHaveLength(3);
+  });
+});
+
+describe("the first-circuit bench: the buddy builds it", () => {
+  it("starts empty and adds one part or one wire at a time", () => {
+    expect(BENCH_BUILD[0]!.netlist.components).toEqual([]);
+    for (let i = 1; i < BENCH_BUILD.length - 1; i++) {
+      const before = BENCH_BUILD[i - 1]!.netlist;
+      const after = BENCH_BUILD[i]!.netlist;
+      const added =
+        after.components.length -
+        before.components.length +
+        after.wires.length -
+        before.wires.length;
+      expect(added, BENCH_BUILD[i]!.key).toBe(1);
+      // A wire only ever joins parts that are already on the bench.
+      const ids = new Set(after.components.map((c) => c.id));
+      for (const w of after.wires) expect(ids.has(w.from.c) && ids.has(w.to.c)).toBe(true);
+    }
+  });
+
+  it("ends on the whole circuit with the switch left open for the student", () => {
+    const last = BENCH_BUILD.at(-1)!;
+    expect(last.key).toBe("yourTurn");
+    expect(last.netlist).toEqual(BENCH_STARTER);
+    expect(solveBench(last.netlist).note).toBe("switchOpen");
+    // Nothing lights before the student closes the switch.
+    for (const step of BENCH_BUILD)
+      expect(solveBench(step.netlist).flow.every((a) => a === 0)).toBe(true);
+  });
+
+  it("has a line for every step, in both languages", () => {
+    const keys = BENCH_BUILD.map((s) => s.key).sort();
+    expect(Object.keys(en.bench.build).sort()).toEqual(keys);
+    expect(Object.keys(ur.bench.build).sort()).toEqual(keys);
   });
 });
 

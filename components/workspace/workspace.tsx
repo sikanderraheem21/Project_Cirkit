@@ -28,6 +28,13 @@ import { judgeRing } from "@/lib/arena/builds";
 import { useArena } from "@/lib/arena/store";
 import type { Machine } from "@/lib/arena/machines";
 import { benchMachine } from "@/lib/arena/wiring";
+import {
+  BENCH_BUILD,
+  BUILD_STEP_MS,
+  BUILD_TALK_MS,
+  BUILT_KEY,
+  type BuildKey,
+} from "@/lib/bench/build";
 import { benchOutputs } from "@/lib/bench/outputs";
 import { solveBench, WORKING_NOTES, type BenchNoteKey } from "@/lib/bench/solve";
 import { computeBindings, type PartLookup } from "@/lib/netlist/bindings";
@@ -39,6 +46,7 @@ import { checkSafety } from "@/lib/safety/checker";
 import { circuitChecks, outputStates, SENSOR_MODELS } from "@/lib/workspace/circuit";
 import { cheer } from "@/lib/workspace/cheer";
 import { NEW_SLUG } from "@/lib/workspace/slugs";
+import { useVoice } from "@/lib/voice/store";
 import { useWorkspace, type SimProblem } from "@/lib/workspace/store";
 import type { WorkspacePart, WorkspaceProject } from "@/lib/workspace/types";
 import { BenchCoach } from "./bench-coach";
@@ -156,6 +164,14 @@ const INTROS: Record<string, "plant" | "sumo" | "drone" | undefined> = {
   drone: "drone",
 };
 const storageKey = (slug: string) => `cirkit:circuit:${slug}`;
+/** The buddy has already built the first circuit on this device (lib/bench/build.ts). */
+function builtBefore(): boolean {
+  try {
+    return localStorage.getItem(BUILT_KEY) === "done";
+  } catch {
+    return false;
+  }
+}
 const codeKey = (slug: string) => `cirkit:code:${slug}`;
 /** Same limit as the compiler: anything bigger saved on the device is ignored. */
 const MAX_SAVED_CODE = 64 * 1024;
@@ -210,7 +226,12 @@ export function Workspace({
     const saved = !saves
       ? null
       : parseStoredNetlist(localStorage.getItem(storageKey(project.slug)), new Set(partMap.keys()));
-    const start = saved ?? project.netlist;
+    // The first time on this device, the first-circuit bench starts empty and the buddy builds
+    // it (below). After that, and for a saved circuit, it opens as it was left.
+    // shortcut: not for automated browsers (navigator.webdriver), like the welcome tour, so the
+    // bench's e2e tests still open on the finished circuit. Upgrade with the tour's.
+    const builds = bench && saved === null && !navigator.webdriver && !builtBefore();
+    const start = builds ? BENCH_BUILD[0]!.netlist : (saved ?? project.netlist);
     const sensors: Record<string, number> = {};
     for (const c of start.components) {
       const slider = partMap.get(c.part)?.slider;
@@ -221,7 +242,51 @@ export function Workspace({
       savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code;
     loaded.current = { netlist: start, code: startCode };
     useWorkspace.getState().init(project.slug, start, startCode, sensors, bench);
+    if (builds) queueMicrotask(() => setBuildRun(1));
   }, [project, partMap, bench]);
+
+  // The buddy assembles the first circuit: each step puts the next part or wire on the bench and
+  // says what it is for, then waits for it to be watched and read (and heard, if the voice is
+  // on). The last wire closes the loop; the switch is left for the student. If the student
+  // changes the bench themselves, the buddy stops: it is their bench.
+  const [buildRun, setBuildRun] = useState(0);
+  const [buildLine, setBuildLine] = useState<BuildKey | null>(null);
+  useEffect(() => {
+    if (buildRun === 0) return;
+    let stopped = false;
+    try {
+      localStorage.setItem(BUILT_KEY, "done");
+    } catch {
+      // Storage is blocked: the buddy builds again next time, which is fine.
+    }
+    void (async () => {
+      // On a wide screen the build is watched in 3D, where the buddy carries the parts in.
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setChosenView((v) => v ?? (linkedView() === "2d" ? "3d" : v));
+      }
+      let placed: Netlist | null = null;
+      for (const step of BENCH_BUILD) {
+        const w = useWorkspace.getState();
+        if (stopped) return;
+        if (placed && w.netlist !== placed) break;
+        if (w.netlist !== step.netlist) w.replaceNetlist(step.netlist);
+        placed = step.netlist;
+        setBuildLine(step.key);
+        const began = Date.now();
+        for (;;) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          if (stopped) return;
+          const waited = Date.now() - began;
+          const talking = useVoice.getState().talking && waited < BUILD_STEP_MS + BUILD_TALK_MS;
+          if (waited >= BUILD_STEP_MS && !talking) break;
+        }
+      }
+      if (!stopped) setBuildLine(null);
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [buildRun]);
 
   useEffect(() => {
     // Save only real changes, never the circuit we just loaded.
@@ -311,7 +376,11 @@ export function Workspace({
         0,
       )
     : 0;
-  const benchLine = benchState ? tBench(`note.${benchState.note}`) : undefined;
+  const benchLine = benchState
+    ? buildLine
+      ? tBench(`build.${buildLine}`)
+      : tBench(`note.${benchState.note}`)
+    : undefined;
   // Complete: on the first-circuit bench something works; in every other lab each part is wired
   // right and the safety check does not block it. Only then can a picture of it be saved.
   const complete = benchState
@@ -434,7 +503,9 @@ export function Workspace({
   const resetCircuit = () => {
     if (!window.confirm(t("canvas.resetConfirm"))) return;
     localStorage.removeItem(storageKey(project.slug));
-    useWorkspace.getState().replaceNetlist(project.netlist);
+    // On the first-circuit bench, starting again means the buddy builds it again.
+    if (bench && !navigator.webdriver) setBuildRun((n) => n + 1);
+    else useWorkspace.getState().replaceNetlist(project.netlist);
   };
 
   // Escape cancels a wire being drawn or clears the selection.
@@ -754,7 +825,7 @@ export function Workspace({
           {!ring && (
             <div className="lg:pointer-events-none lg:absolute lg:start-[var(--hud-start)] lg:end-[var(--hud-end)] lg:bottom-[4.75rem] lg:z-20 lg:flex lg:justify-center">
               {benchState ? (
-                <BenchCoach note={benchState.note} />
+                <BenchCoach note={benchState.note} line={buildLine ? benchLine : undefined} />
               ) : (
                 <WorldInputs parts={partMap} bindings={bindings} />
               )}
@@ -870,7 +941,9 @@ export function Workspace({
       </div>
       <Celebrate muted={muted} />
       {/* The buddy shows a new student round, once. The AI's own lab starts with the AI instead. */}
-      {ready && !isNew && <LabTour bench={bench} done={{ switchClosed }} replay={tourRuns} />}
+      {ready && !isNew && (
+        <LabTour bench={bench} auto={!bench} done={{ switchClosed }} replay={tourRuns} />
+      )}
       {/* The voice bar floats here, at the bottom of the bench, whichever view is open. */}
       <div
         ref={setVoiceSlot}

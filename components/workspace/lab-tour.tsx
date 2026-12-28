@@ -107,8 +107,11 @@ export function LabTour({
   bench,
   done,
   replay,
+  auto,
 }: {
   bench: boolean;
+  /** Show it by itself on the first visit. Not on the bench: there the buddy's build is the welcome. */
+  auto: boolean;
   /** What the student has done so far, for the steps that wait for it. */
   done: Record<TourGoal, boolean>;
   replay: number;
@@ -134,10 +137,10 @@ export function LabTour({
   // not all covered by it; the tour's own test starts it from the button. Upgrade when the tests
   // can set the "seen" flag themselves.
   useEffect(() => {
-    if (seen(key) || navigator.webdriver) return;
+    if (!auto || seen(key) || navigator.webdriver) return;
     const id = setTimeout(() => setOpen(true), 700);
     return () => clearTimeout(id);
-  }, [key]);
+  }, [key, auto]);
 
   const step = steps[Math.min(index, steps.length - 1)]!;
   const last = index >= steps.length - 1;

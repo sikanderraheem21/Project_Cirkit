@@ -1344,6 +1344,16 @@
       "short": "Short circuit! A wire joins the cell’s plus end straight to its minus end, with nothing to slow the current. The cell gets hot and runs flat. Take that wire away.",
       "fuseBlown": "The fuse blew. Too much current ran through it, so its thin wire melted and opened the loop. That kept the cell safe. Find what went wrong, then put in a new fuse.",
       "bulbBlown": "The bulb burned out. It got more volts than it can take: it is made for 2.5 V, so two cells are enough. Take a cell away, then put in a new bulb."
+    },
+    "build": {
+      "hello": "Hi! I am your buddy. Let’s build your first circuit together. Watch me, then it is your turn.",
+      "cell": "First, a cell. It is the push: it makes electricity want to move, out of its plus end.",
+      "bulb": "Next, a bulb. When current runs through its thin wire, the wire gets so hot that it glows.",
+      "switch": "And a switch. It is a gap in the path that you can close and open.",
+      "wire1": "Now the wires. This one takes current from the cell’s plus end to the switch.",
+      "wire2": "This one carries it on, from the switch to the bulb.",
+      "wire3": "The last wire goes back to the cell’s minus end. Current needs a full loop, or it cannot move.",
+      "yourTurn": "The loop is ready, but the switch is still open, so nothing moves. Your turn: tap the switch to close the gap!"
     }
   },
   "tour": {

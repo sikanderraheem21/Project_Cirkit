@@ -90,7 +90,7 @@ talking or listening right now, for the 3D lab's robot buddy.
 
 `lib/bench` is the first-circuit bench (`/workspace/first-circuit`): a lab with no Uno and no code.
 `solve.ts` works out the current in every part and what gives way (pure, unit-tested), `outputs.ts`
-turns that into what the canvas draws, `starter.ts` is the circuit it opens with and `parts.ts` lists
+turns that into what the canvas draws, `starter.ts` is the finished first circuit, `build.ts` the steps the buddy assembles it in and `parts.ts` lists
 its parts. Its diagram layout is `lib/schematic/bench.ts`, its 3D models `lib/canvas3d/models/bench.ts`,
 and in `components/workspace/` the line under the bench is `bench-coach.tsx` and the 2D state
 drawings are `bench-overlay.tsx`.
