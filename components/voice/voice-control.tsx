@@ -8,7 +8,7 @@ import { useAgentRun } from "@/lib/agents/run-store";
 import { benchSpot } from "@/lib/bench/parts";
 import { hasWire, type PinTypeOf } from "@/lib/netlist/edit";
 import { BOARD_ID } from "@/lib/netlist/graph";
-import type { Endpoint, Netlist } from "@/lib/netlist/schema";
+import type { Endpoint } from "@/lib/netlist/schema";
 import { asksToBuild, parseCommand, voiceSpot } from "@/lib/voice/commands";
 import {
   canListen,
@@ -143,8 +143,6 @@ export function VoiceControl({
   const again = useRef<number | null>(null);
   /** How many times in a row listening ended at once with nothing: a browser that cannot. */
   const dead = useRef(0);
-  /** The bench before each change made by voice, for "undo". */
-  const before = useRef<Netlist[]>([]);
 
   // The 3D lab's buddy leans in while the student speaks (not all the time the mic is open:
   // it would never come to rest).
@@ -194,6 +192,18 @@ export function VoiceControl({
     }
   }, [items, used, aloud, t, tAi]);
 
+  // When the AI cannot answer (demo mode, no internet), the voice bar says so too: on a phone
+  // the AI tab, where the reason is written, is out of sight.
+  useEffect(() => {
+    if (!used) return;
+    return useAgentRun.subscribe((now, was) => {
+      const failure = now.error;
+      if (!failure || failure === was.error) return;
+      const demoAsk = failure.stage === "improve" && failure.reason === "demoOnly";
+      answer(tAi(demoAsk ? "error.demoAsk" : `error.${failure.reason}`));
+    });
+  }, [used, answer, tAi]);
+
   // And the question it asks, once it has stopped working.
   const question = useAgentRun((s) => (s.running === null ? (s.choice?.id ?? null) : null));
   useEffect(() => {
@@ -228,7 +238,6 @@ export function VoiceControl({
       const building = run.running !== null;
       const change = (apply: () => void) => {
         onStop();
-        before.current.push(lab.netlist);
         apply();
       };
 
@@ -311,10 +320,10 @@ export function VoiceControl({
           onStop();
           return answer(t("stopped"));
         case "undo": {
-          const last = before.current.pop();
-          if (!last) return answer(t("nothingToUndo"));
+          // The lab's own undo: one step back, whether the change was spoken or made by hand.
+          if (lab.past.length === 0) return answer(t("nothingToUndo"));
           onStop();
-          lab.replaceNetlist(last);
+          lab.undo();
           return answer(t("undone"));
         }
         case "yes":

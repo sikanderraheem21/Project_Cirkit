@@ -1,3 +1,4 @@
+import { BENCH_ONLY_MODELS } from "@/lib/bench/parts";
 import "server-only";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
@@ -106,7 +107,7 @@ export function checkPlan(plan: Plan): string | null {
     if (!getPart(p.part)) return `"${p.part}" is not in the verified parts library.`;
     if (p.part === "arduino-uno")
       return "Leave the Arduino Uno out of the parts list: it is always there.";
-    if (!layoutFor(p.part))
+    if (!layoutFor(p.part) || BENCH_ONLY_MODELS.has(getPart(p.part)!.simModel))
       return `${p.part} cannot be placed in the lab yet; choose another part.`;
   }
   if (plan.basedOn && !getStarterProject(plan.basedOn))

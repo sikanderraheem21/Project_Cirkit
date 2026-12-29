@@ -537,8 +537,8 @@ describe("the Uno lab's voltmeter and ammeter", () => {
     const low = await read(led, frame({ D8: { level: "LOW", duty: 0 } }));
     expect(low.a1!.value).toBeCloseTo(0, 6);
     const stopped = await read(led, null);
-    expect(stopped.a1).toEqual({ kind: "reading", unit: "A", value: 0 });
-    expect(stopped.v1).toEqual({ kind: "reading", unit: "V", value: 0 });
+    expect(stopped.a1!.value).toBeCloseTo(0, 9);
+    expect(stopped.v1!.value).toBeCloseTo(0, 9);
   });
 
   it("an LED the wrong way round passes nothing", async () => {
@@ -615,6 +615,78 @@ describe("the Uno lab's voltmeter and ammeter", () => {
     const bindings = computeBindings(led, lookup);
     expect(outputStates(bindings, high).led1).toEqual({ kind: "led", brightness: 1 });
     expect(circuitChecks(led, bindings)).toEqual([{ kind: "allGood" }]);
+  });
+
+  it("an LED on the 5V pin lights while the board runs, as the ammeter in its loop says", async () => {
+    const always = circuit({ r1: "resistor", led1: "led-red", a1: "ammeter" }, [
+      [
+        ["uno", "5V"],
+        ["r1", "1"],
+      ],
+      [
+        ["r1", "2"],
+        ["led1", "A"],
+      ],
+      [
+        ["led1", "C"],
+        ["a1", "+"],
+      ],
+      [
+        ["a1", "-"],
+        ["uno", "GND"],
+      ],
+    ]);
+    const bindings = computeBindings(always, lookup);
+    expect(outputStates(bindings, frame({})).led1).toEqual({ kind: "led", brightness: 1 });
+    expect(outputStates(bindings, null).led1).toEqual({ kind: "idle" });
+    expect((await read(always, frame({}))).a1!.value).toBeGreaterThan(0.01);
+  });
+
+  it("a voltmeter on the night light's sensor pin follows the light slider", async () => {
+    const night = circuit({ ldr1: "ldr", r1: "resistor", v1: "voltmeter" }, [
+      [
+        ["uno", "5V"],
+        ["ldr1", "1"],
+      ],
+      [
+        ["ldr1", "2"],
+        ["uno", "A0"],
+      ],
+      [
+        ["uno", "A0"],
+        ["r1", "1"],
+      ],
+      [
+        ["r1", "2"],
+        ["uno", "GND"],
+      ],
+      [
+        ["v1", "+"],
+        ["uno", "A0"],
+      ],
+      [
+        ["v1", "-"],
+        ["uno", "GND"],
+      ],
+    ]);
+    night.components.find((c) => c.id === "r1")!.props = { ohms: 10000 };
+    const at = async (value: number) => (await read(night, frame({}), { ldr1: value })).v1!.value;
+    expect(await at(512)).toBeCloseTo(2.5, 1);
+    expect(await at(900)).toBeGreaterThan(await at(200));
+  });
+
+  it("a voltmeter across the robot's battery pack reads its 6 V, program running or not", async () => {
+    const pack = circuit({ bat1: "battery-pack-4aa", v1: "voltmeter" }, [
+      [
+        ["v1", "+"],
+        ["bat1", "+"],
+      ],
+      [
+        ["v1", "-"],
+        ["bat1", "-"],
+      ],
+    ]);
+    expect((await read(pack, null)).v1!.value).toBeCloseTo(6, 2);
   });
 
   it("an ammeter straight from 5V to GND is a short circuit", () => {

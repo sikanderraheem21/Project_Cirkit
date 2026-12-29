@@ -32,6 +32,9 @@ const AMMETER_OHMS = 0.05;
 const LED_VOLTS: Record<string, number> = { red: 1.8, yellow: 2, green: 2.1, blue: 3 };
 const LED_OHMS = 10;
 const BUZZER_OHMS = 500;
+/** Four AA cells in a row, and one lithium cell: their marked volts, and a small resistance inside. */
+const BATTERY_VOLTS: Record<string, number> = { "battery-pack-4aa": 6, "lipo-1s": 3.7 };
+const BATTERY_OHMS = 0.5;
 /** A sensor's track from power to ground, split at its signal pin by the lab's slider. */
 const TRACK_OHMS = 10_000;
 /** Any other module, between its power and ground pins: about 10 mA. */
@@ -44,7 +47,8 @@ const isMeter = (model: string | undefined) => model === "voltmeter" || model ==
 
 /**
  * What each voltmeter and ammeter on the Uno's bench reads right now, by component id. With no
- * frame (the program is not running) nothing is powered, and every meter reads zero.
+ * frame (the program is not running) the Uno gives no power, and only a battery on the bench
+ * (the robot's, the drone's) is live.
  */
 export function unoReadings(
   netlist: Netlist,
@@ -61,7 +65,7 @@ export function unoReadings(
       value: 0,
     };
   }
-  if (meters.length === 0 || !frame) return out;
+  if (meters.length === 0) return out;
 
   // Pins joined by wires are one node. The Uno's GND is the level everything is measured from.
   const parent = new Map<string, string>();
@@ -94,15 +98,17 @@ export function unoReadings(
   /** A push of `volts` behind `ohms`, from ground to a node. */
   const sources: { at: number; volts: number; ohms: number }[] = [];
   const leds: { a: number; c: number; volts: number }[] = [];
+  /** A battery pack: its push between its own two ends, wherever they are wired. */
+  const batteries: { a: number; b: number; volts: number }[] = [];
   const read: { id: string; a: number; b: number; ohms: number; unit: "V" | "A" }[] = [];
   const link = (c: string, a: string, b: string, ohms: number) =>
     links.push({ a: node(`${c}.${a}`), b: node(`${c}.${b}`), g: 1 / ohms });
 
   for (const [pin, rail] of Object.entries(RAIL)) {
     const key = `${BOARD_ID}.${pin}`;
-    if (wired.has(key)) sources.push({ at: node(key), ...rail });
+    if (frame && wired.has(key)) sources.push({ at: node(key), ...rail });
   }
-  for (const [pin, snap] of Object.entries(frame.pins)) {
+  for (const [pin, snap] of Object.entries(frame?.pins ?? {})) {
     const key = `${BOARD_ID}.${pin}`;
     if (!wired.has(key) || snap.level === "INPUT") continue;
     sources.push(
@@ -130,9 +136,18 @@ export function unoReadings(
         leds.push({
           a: node(`${c.id}.A`),
           c: node(`${c.id}.C`),
-          volts: LED_VOLTS[String(c.props.color)] ?? LED_VOLTS.red!,
+          // Starter circuits leave the colour out of the settings: the part's name has it.
+          volts:
+            LED_VOLTS[String(c.props.color)] ??
+            LED_VOLTS[c.part.replace("led-", "")] ??
+            LED_VOLTS.red!,
         });
         break;
+      case "battery": {
+        const volts = BATTERY_VOLTS[c.part];
+        if (volts) batteries.push({ a: node(`${c.id}.+`), b: node(`${c.id}.-`), volts });
+        break;
+      }
       case "buzzer":
         link(c.id, "+", "-", BUZZER_OHMS);
         break;
@@ -155,7 +170,10 @@ export function unoReadings(
         } else if (power && earth) {
           link(c.id, power, earth, MODULE_OHMS);
         } else if (sensor && part.pins.length === 2) {
-          link(c.id, part.pins[0]!.id, part.pins[1]!.id, TRACK_OHMS);
+          // The light sensor: one resistor that the slider changes, wired with a 10 kΩ partner
+          // to ground. Sized so the pin between them sits where analogRead says it does.
+          const share = Math.max(0.001, Math.min(0.999, (values[c.id] ?? 0) / ANALOG_MAX));
+          link(c.id, part.pins[0]!.id, part.pins[1]!.id, (TRACK_OHMS * (1 - share)) / share);
         }
       }
     }
@@ -181,6 +199,12 @@ export function unoReadings(
       if (s.at < 0) continue;
       g[s.at]![s.at]! += 1 / s.ohms;
       i[s.at]! += s.volts / s.ohms;
+    }
+    for (const b of batteries) {
+      if (b.a === b.b) continue;
+      join(b.a, b.b, 1 / BATTERY_OHMS);
+      if (b.a >= 0) i[b.a]! += b.volts / BATTERY_OHMS;
+      if (b.b >= 0) i[b.b]! -= b.volts / BATTERY_OHMS;
     }
     leds.forEach((d, k) => {
       if (!on[k] || d.a === d.c) return;

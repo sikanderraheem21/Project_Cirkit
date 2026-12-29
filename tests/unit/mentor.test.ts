@@ -131,6 +131,17 @@ describe("redaction", () => {
     expect(context.code).not.toContain("sara@example.com");
     expect(context.code).toContain("void setup()");
     expect(JSON.stringify(context.netlist)).not.toContain("03001234567");
+    // Numbers in the program are not phone numbers: the sketch must reach the mentor whole.
+    const sums =
+      "// call 03001234567\nfloat volts = raw * 0.48828125;\ndelay(1000000);\nlong big = 1000000.0;\n}";
+    const kept = cleanContext({ ...context, code: sums }).code;
+    expect(kept).not.toContain("03001234567");
+    expect(kept).toContain("0.48828125");
+    expect(kept).toContain("delay(1000000);");
+    expect(kept.endsWith("long big = 1000000.0;\n}")).toBe(true);
+    // A short text keeps its end too: the hidden contact is not paid for with the last words.
+    const idea = cleanContext({ ...context, idea: "call 03001234567 pls" }).idea;
+    expect(idea.endsWith("pls")).toBe(true);
     // Code with no contact in it is left exactly as it was written.
     const plain = cleanContext({ ...context, code: project.referenceCode ?? "" });
     expect(plain.code).toBe(project.referenceCode ?? "");

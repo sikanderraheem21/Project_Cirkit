@@ -213,6 +213,8 @@ export function Workspace({
   const show3d = canvasView === "3d";
 
   const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
+  /** Has the circuit, or the code, been changed since this lab opened? Then every state is kept. */
+  const touched = useRef({ netlist: false, code: false });
   /**
    * A saved project as it was when this page was last put away. Next keeps a page mounted but
    * hidden and runs its effects again when it is shown (Back): starting from the page's first
@@ -244,6 +246,7 @@ export function Workspace({
       again?.code ??
       (savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code);
     loaded.current = { netlist: start, code: startCode };
+    touched.current = { netlist: false, code: false };
     useWorkspace.getState().init(project.slug, start, startCode, sensors, bench);
     if (builds) queueMicrotask(() => setBuildRun((n) => n + 1));
     return () => {
@@ -295,9 +298,23 @@ export function Workspace({
     };
   }, [buildRun]);
 
+  // A sensor put on by hand, or brought back by Undo, starts where its slider shows: without a
+  // value of its own it would read 0 in the program while the slider says otherwise.
   useEffect(() => {
-    // Save only real changes, never the circuit we just loaded.
-    if (!ready || !local || netlist === loaded.current?.netlist) return;
+    if (!ready) return;
+    const w = useWorkspace.getState();
+    for (const c of netlist.components) {
+      const slider = partMap.get(c.part)?.slider;
+      if (slider && w.sensorValues[c.id] === undefined) w.setSensorValue(c.id, slider.initial);
+    }
+  }, [netlist, ready, partMap]);
+
+  useEffect(() => {
+    // Save only real changes, never the circuit we just loaded. Once changed, going back to that
+    // circuit (Undo) is saved too, or the undone part would return on the next visit.
+    if (!ready || !local) return;
+    touched.current.netlist ||= netlist !== loaded.current?.netlist;
+    if (!touched.current.netlist) return;
     const id = setTimeout(
       () => localStorage.setItem(storageKey(project.slug), JSON.stringify(netlist)),
       300,
@@ -306,7 +323,9 @@ export function Workspace({
   }, [netlist, ready, local, project.slug]);
 
   useEffect(() => {
-    if (!ready || !local || code === loaded.current?.code) return;
+    if (!ready || !local) return;
+    touched.current.code ||= code !== loaded.current?.code;
+    if (!touched.current.code) return;
     const id = setTimeout(() => {
       // Back to the project's code: forget the saved copy.
       if (code === project.code) localStorage.removeItem(codeKey(project.slug));

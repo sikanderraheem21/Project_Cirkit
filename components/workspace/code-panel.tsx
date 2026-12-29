@@ -36,8 +36,12 @@ function downloadSketch(code: string, slug: string) {
   const link = document.createElement("a");
   link.href = url;
   link.download = `${slug.replace(/[^a-z0-9]+/gi, "_") || "sketch"}.ino`;
+  // In the page while it is pressed, and the file let go a moment later: some browsers drop a
+  // download whose link was never attached or whose address is taken back at once.
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function CodePanel({

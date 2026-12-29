@@ -146,7 +146,8 @@ export function placePart(
   const p = getPart(slug);
   if (!p) return fail(`"${slug}" is not in the verified parts library.`);
   if (slug === BOARD_PART) return fail("The Arduino Uno is already on the board.");
-  if (!layoutFor(slug)) return fail(`${p.name.en} cannot be placed in the lab yet.`);
+  if (!layoutFor(slug) || BENCH_ONLY_MODELS.has(p.simModel))
+    return fail(`${p.name.en} cannot be placed in the lab yet.`);
   if (netlist.components.length >= 12) return fail("The board is full (12 parts at most).");
   const spot = at ?? freeSpot(netlist, slug);
   const added = addComponent(netlist, slug, spot, { ...p.defaultProps, ...props });

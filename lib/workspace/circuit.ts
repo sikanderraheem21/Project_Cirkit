@@ -107,7 +107,12 @@ export function outputStates(
     }
     if (b.simModel !== "led" && b.simModel !== "buzzer") continue;
     const pin = primarySignal(b)?.boardPin;
-    const snap = pin ? frame?.pins[pin] : undefined;
+    // The 5V and 3.3V pins are always on while the board runs: as good as a pin held HIGH.
+    const snap = !pin
+      ? undefined
+      : frame && isPowerPin(pin)
+        ? { duty: 1, toneHz: 0 }
+        : frame?.pins[pin];
     // Current only flows if the other leg reaches ground.
     if (!snap || !b.grounded) {
       out[b.componentId] = { kind: "idle" };

@@ -127,41 +127,54 @@ export function storedMessage(text: string): { body: string; redactedBody: strin
   return { body: text, redactedBody: redactContacts(text).text };
 }
 
+/** The longest each text may be: the same numbers as ThreadContextSchema, PlanSchema and the netlist's. */
+const ROOM = { idea: 300, title: 80, text: 400, job: 160, prop: 100, code: 16 * 1024 } as const;
+
 /**
  * The project a question carries, with contact details removed from every piece of text a child
  * could have typed: the idea, the plan's words, the code (a phone number in a comment), the
  * settings on a part, and the AI's lines. A contact swapped for "[contact hidden]" can make a
- * text longer, so each is cut back to the length it had: it still fits the schema when read.
+ * text longer, so each is kept within the room its schema gives it (ROOM): it still fits when read.
  */
 export function cleanContext(context: ThreadContext): ThreadContext {
-  const clean = (text: string) => {
-    const cleaned = redactContacts(text);
-    return cleaned.redacted ? cleaned.text.slice(0, Math.max(text.length, 1)) : text;
-  };
+  const clean = (text: string, max: number) => redactContacts(text).text.slice(0, max);
+  // In code only comments and quoted text are cleaned: that is where words are typed. A number in
+  // the program itself (1000000, 0.48828125) looks like a phone number to the redactor and must
+  // not be touched, or the mentor would be shown a sketch that is not the student's.
+  const cleanCode = (code: string) =>
+    code
+      .replace(
+        /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"/g,
+        (words) => redactContacts(words).text,
+      )
+      .slice(0, ROOM.code);
   const plan = context.plan && {
     ...context.plan,
-    title: clean(context.plan.title),
-    sense: clean(context.plan.sense),
-    decide: clean(context.plan.decide),
-    alert: clean(context.plan.alert),
-    parts: context.plan.parts.map((p) => ({ ...p, job: clean(p.job) })),
+    title: clean(context.plan.title, ROOM.title),
+    sense: clean(context.plan.sense, ROOM.text),
+    decide: clean(context.plan.decide, ROOM.text),
+    alert: clean(context.plan.alert, ROOM.text),
+    parts: context.plan.parts.map((p) => ({ ...p, job: clean(p.job, ROOM.job) })),
   };
   const netlist = {
     ...context.netlist,
     components: context.netlist.components.map((c) => ({
       ...c,
       props: Object.fromEntries(
-        Object.entries(c.props).map(([k, v]) => [k, typeof v === "string" ? clean(v) : v]),
+        Object.entries(c.props).map(([k, v]) => [
+          k,
+          typeof v === "string" ? clean(v, ROOM.prop) : v,
+        ]),
       ),
     })),
   };
   return {
     ...context,
-    idea: clean(context.idea),
+    idea: clean(context.idea, ROOM.idea),
     plan,
     netlist,
-    code: clean(context.code),
-    aiLines: context.aiLines.map(clean),
+    code: cleanCode(context.code),
+    aiLines: context.aiLines.map((line) => clean(line, ROOM.text)),
   };
 }
 

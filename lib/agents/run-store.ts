@@ -174,6 +174,12 @@ export const useAgentRun = create<RunState>()((set, get) => {
     w.setCode(state.code);
   };
 
+  /** True when the lab on the screen is no longer the one this run was started in. */
+  const strayed = () => {
+    const where = get().where;
+    return where !== null && useWorkspace.getState().loadedFor !== where;
+  };
+
   /** One AI change on the canvas. The first one in a stage saves an undo point. */
   const applyChange = (event: Extract<AgentEvent, { type: "lab" }>, snapshotTaken: boolean) => {
     const before = lab();
@@ -298,6 +304,13 @@ export const useAgentRun = create<RunState>()((set, get) => {
       } else {
         for await (const event of readEvents(response.body)) {
           if (ctrl.signal.aborted) return;
+          // The student opened another project: this run's changes belong to the one it was
+          // started in, never to the circuit that is on the bench now.
+          if (strayed()) {
+            ctrl.abort();
+            set({ running: null });
+            return;
+          }
           switch (event.type) {
             case "say":
               if (stage === "guide") set((st) => ({ hints: [...st.hints, event.text] }));
