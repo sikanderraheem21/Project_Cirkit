@@ -45,8 +45,9 @@ export function PartsPanel({
 
   /** Puts a part on the bench: where it was dropped, or in the next free-ish spot. */
   const place = (p: WorkspacePart, at?: { x: number; y: number }) => {
-    const count = useWorkspace.getState().netlist.components.length;
-    addPart(p.slug, at ?? (boardless ? benchSpot(count) : dropPoint(count)), p.defaultProps);
+    const on = useWorkspace.getState().netlist.components;
+    const count = on.length;
+    addPart(p.slug, at ?? (boardless ? benchSpot(count, on) : dropPoint(count)), p.defaultProps);
     setAdding(false);
   };
   // A part can also be dragged from the list onto the 2D bench (wide screens, where both show).

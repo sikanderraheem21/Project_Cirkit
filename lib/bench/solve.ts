@@ -387,15 +387,18 @@ function noteFor(netlist: Netlist, parts: Record<string, PartState>): BenchNoteK
     const closed = working(partStates(netlist, true));
     if (closed.bulbs.length > 0 || closed.motor || closed.magnet) return "switchOpen";
   }
+  // The two checks below ask "would it work with these out of the way?", with every switch
+  // closed too, so the answer is the same before and after the student closes the switch.
+  // An insulator in the loop: the current cannot get across it. That is the lesson, not a fault.
+  // It comes first: a voltmeter put across the eraser is used the right way.
+  if (all.some((p) => p.kind === "thing" && p.insulator)) {
+    const without = working(partStates(netlist, true, undefined, "insulators"));
+    if (without.bulbs.length > 0 || without.motor || without.magnet) return "insulator";
+  }
   // A voltmeter in the loop: it lets almost nothing through, so nothing comes on.
   if (all.some((p) => p.kind === "voltmeter")) {
-    const without = working(partStates(netlist, false, undefined, "voltmeters"));
+    const without = working(partStates(netlist, true, undefined, "voltmeters"));
     if (without.bulbs.length > 0 || without.motor || without.magnet) return "meterInLoop";
-  }
-  // An insulator in the loop: the current cannot get across it. That is the lesson, not a fault.
-  if (all.some((p) => p.kind === "thing" && p.insulator)) {
-    const without = working(partStates(netlist, false, undefined, "insulators"));
-    if (without.bulbs.length > 0 || without.motor || without.magnet) return "insulator";
   }
   return cellsOpposed(netlist) ? "opposed" : "noLoop";
 }

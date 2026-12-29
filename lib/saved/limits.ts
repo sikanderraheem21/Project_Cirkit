@@ -7,4 +7,4 @@ export const TITLE_MAX = 60;
 export const SAVED_PREFIX = "saved-";
 
 /** What the lab and the list show when saving goes wrong. */
-export type SaveProblem = "signIn" | "full" | "offline";
+export type SaveProblem = "signIn" | "full" | "offline" | "gone";

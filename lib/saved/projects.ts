@@ -27,7 +27,13 @@ export type SavedProject = {
 const BLANK = "blank";
 const baseOf = (plan: unknown): string => SavedPlanSchema.safeParse(plan).data?.base ?? BLANK;
 
-const mine = (ownerId: string) => ({ ownerId, deletedAt: null, circuitVersions: { some: {} } });
+// A question to a mentor also makes a Project row (status STUCK, no circuit): never one of these.
+const mine = (ownerId: string) => ({
+  ownerId,
+  deletedAt: null,
+  status: "ACTIVE" as const,
+  circuitVersions: { some: {} },
+});
 
 /** The owner's projects, the one changed last first. */
 export async function listProjects(ownerId: string): Promise<SavedSummary[]> {
@@ -105,7 +111,9 @@ export async function updateProject(ownerId: string, id: string, save: Save): Pr
   await db.project.update({
     where: { id },
     data: {
-      title: save.title,
+      // The name is not written here: the lab sends the one it opened with, and that would undo
+      // a rename made in My projects meanwhile. The date is set so the list's order follows.
+      updatedAt: new Date(),
       circuitVersions: { updateMany: { where: {}, data: { netlist: save.netlist } } },
       codeVersions: { updateMany: { where: {}, data: { source: save.code } } },
     },

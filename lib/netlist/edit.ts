@@ -25,6 +25,8 @@ const ID_PREFIX: Record<string, string> = {
   switch: "switch",
   "gear-motor-tt": "motor",
   electromagnet: "magnet",
+  voltmeter: "volt",
+  ammeter: "amp",
 };
 
 export function nextComponentId(netlist: Netlist, part: string): string {

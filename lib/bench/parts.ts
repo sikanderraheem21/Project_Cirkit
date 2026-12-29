@@ -37,7 +37,18 @@ export const BENCH_ONLY_MODELS: ReadonlySet<string> = new Set([
 /** The switch as drawn when it is closed (its own drawing shows it open). */
 export const SWITCH_CLOSED_IMAGE = "/parts/switch-closed.svg";
 
-/** Where the n-th part added to this bench lands: three to a row, clear of each other. */
-export function benchSpot(count: number): { x: number; y: number } {
-  return { x: 40 + (count % 3) * 200, y: 40 + (Math.floor(count / 3) % 4) * 150 };
+/**
+ * Where the next part added to this bench lands: three to a row, on the first spot that is clear
+ * of the parts already there (`taken`: their places), so a new meter never lands on the bulb.
+ */
+export function benchSpot(
+  count: number,
+  taken: readonly { x?: number; y?: number }[] = [],
+): { x: number; y: number } {
+  const spot = (n: number) => ({ x: 40 + (n % 3) * 200, y: 40 + (Math.floor(n / 3) % 6) * 150 });
+  // A part is at most 170 wide and 130 tall: nearer than this, two drawings overlap.
+  const clear = (s: { x: number; y: number }) =>
+    taken.every((p) => Math.abs((p.x ?? 0) - s.x) >= 180 || Math.abs((p.y ?? 0) - s.y) >= 150);
+  for (let n = count; n < count + 18; n++) if (clear(spot(n))) return spot(n);
+  return spot(count);
 }

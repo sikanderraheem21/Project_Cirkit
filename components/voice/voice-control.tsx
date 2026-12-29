@@ -241,7 +241,7 @@ export function VoiceControl({
           change(() =>
             lab.addPart(
               part.slug,
-              lab.boardless ? benchSpot(count) : voiceSpot(count),
+              lab.boardless ? benchSpot(count, lab.netlist.components) : voiceSpot(count),
               part.defaultProps,
             ),
           );

@@ -453,7 +453,10 @@ export class LabScene {
             ? `${id}:${s.brightness.toFixed(2)}`
             : s.kind === "magnet"
               ? `${id}:m${s.pull.toFixed(2)}`
-              : `${id}:${s.kind === "buzzer" ? s.hz : s.kind === "fan" ? s.speed.toFixed(2) : s.kind}`,
+              : s.kind === "reading"
+                ? // A meter's needle follows its number, not only the kind of thing it shows.
+                  `${id}:r${s.value.toFixed(3)}`
+                : `${id}:${s.kind === "buzzer" ? s.hz : s.kind === "fan" ? s.speed.toFixed(2) : s.kind}`,
         )
         .join("|");
     if (key(outputs) === key(this.outputs)) return;

@@ -92,7 +92,8 @@ const ALIASES: Record<string, string> = {
   fuse: "fuse",
   "gear-motor-tt": "motor wheel",
   electromagnet: "electromagnet magnet coil nail",
-  voltmeter: "voltmeter volts voltage",
+  // Not "volts": "connect it to 5 volts" must still mean the Uno's pin.
+  voltmeter: "voltmeter voltage",
   ammeter: "ammeter amps ampere",
   coin: "coin",
   pencil: "pencil",

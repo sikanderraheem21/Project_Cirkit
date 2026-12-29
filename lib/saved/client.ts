@@ -5,7 +5,7 @@ import type { SaveProblem } from "./limits";
 export type SaveBody = { title: string; base: string; netlist: Netlist; code: string };
 
 const problemOf = (status: number): SaveProblem =>
-  status === 401 ? "signIn" : status === 409 ? "full" : "offline";
+  status === 401 ? "signIn" : status === 409 ? "full" : status === 404 ? "gone" : "offline";
 
 async function send(
   url: string,

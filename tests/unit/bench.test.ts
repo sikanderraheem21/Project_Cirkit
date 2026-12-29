@@ -349,6 +349,48 @@ describe("the first-circuit bench: conductors and insulators", () => {
     expect(light("pencil1")).toBeLessThan(light("coin1"));
   });
 
+  it("a voltmeter across the eraser is used the right way: the line still says insulator", () => {
+    const state = solveBench(
+      bench(
+        ["cell1", "bulb1", "eraser1", "voltmeter1"],
+        [
+          ["cell1.+", "eraser1.1"],
+          ["eraser1.2", "bulb1.1"],
+          ["bulb1.2", "cell1.-"],
+          ["voltmeter1.+", "eraser1.1"],
+          ["voltmeter1.-", "eraser1.2"],
+        ],
+      ),
+    );
+    expect(state.note).toBe("insulator");
+    expect((state.parts.voltmeter1 as { volts: number }).volts).toBeCloseTo(1.5, 2);
+  });
+
+  it("says insulator, or meter in the loop, before the switch is closed too", () => {
+    const withSwitch = (thing: string, a: string, b: string) =>
+      solveBench(
+        bench(
+          ["cell1", "switch1", "bulb1", thing],
+          [
+            ["cell1.+", "switch1.1"],
+            ["switch1.2", `${thing}.${a}`],
+            [`${thing}.${b}`, "bulb1.1"],
+            ["bulb1.2", "cell1.-"],
+          ],
+        ),
+      ).note;
+    expect(withSwitch("eraser1", "1", "2")).toBe("insulator");
+    expect(withSwitch("voltmeter1", "+", "-")).toBe("meterInLoop");
+  });
+
+  it("a new part lands clear of the starter circuit's parts", () => {
+    const spot = benchSpot(BENCH_STARTER.components.length, BENCH_STARTER.components);
+    for (const c of BENCH_STARTER.components) {
+      const apart = Math.abs((c.x ?? 0) - spot.x) >= 180 || Math.abs((c.y ?? 0) - spot.y) >= 150;
+      expect(apart, c.id).toBe(true);
+    }
+  });
+
   it("an eraser lets nothing through, and the line says it is an insulator", () => {
     expect(light("eraser1")).toBe(0);
     expect(through("eraser1").note).toBe("insulator");

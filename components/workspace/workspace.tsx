@@ -213,6 +213,12 @@ export function Workspace({
   const show3d = canvasView === "3d";
 
   const loaded = useRef<{ netlist: Netlist; code: string } | null>(null);
+  /**
+   * A saved project as it was when this page was last put away. Next keeps a page mounted but
+   * hidden and runs its effects again when it is shown (Back): starting from the page's first
+   * props then would bring an old circuit back, and autosave would write it over the new one.
+   */
+  const putAway = useRef<{ netlist: Netlist; code: string } | null>(null);
 
   // Start from the circuit and code saved on this device, else the project's own.
   useEffect(() => {
@@ -226,7 +232,8 @@ export function Workspace({
     // shortcut: not for automated browsers (navigator.webdriver), like the welcome tour, so the
     // bench's e2e tests still open on the finished circuit. Upgrade with the tour's.
     const builds = bench && !project.saved && !navigator.webdriver;
-    const start = builds ? BENCH_BUILD[0]!.netlist : (saved ?? project.netlist);
+    const again = project.saved ? putAway.current : null;
+    const start = builds ? BENCH_BUILD[0]!.netlist : (again?.netlist ?? saved ?? project.netlist);
     const sensors: Record<string, number> = {};
     for (const c of start.components) {
       const slider = partMap.get(c.part)?.slider;
@@ -234,10 +241,17 @@ export function Workspace({
     }
     const savedCode = saves ? localStorage.getItem(codeKey(project.slug)) : null;
     const startCode =
-      savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code;
+      again?.code ??
+      (savedCode !== null && savedCode.length <= MAX_SAVED_CODE ? savedCode : project.code);
     loaded.current = { netlist: start, code: startCode };
     useWorkspace.getState().init(project.slug, start, startCode, sensors, bench);
-    if (builds) queueMicrotask(() => setBuildRun(1));
+    if (builds) queueMicrotask(() => setBuildRun((n) => n + 1));
+    return () => {
+      const w = useWorkspace.getState();
+      if (project.saved && w.loadedFor === project.slug) {
+        putAway.current = { netlist: w.netlist, code: w.code };
+      }
+    };
   }, [project, partMap, bench]);
 
   // The buddy assembles the first circuit: each step puts the next part or wire on the bench and
@@ -259,13 +273,16 @@ export function Workspace({
         const w = useWorkspace.getState();
         if (stopped) return;
         if (placed && w.netlist !== placed) break;
-        if (w.netlist !== step.netlist) w.replaceNetlist(step.netlist);
+        // Not a step to undo: Ctrl+Z after the build must not take the buddy's circuit apart.
+        if (w.netlist !== step.netlist) quietly(() => w.replaceNetlist(step.netlist));
         placed = step.netlist;
         setBuildLine(step.key);
         const began = Date.now();
         for (;;) {
           await new Promise((resolve) => setTimeout(resolve, 150));
           if (stopped) return;
+          // The student did something (closed the switch): the line under the bench is theirs.
+          if (useWorkspace.getState().netlist !== placed) break;
           const waited = Date.now() - began;
           const talking = useVoice.getState().talking && waited < BUILD_STEP_MS + BUILD_TALK_MS;
           if (waited >= BUILD_STEP_MS && !talking) break;
@@ -792,19 +809,26 @@ export function Workspace({
               >
                 <Redo2 className="size-5 rtl:-scale-x-100" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={resetCircuit}
-                className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text lg:rounded-full lg:pe-3"
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                {t("canvas.resetCircuit")}
-              </button>
+              {/* Not on a saved project: it has no starting circuit to go back to but its own,
+                  and going back would be saved over the student's work. Undo is there instead. */}
+              {!saved && (
+                <button
+                  type="button"
+                  onClick={resetCircuit}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-ws-muted hover:text-ws-text lg:rounded-full lg:pe-3"
+                >
+                  <RotateCcw className="size-4" aria-hidden="true" />
+                  {t("canvas.resetCircuit")}
+                </button>
+              )}
               {ready && (
                 <SaveProject
                   saved={saved?.id}
+                  slug={project.slug}
                   base={saved?.base ?? project.slug}
                   title={project.title}
+                  opened={project}
+                  disabled={buildLine !== null}
                 />
               )}
               <SavePicture

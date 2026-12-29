@@ -1422,7 +1422,8 @@
     "problem": {
       "signIn": "Sign in to save, so your project is kept safe for you. Then press Save again: your circuit stays here.",
       "full": "You have {max} saved projects, and that is the most. Remove one in My projects to save another.",
-      "offline": "Could not save. Check the internet and try again."
+      "offline": "Could not save. Check the internet and try again.",
+      "gone": "This project was removed, so it can no longer be saved. Your other projects are in My projects."
     },
     "mineTitle": "My projects",
     "mineEmpty": "Nothing saved yet. Open a project, then press Save in the lab to keep it here.",
