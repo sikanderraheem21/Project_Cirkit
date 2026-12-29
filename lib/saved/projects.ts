@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { NetlistSchema, type Netlist } from "@/lib/netlist/schema";
 import { MAX_PROJECTS } from "./limits";
-import { knownParts, SavedPlanSchema, type Save } from "./schema";
+import { onlyKnownParts, SavedPlanSchema, type Save } from "./schema";
 
 // Saved projects: a student's own circuits and code, kept with their account.
 // Every function takes the owner's id and puts it in the query, so one account can never read or
@@ -72,12 +72,12 @@ export async function getProject(ownerId: string, id: string): Promise<SavedProj
   });
   // What the database holds is checked again: an older or damaged row must not reach the lab.
   const netlist = NetlistSchema.safeParse(row?.circuitVersions[0]?.netlist);
-  if (!row || !netlist.success || !knownParts(netlist.data)) return null;
+  if (!row || !netlist.success) return null;
   return {
     id: row.id,
     title: row.title,
     base: baseOf(row.plan),
-    netlist: netlist.data,
+    netlist: onlyKnownParts(netlist.data),
     code: row.codeVersions[0]?.source ?? "",
   };
 }

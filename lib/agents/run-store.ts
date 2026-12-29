@@ -280,6 +280,7 @@ export const useAgentRun = create<RunState>()((set, get) => {
     let next: RunStage | null = null;
     let snapshotTaken = false;
     let failed = false;
+    let ended = false;
 
     try {
       const response = await fetch("/api/agents/run", {
@@ -336,12 +337,20 @@ export const useAgentRun = create<RunState>()((set, get) => {
             case "error":
               set({ error: { reason: event.reason, stage } });
               failed = true;
+              ended = true;
               break;
             case "done":
+              ended = true;
               set({ attempt: event.attempt });
               next = event.next;
               break;
           }
+        }
+        // The answer stopped half way (the server ran out of time, or the connection dropped):
+        // say so, or the helper would just go quiet.
+        if (!ended) {
+          set({ error: { reason: "offline", stage } });
+          failed = true;
         }
       }
     } catch {

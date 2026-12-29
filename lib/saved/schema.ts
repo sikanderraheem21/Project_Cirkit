@@ -28,3 +28,15 @@ export const SavedPlanSchema = z.object({ base: SaveSchema.shape.base });
 /** Only verified parts may be stored (the lab can draw nothing else). */
 export const knownParts = (netlist: Netlist): boolean =>
   netlist.components.every((c) => getPart(c.part) !== undefined);
+
+/**
+ * A saved circuit without the parts the library no longer has, and without the wires that went
+ * to them, so an old project still opens after a part is retired.
+ */
+export function onlyKnownParts(netlist: Netlist): Netlist {
+  if (knownParts(netlist)) return netlist;
+  const components = netlist.components.filter((c) => getPart(c.part) !== undefined);
+  const gone = new Set(netlist.components.filter((c) => !components.includes(c)).map((c) => c.id));
+  const wires = netlist.wires.filter((w) => !gone.has(w.from.c) && !gone.has(w.to.c));
+  return { ...netlist, components, wires };
+}

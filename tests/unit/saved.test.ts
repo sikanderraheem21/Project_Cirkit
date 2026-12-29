@@ -4,6 +4,7 @@ import { getStarterProject } from "@/lib/projects";
 import { TITLE_MAX } from "@/lib/saved/limits";
 import {
   knownParts,
+  onlyKnownParts,
   ProjectIdSchema,
   RenameSchema,
   SavedPlanSchema,
@@ -44,6 +45,23 @@ describe("saved projects: what may be saved", () => {
       components: [...netlist.components, { id: "x1", part: "mains-socket", props: {} }],
     };
     expect(knownParts(odd)).toBe(false);
+  });
+
+  it("opens an old project without a part the library no longer has, or its wires", () => {
+    const first = netlist.components[0]!;
+    const old = {
+      ...netlist,
+      components: [
+        ...netlist.components,
+        { id: "x1", part: "retired-part", x: 0, y: 0, props: {} },
+      ],
+      wires: [
+        ...netlist.wires,
+        { from: { c: "x1", pin: "A" }, to: { c: first.id, pin: "B" }, color: "signal" as const },
+      ],
+    };
+    expect(onlyKnownParts(old)).toEqual(netlist);
+    expect(onlyKnownParts(netlist)).toBe(netlist);
   });
 
   it("takes only a real id from the address", () => {

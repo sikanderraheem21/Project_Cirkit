@@ -75,16 +75,34 @@ describe("applyLabChange (the lab's side of a lab event)", () => {
   });
 
   it("removes a wire given either way round", () => {
-    const withWire = applyLabChange(start, { op: "addWire", wire: { ...D7, color: "signal" } });
+    const placed = applyLabChange(start, { op: "addPart", component: led });
+    const withWire = applyLabChange(placed, { op: "addWire", wire: { ...D7, color: "signal" } });
     const removed = applyLabChange(withWire, { op: "removeWire", from: D7.to, to: D7.from });
     expect(removed.netlist.wires).toHaveLength(0);
     expect(applyLabChange(start, { op: "removeWire", ...D7 })).toBe(start);
+  });
+
+  it("skips a wire to a part that is not on the bench (undone while the AI was building)", () => {
+    expect(applyLabChange(start, { op: "addWire", wire: { ...D7, color: "signal" } })).toBe(start);
   });
 
   it("sets the code without touching the circuit", () => {
     const next = applyLabChange(start, { op: "setCode", code: "void setup(){}" });
     expect(next.code).toBe("void setup(){}");
     expect(next.netlist).toBe(start.netlist);
+  });
+});
+
+describe("the run store when the answer stops half way", () => {
+  it("says so instead of going quiet", async () => {
+    const cut = `data: ${JSON.stringify({ type: "say", agent: "planner", tone: "info", text: "Hm" })}\n\n`;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(cut, { status: 200 })),
+    );
+    useAgentRun.getState().start(IDEA, "en");
+    await until(() => settled() && useAgentRun.getState().error !== null);
+    expect(useAgentRun.getState().error).toEqual({ reason: "offline", stage: "plan" });
   });
 });
 

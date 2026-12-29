@@ -61,6 +61,7 @@ import {
   type PartLayout,
   type Point,
 } from "@/lib/canvas/layout";
+import { readingText } from "@/lib/bench/outputs";
 import { pinKey } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist, NetlistComponent } from "@/lib/netlist/schema";
 import type { OutputState } from "@/lib/workspace/circuit";
@@ -1063,7 +1064,9 @@ export class LabScene {
         }
       }
       if (hz > 0) active.push(id);
-      node.label.textContent = hz > 0 ? `${id} · ${hz} Hz` : id;
+      // A meter's number sits on its label, since the 3D dial has only a needle.
+      const shown = out.kind === "reading" ? readingText(out) : hz > 0 ? `${hz} Hz` : null;
+      node.label.textContent = shown ? `${id} · ${shown}` : id;
       node.label.className = hz > 0 ? this.opts.activeLabelClass : this.opts.labelClass;
     }
     this.stage.setLamps(lit);

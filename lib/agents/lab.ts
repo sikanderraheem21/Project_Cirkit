@@ -1,6 +1,7 @@
 // Applies the AI's lab changes in the browser. Pure and Zod-free, so client code can import it.
 // The server has already checked each change (lib/agents/tools.ts) before streaming it.
 import { addWire, removeComponent, removeWire } from "@/lib/netlist/edit";
+import { BOARD_ID } from "@/lib/netlist/graph";
 import type { Endpoint, Netlist } from "@/lib/netlist/schema";
 import type { LabChange } from "./run-schema";
 
@@ -20,11 +21,17 @@ export function applyLabChange(state: LabState, change: LabChange): LabState {
         ...state,
         netlist: { ...netlist, components: [...netlist.components, change.component] },
       };
-    case "addWire":
+    case "addWire": {
+      // The student may have undone a part while the AI was still building: a wire to a part
+      // that is no longer on the bench is skipped, not left hanging.
+      const there = (e: Endpoint) =>
+        e.c === BOARD_ID || netlist.components.some((c) => c.id === e.c);
+      if (!there(change.wire.from) || !there(change.wire.to)) return state;
       return {
         ...state,
         netlist: addWire(netlist, change.wire.from, change.wire.to, change.wire.color),
       };
+    }
     case "removeWire": {
       const index = netlist.wires.findIndex(
         (w) =>
